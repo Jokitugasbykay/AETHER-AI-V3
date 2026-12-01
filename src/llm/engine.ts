@@ -76,9 +76,9 @@ export class AetherLLMEngine {
       const completion = await this.engine.chat.completions.create({
         messages,
         stream: true,
-        temperature: 0.2,
-        max_tokens: 400,
-        frequency_penalty: 0.45,
+        temperature: 0.45,
+        max_tokens: 600,
+        frequency_penalty: 0.4,
         presence_penalty: 0.25,
       });
 

@@ -145,13 +145,14 @@ export const ChatInterface: React.FC<Props> = ({
     });
   };
 
-  const formatContent = (content: string) => {
-    const lines = content.split('\n');
+  const renderLines = (text: string, keyPrefix: string) => {
+    const lines = text.split('\n');
     return lines.map((line, idx) => {
+      const key = `${keyPrefix}-${idx}`;
       if (line.startsWith('### ')) {
         return (
           <h4
-            key={idx}
+            key={key}
             style={{ fontSize: '14px', fontWeight: 700, margin: '6px 0 6px 0', color: '#fff' }}
           >
             {line.replace('### ', '')}
@@ -161,7 +162,7 @@ export const ChatInterface: React.FC<Props> = ({
       if (line.startsWith('## ')) {
         return (
           <h3
-            key={idx}
+            key={key}
             style={{ fontSize: '15px', fontWeight: 700, margin: '8px 0 6px 0', color: '#fff' }}
           >
             {line.replace('## ', '')}
@@ -169,33 +170,98 @@ export const ChatInterface: React.FC<Props> = ({
         );
       }
       if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
-        const text = line.trim().replace(/^[-*]\s+/, '');
+        const itemText = line.trim().replace(/^[-*]\s+/, '');
         return (
           <div
-            key={idx}
+            key={key}
             style={{ display: 'flex', gap: '8px', marginLeft: '6px', marginBottom: '4px' }}
           >
             <span style={{ color: 'var(--accent-cyan)' }}>•</span>
-            <span>{renderFormattedSpans(text)}</span>
+            <span>{renderFormattedSpans(itemText)}</span>
           </div>
         );
       }
       if (/^\d+\.\s+/.test(line.trim())) {
         return (
-          <div key={idx} style={{ marginLeft: '6px', marginBottom: '4px' }}>
+          <div key={key} style={{ marginLeft: '6px', marginBottom: '4px' }}>
             {renderFormattedSpans(line)}
           </div>
         );
       }
       if (!line.trim()) {
-        return <div key={idx} style={{ height: '6px' }} />;
+        return <div key={key} style={{ height: '6px' }} />;
       }
       return (
-        <p key={idx} style={{ marginBottom: '4px', lineHeight: 1.55 }}>
+        <p key={key} style={{ marginBottom: '4px', lineHeight: 1.55 }}>
           {renderFormattedSpans(line)}
         </p>
       );
     });
+  };
+
+  const formatContent = (content: string) => {
+    const thinkClosed = content.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkClosed) {
+      const reasoning = thinkClosed[1].trim();
+      const answer = content.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
+      return (
+        <>
+          {reasoning && (
+            <details
+              style={{
+                marginBottom: '8px',
+                padding: '6px 10px',
+                borderRadius: '8px',
+                background: 'rgba(15, 23, 42, 0.7)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: '12px',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <summary style={{ cursor: 'pointer', fontWeight: 600, color: '#7dd3fc' }}>
+                Proses Berpikir (Reasoning)
+              </summary>
+              <div style={{ marginTop: '6px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
+                {reasoning}
+              </div>
+            </details>
+          )}
+          {answer ? renderLines(answer, 'ans') : null}
+        </>
+      );
+    }
+
+    const thinkOpen = content.match(/<think>([\s\S]*)$/i);
+    if (thinkOpen) {
+      const reasoning = thinkOpen[1].trim();
+      const before = content.slice(0, thinkOpen.index ?? 0).trim();
+      return (
+        <>
+          {before ? renderLines(before, 'pre') : null}
+          <details
+            open
+            style={{
+              marginTop: before ? '6px' : 0,
+              padding: '6px 10px',
+              borderRadius: '8px',
+              background: 'rgba(15, 23, 42, 0.7)',
+              border: '1px solid rgba(56, 189, 248, 0.25)',
+              fontSize: '12px',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <summary style={{ cursor: 'pointer', fontWeight: 600, color: '#7dd3fc' }}>
+              Sedang Berpikir (Reasoning)...
+            </summary>
+            <div style={{ marginTop: '6px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
+              {reasoning || 'Menyusun penalaran...'}
+            </div>
+          </details>
+        </>
+      );
+    }
+
+    return renderLines(content, 'main');
   };
 
   const lastMessage = messages[messages.length - 1];
@@ -273,28 +339,55 @@ export const ChatInterface: React.FC<Props> = ({
           )}
         </div>
 
-        {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearChat}
-            disabled={isBusy}
-            title="Mulai percakapan baru"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '3px 9px',
-              borderRadius: '6px',
-              background: 'transparent',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-muted)',
-              fontSize: '11px',
-            }}
-          >
-            <Trash2 size={12} />
-            Bersihkan Chat
-          </button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {webgpuSupported &&
+            engineStatus !== 'ready' &&
+            engineStatus !== 'downloading' &&
+            engineStatus !== 'generating' && (
+              <button
+                type="button"
+                onClick={onOpenConsentModal}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  background: '#0284c7',
+                  border: '1px solid rgba(56, 189, 248, 0.45)',
+                  color: '#fff',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                }}
+              >
+                <Sparkles size={12} />
+                {hasConsented ? 'Muat Ulang AI (Qwen 2.5)' : 'Aktifkan AI Penuh (Qwen 2.5)'}
+              </button>
+            )}
+
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearChat}
+              disabled={isBusy}
+              title="Mulai percakapan baru"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '3px 9px',
+                borderRadius: '6px',
+                background: 'transparent',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-muted)',
+                fontSize: '11px',
+              }}
+            >
+              <Trash2 size={12} />
+              Bersihkan Chat
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Messages Area */}

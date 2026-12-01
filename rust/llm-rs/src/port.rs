@@ -99,6 +99,40 @@ fn try_simple_math(q: &str) -> Option<String> {
     }
     let (lhs_str, after_lhs) = parse_signed_decimal(rest)?;
     let after_ws1 = after_lhs.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+
+    // Percentage calculation: e.g. "10% dari 500000" or "2.5% of 10000"
+    if let Some(after_pct) = after_ws1.strip_prefix('%') {
+        let after_pct_ws =
+            after_pct.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+        let after_kw = after_pct_ws
+            .strip_prefix("dari")
+            .or_else(|| after_pct_ws.strip_prefix("of"));
+        if let Some(after_kw) = after_kw {
+            let after_kw_ws =
+                after_kw.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+            if let Some((base_str, after_base)) = parse_signed_decimal(after_kw_ws) {
+                let tail =
+                    after_base.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+                if tail.is_empty() || tail == "?" {
+                    let pct = lhs_str.parse::<f64>().ok()?;
+                    let base = base_str.parse::<f64>().ok()?;
+                    if pct.is_finite() && base.is_finite() {
+                        let res = (pct / 100.0) * base;
+                        let formatted = if res.is_finite() && res.fract() == 0.0 {
+                            js::number_to_string(res)
+                        } else {
+                            js::number_to_string(js::math_round(res * 10000.0) / 10000.0)
+                        };
+                        return Some(format!(
+                            "**{lhs_str}% dari {base_str}** adalah **{formatted}**. Mau hitung angka lain?"
+                        ));
+                    }
+                }
+            }
+        }
+        return None;
+    }
+
     let op_char = after_ws1.chars().next()?;
     if !matches!(op_char, '+' | '-' | '*' | '/' | 'x' | '×' | ':') {
         return None;
@@ -376,6 +410,38 @@ fn is_greeting_query(q: &str) -> bool {
         || is_test_run(core)
 }
 
+fn is_pair_repeat_plus(s: &str, pair: &[u8; 2], tail: u8) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    let mut count = 0;
+    while i + 1 < b.len() && b[i] == pair[0] && b[i + 1] == pair[1] {
+        i += 2;
+        count += 1;
+    }
+    if count < 2 {
+        return false;
+    }
+    while i < b.len() && b[i] == tail {
+        i += 1;
+    }
+    i == b.len()
+}
+
+fn is_laughter_query(q: &str) -> bool {
+    let core = q.trim_end_matches(['!', '?', '.', ' ']);
+    if core.is_empty() {
+        return false;
+    }
+    is_pair_repeat_plus(core, b"wk", b'k')
+        || is_pair_repeat_plus(core, b"ha", b'a')
+        || is_pair_repeat_plus(core, b"he", b'e')
+        || is_pair_repeat_plus(core, b"hi", b'i')
+        || is_pair_repeat_plus(core, b"kw", b'w')
+        || is_pair_repeat_plus(core, b"xi", b'i')
+        || is_prefix_plus(core, "lo", b'l')
+        || is_prefix_plus(core, "awo", b'k')
+}
+
 fn is_ack_query(q: &str) -> bool {
     let core = q.trim_end_matches(['!', '?', '.', ' ']);
     if core.is_empty() {
@@ -403,15 +469,15 @@ fn is_ack_query(q: &str) -> bool {
         || is_prefix_plus(core, "y", b'a')
 }
 
-/// Port of `generateDeterministicInsight` (`src/llm/fallback.ts:30`).
+/// Port of `generateDeterministicInsight` (`src/llm/fallback.ts:42`).
 pub fn generate_deterministic_insight(
     user_query: String,
     metrics: Value,
 ) -> Result<String, String> {
-    let trimmed = user_query.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
-    let q = trimmed.to_lowercase();
+    let raw_trimmed = user_query.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    let q = raw_trimmed.to_lowercase();
 
-    // 0a. Simple arithmetic helper
+    // 0a. Simple arithmetic & percentage helper
     if let Some(reply) = try_simple_math(&q) {
         return Ok(reply);
     }
@@ -428,11 +494,19 @@ pub fn generate_deterministic_insight(
         let net_profit = prop_to_fixed_2(map, "netProfit")?;
         return Ok(format!(
             "Halo! Ada yang bisa saya bantu hari ini?\n\n\
-Kamu bisa langsung ngobrol santai, tanya hal ringan, atau cek performa **{total_trades} transaksi simulasi** yang sedang aktif (Win Rate **{win_rate}%**, Net Profit **${net_profit}**)."
+Kamu bisa langsung ngobrol santai, cerita aktivitasmu, hitung cepat, atau cek performa **{total_trades} transaksi simulasi** yang aktif (Win Rate **{win_rate}%**, Net Profit **${net_profit}**)."
         ));
     }
 
-    // 0c. Everyday conversational openers
+    // 0c. Laughter / casual reactions
+    if is_laughter_query(&q) {
+        return Ok(
+            "Haha, senang suasananya santai begini! Ada topik seru apa lagi yang mau kita obrolin sekarang?"
+                .into(),
+        );
+    }
+
+    // 0d. Everyday openers & small talk
     if q.contains("apa kabar")
         || q.contains("gimana kabar")
         || q.contains("kabarnya")
@@ -441,7 +515,7 @@ Kamu bisa langsung ngobrol santai, tanya hal ringan, atau cek performa **{total_
         || q.contains("sedang apa")
     {
         return Ok(
-            "Kabar baik, terima kasih sudah menyapa! Saya selalu siap menemani ngobrol atau membantu memeriksa statistik trading simulasi kamu. Kamu sendiri bagaimana harinya, ada yang ingin ditanyakan atau didiskusikan?"
+            "Kabar baik, terima kasih sudah menyapa! Saya selalu siaga di sini buat nemenin ngobrol atau bantu analisis data kamu. Kamu sendiri lagi sibuk apa hari ini?"
                 .into(),
         );
     }
@@ -457,54 +531,100 @@ Kamu bisa langsung ngobrol santai, tanya hal ringan, atau cek performa **{total_
         || q.contains("temenin ngobrol")
     {
         return Ok(
-            "Silakan, langsung tulis saja pertanyaan atau cerita kamu di sini!\n\n\
-Kalau pertanyaannya seputar **data trading simulasi** (sesi, pair, drawdown, profit factor, ekuitas), saya bisa langsung menghitung secara instan. Kalau ingin **obrolan bebas dan penalaran sehari-hari yang lebih mendalam**, klik tombol **Muat Model AI** di kanan atas agar model **Qwen 2.5 (Bahasa Indonesia)** aktif langsung di GPU perangkatmu."
+            "Silakan, langsung tulis saja pertanyaan atau cerita kamu di sini! Mau bahas hal sehari-hari, tanya konsep trading, hitung cepat, atau cek statistik simulasi juga boleh."
                 .into(),
         );
     }
 
-    // 0d. Everyday mood & empathy replies
+    // 0e. Everyday activities: eating, drinking, cooking
+    if q.contains("makan")
+        || q.contains("lapar")
+        || q.contains("laper")
+        || q.contains("sarapan")
+        || q.contains("jajan")
+        || q.contains("ngemil")
+        || q.contains("cemilan")
+        || q.contains("masak")
+        || q.contains("kopi")
+        || q.contains("ngopi")
+        || q.contains("minum")
+        || q.contains("haus")
+    {
+        if q.contains("rekomendasi") || q.contains("makan apa") || q.contains("bingung") {
+            return Ok(
+                "Kalau lagi bingung mau makan apa, ini beberapa pilihan yang aman dan enak:\n\
+- **Gurih & hangat:** Soto ayam, nasi goreng, atau mie kuah.\n\
+- **Praktis & mengenyangkan:** Ayam bakar/geprek, nasi padang, atau rice bowl teriyaki.\n\
+- **Ringan:** Roti bakar, dimsum, atau buah potong plus air putih.\n\n\
+Kamu lagi pengen yang berkuah, pedas, atau yang praktis saja?"
+                    .into(),
+            );
+        }
+        if q.contains("kopi") || q.contains("ngopi") || q.contains("minum") || q.contains("haus") {
+            return Ok(
+                "Enak banget tuh! Jangan lupa imbangi juga dengan air putih yang cukup ya supaya badan tetap segar dan fokus tidak turun."
+                    .into(),
+            );
+        }
+        return Ok(
+            "Selamat makan ya! Mau makan menu apa hari ini? Jangan lupa makan pelan-pelan dan minum air putih yang cukup supaya energimu balik lagi. Kalau sudah selesai makan, kita bisa lanjut ngobrol lagi di sini."
+                .into(),
+        );
+    }
+
+    // 0f. Everyday activities: sleep, rest, tired, stress
+    if q.contains("tidur")
+        || q.contains("bobok")
+        || q.contains("bobo")
+        || q.contains("ngantuk")
+        || q.contains("begadang")
+        || q.contains("rebahan")
+        || q.contains("istirahat")
+    {
+        return Ok(
+            "Kalau sudah ngantuk atau butuh istirahat, jangan dipaksakan ya. Tidur yang cukup jauh lebih penting supaya besok pikiran segar dan keputusan tetap jernih. Selamat istirahat, nanti kita lanjut ngobrol lagi kapan saja!"
+                .into(),
+        );
+    }
+
     if q.contains("capek")
         || q.contains("lelah")
         || q.contains("stres")
         || q.contains("stress")
         || q.contains("pusing")
-        || q.contains("ngantuk")
         || q.contains("burnout")
+        || q.contains("overthinking")
     {
         return Ok(
-            "Kedengarannya kamu lagi butuh istirahat sebentar. Coba tarik napas pelan, minum air putih, dan jauhkan mata dari layar 10 sampai 15 menit dulu ya.\n\n\
-Kalau sedang capek atau stres, sebaiknya jangan memaksakan diri mengambil keputusan penting atau membuka chart. Kalau sudah agak rileks, kita bisa lanjut ngobrol lagi kapan saja."
+            "Kedengarannya hari ini lumayan menguras tenaga ya. Coba tarik napas pelan, minum air putih, dan istirahat sebentar dari layar 10 sampai 15 menit dulu.\n\n\
+Tidak semua hal harus selesai detik ini juga. Kalau mau cerita apa yang bikin pusing atau sekadar ngobrol santai biar lega, tulis saja di sini."
                 .into(),
         );
     }
 
+    // 0g. Mood & empathy
     if q.contains("bosan")
         || q.contains("gabut")
-        || q.contains("bingung mau ngapain")
+        || q.contains("mager")
+        || q.contains("malas")
         || q.contains("sepi")
     {
         return Ok(
-            "Kalau lagi bosan, kita bisa ngobrol santai atau coba hal ringan! Misalnya kamu bisa eksplorasi **Dashboard Metrik** dengan klik filter sesi dan pair untuk lihat pola performanya, atau aktifkan **Muat Model AI (Qwen 2.5)** di kanan atas supaya kita bisa diskusi topik bebas apa pun dalam Bahasa Indonesia."
+            "Kalau lagi bosan atau mager, coba pilih satu hal ringan dulu: dengar lagu favorit, jalan sebentar 5 menit, atau ngobrol santai di sini. Mau bahas topik santai, tanya konsep baru, atau utak-atik filter di Dashboard Metrik?"
                 .into(),
         );
     }
 
-    if q.contains("sedih") || q.contains("galau") || q.contains("kecewa") || q.contains("badmood") {
-        return Ok(
-            "Wajar kok sesekali merasa seperti itu, tidak perlu dipendam sendirian. Pelan-pelan saja, fokus ke satu hal kecil yang bisa bikin perasaanmu lebih tenang hari ini. Kalau mau cerita atau sekadar mengalihkan pikiran, saya siap mendengarkan di sini."
-                .into(),
-        );
-    }
-
-    if q.contains("lapar")
-        || q.contains("laper")
-        || q.contains("makan apa")
-        || q.contains("rekomendasi makan")
-        || q.contains("minum kopi")
+    if q.contains("sedih")
+        || q.contains("galau")
+        || q.contains("kecewa")
+        || q.contains("badmood")
+        || q.contains("marah")
+        || q.contains("kesel")
+        || q.contains("kesal")
     {
         return Ok(
-            "Jangan sampai telat makan ya! Kalau bingung pilih menu, makanan hangat seperti nasi goreng, soto ayam, mie kuah, atau ayam bakar biasanya aman dan bikin energi cepat balik. Jangan lupa minum air putih juga supaya tetap fokus."
+            "Wajar kok merasa seperti itu, tidak perlu dipendam sendirian. Tarik napas dulu, beri ruang buat dirimu sendiri, dan jangan ambil keputusan besar saat emosi masih tinggi. Kalau mau cerita pelan-pelan, saya siap dengerin di sini."
                 .into(),
         );
     }
@@ -513,32 +633,105 @@ Kalau sedang capek atau stres, sebaiknya jangan memaksakan diri mengambil keputu
         || q.contains("bahagia")
         || q.contains("semangat")
         || q.contains("alhamdulillah")
+        || q.contains("excited")
     {
         return Ok(
-            "Ikut senang mendengarnya! Semoga energi positifnya bertahan seharian. Ada rencana seru atau hal menarik apa yang ingin kamu bahas sekarang?"
+            "Ikut senang mendengarnya! Semoga suasana positifnya bertahan seharian penuh. Ada hal seru apa yang lagi terjadi hari ini?"
                 .into(),
         );
     }
 
-    // 0e. Thanks / brief acknowledgments
+    // 0h. Study, work, coding, productivity
+    if q.contains("kuliah")
+        || q.contains("tugas")
+        || q.contains("skripsi")
+        || q.contains("belajar")
+        || q.contains("ujian")
+        || q.contains("kerja")
+        || q.contains("kantor")
+        || q.contains("coding")
+        || q.contains("ngoding")
+        || q.contains("produktif")
+        || q.contains("fokus")
+    {
+        return Ok(
+            "Semangat ya! Tips cepat biar tidak kewalahan saat mengerjakan tugas atau kerjaan:\n\
+- Pecah jadi 1 langkah paling kecil yang bisa selesai dalam 15 menit.\n\
+- Pakai ritme **25 menit fokus + 5 menit jeda** (Pomodoro) tanpa buka media sosial.\n\
+- Kerjakan yang paling penting dulu, baru rapikan detail kecil belakangan.\n\n\
+Lagi ngerjain bagian apa sekarang?"
+                .into(),
+        );
+    }
+
+    // 0i. Hangout, weather, entertainment, health
+    if q.contains("hujan")
+        || q.contains("panas")
+        || q.contains("cuaca")
+        || q.contains("jalan")
+        || q.contains("nongkrong")
+        || q.contains("liburan")
+        || q.contains("pulang")
+        || q.contains("pergi")
+    {
+        return Ok(
+            "Hati-hati di jalan dan jaga kesehatan ya! Pastikan bawa barang penting dan tetap nyaman dengan kondisi cuacanya. Mau ke mana atau lagi ada agenda seru apa hari ini?"
+                .into(),
+        );
+    }
+
+    if q.contains("nonton")
+        || q.contains("film")
+        || q.contains("drakor")
+        || q.contains("anime")
+        || q.contains("musik")
+        || q.contains("lagu")
+        || q.contains("game")
+    {
+        return Ok(
+            "Seru banget buat recharge pikiran! Menyeimbangkan waktu istirahat dengan hiburan yang kamu suka bikin fokus tetap terjaga. Lagi suka genre apa nih?"
+                .into(),
+        );
+    }
+
+    if q.contains("olahraga")
+        || q.contains("gym")
+        || q.contains("lari")
+        || q.contains("sakit")
+        || q.contains("flu")
+        || q.contains("demam")
+    {
+        if q.contains("sakit") || q.contains("flu") || q.contains("demam") {
+            return Ok(
+                "Semoga cepat sembuh ya! Perbanyak minum air hangat, makan makanan bergizi, dan istirahat cukup. Jangan memaksakan aktivitas berat dulu, dan kalau keluhannya berlanjut sebaiknya periksa ke dokter."
+                    .into(),
+            );
+        }
+        return Ok(
+            "Keren banget rutin jaga kebugaran! Jangan lupa pemanasan sebelum mulai dan cukupi minum air setelah selesai olahraga ya."
+                .into(),
+        );
+    }
+
+    // 0j. Thanks / brief acknowledgments
     if is_ack_query(&q) {
         return Ok(
-            "Sama-sama! Kalau ada pertanyaan lain atau mau lanjut ngobrol, langsung ketik saja ya."
+            "Sama-sama! Kalau ada hal lain yang mau diobrolin atau ditanyakan, langsung ketik saja ya."
                 .into(),
         );
     }
 
-    // 0f. Language / feedback meta-questions
+    // 0k. Language / meta feedback
     if q.contains("bahasa indonesia")
         || q.contains("pakai bahasa")
         || q.contains("kok gini")
-        || q.contains("kok jawabnya")
+        || q.contains("lebih pintar")
         || q.contains("nggak nyambung")
         || q.contains("gak nyambung")
     {
         return Ok(
-            "Saya sudah dikunci untuk selalu menjawab dalam **Bahasa Indonesia**.\n\n\
-Saat ini saya masih berjalan di **Mode Deterministik** (mode ringan tanpa bobot model AI, sehingga baru menangani obrolan sehari-hari dasar, hitungan cepat, dan seluruh kalkulasi statistik trading). Supaya saya bisa berpikir dan menjawab **pertanyaan bebas sehari-hari seperti AI penuh**, silakan klik tombol **Muat Model AI** di kanan atas dan pilih **Qwen 2.5 (1.5B Balanced)**."
+            "Semua jawaban saya sudah dikunci ke **Bahasa Indonesia** ya!\n\n\
+Supaya penalaran saya jauh lebih luas dan bisa menjawab **semua pertanyaan bebas sehari-hari** (bukan hanya pola cepat Mode Deterministik), klik tombol **Aktifkan AI Penuh (Qwen 2.5)** di bagian atas jendela chat ini. Setelah model **Qwen 2.5 (1.5B atau 3B)** aktif di GPU perangkatmu, kita bisa berdiskusi bebas topik apa pun secara cerdas!"
                 .into(),
         );
     }
@@ -573,7 +766,74 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
         ));
     }
 
-    // 2. Identity & Help
+    // 2. Trading Concept Education
+    if q.contains("apa itu")
+        || q.contains("pengertian")
+        || q.contains("maksudnya")
+        || q.contains("jelasin konsep")
+    {
+        if q.contains("drawdown") {
+            let map = require_object(
+                &metrics,
+                "maxDrawdown",
+                "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+            )?;
+            let max_dd = prop_to_fixed_2(map, "maxDrawdown")?;
+            let max_dd_pct = prop_to_fixed_2(map, "maxDrawdownPercent")?;
+            return Ok(format!(
+                "**Drawdown** adalah penurunan saldo akun dari titik puncak tertinggi (peak) ke titik terendah berikutnya sebelum mencetak puncak baru. Metrik ini mengukur seberapa dalam tekanan risiko yang dialami akun. Pada data simulasi aktif, Max Drawdown kamu sebesar **${max_dd} ({max_dd_pct}%)**."
+            ));
+        }
+        if q.contains("profit factor") || contains_word(&q, "pf") {
+            let map = require_object(
+                &metrics,
+                "profitFactor",
+                "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+            )?;
+            let pf_display = ratio_str(map, "profitFactor")?;
+            return Ok(format!(
+                "**Profit Factor** adalah rasio total keuntungan kotor (Gross Profit) dibagi total kerugian kotor (Gross Loss). Nilai di atas **1.0** berarti untung bersih, dan di atas **2.0** tergolong sangat kuat. Pada data simulasi aktif, Profit Factor kamu **{pf_display}**."
+            ));
+        }
+        if q.contains("expectancy") || q.contains("ekspektasi") {
+            let map = require_object(
+                &metrics,
+                "expectancy",
+                "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+            )?;
+            let exp = prop_to_fixed_2(map, "expectancy")?;
+            let exp_r = prop_to_fixed_2(map, "expectancyR")?;
+            return Ok(format!(
+                "**Expectancy** adalah rata-rata keuntungan atau kerugian yang secara matematis diharapkan per 1 kali transaksi dalam jangka panjang. Pada data simulasi aktif, Expectancy kamu sebesar **${exp} ({exp_r}R)** per trade."
+            ));
+        }
+        if q.contains("win rate") || q.contains("winrate") {
+            let map = require_object(
+                &metrics,
+                "winRate",
+                "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+            )?;
+            let wr = prop_to_fixed_2(map, "winRate")?;
+            return Ok(format!(
+                "**Win Rate** adalah persentase jumlah transaksi yang berakhir profit dibanding total seluruh transaksi. Win Rate tinggi belum tentu profit jika rata-rata rugi lebih besar dari rata-rata untung, sehingga harus selalu dilihat bersama Payoff Ratio. Pada data simulasi aktif, Win Rate kamu **{wr}%**."
+            ));
+        }
+        if q.contains("risk reward") || q.contains("payoff") || q.contains("rr") {
+            let map = require_object(
+                &metrics,
+                "winLossRatio",
+                "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+            )?;
+            let wlr = ratio_str(map, "winLossRatio")?;
+            let avg_win = prop_to_fixed_2(map, "averageWin")?;
+            let avg_loss = prop_to_fixed_2(map, "averageLoss")?;
+            return Ok(format!(
+                "**Risk-to-Reward / Payoff Ratio** membandingkan rata-rata keuntungan saat menang terhadap rata-rata kerugian saat kalah. Pada data simulasi aktif, rata-rata menang kamu **${avg_win}** vs rata-rata kalah **${avg_loss}** (rasio **{wlr}x**)."
+            ));
+        }
+    }
+
+    // 3. Identity & Help
     if q.contains("siapa kamu")
         || q.contains("kamu siapa")
         || q.contains("apa itu aether")
@@ -589,12 +849,10 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
             "### Tentang AETHER AI V3 (Deterministik)\n\n\
 Saya adalah **AETHER AI V3**, asisten AI lokal berbahasa Indonesia yang berjalan sepenuhnya di peramban Anda tanpa server cloud atau API key.\n\n\
 **Yang Bisa Saya Lakukan Saat Ini ({total_trades} Transaksi Simulasi):**\n\
-- **Obrolan Sehari-hari:** Menyapa, berdiskusi ringan, dan menghitung operasi matematika dasar (aktifkan **Muat Model AI** untuk penalaran bebas penuh dengan Qwen 2.5).\n\
-- **Analisis Sesi:** Perbandingan performa sesi London, New York, dan Asia.\n\
-- **Analisis Pair/Aset:** Peringkat instrumen terbaik dan terburuk berdasarkan Win Rate dan Net Profit.\n\
-- **Manajemen Risiko:** Evaluasi Maximum Drawdown, Average Loss, dan Payoff Ratio.\n\
-- **Edge Matematis:** Kalkulasi Profit Factor, Expectancy ($ dan R), serta Gross Profit vs Gross Loss.\n\
-- **Ekuitas & Disiplin:** Pertumbuhan modal/ROI, streak menang/kalah beruntun, dan kontrol risiko harian."
+- **Obrolan Sehari-hari & Hitung Cepat:** Ngobrol santai, bahas aktivitas harian, hitung matematika/persen (aktifkan **AI Penuh Qwen 2.5** untuk penalaran bebas penuh di GPU).\n\
+- **Edukasi Konsep Trading:** Tanya *\"apa itu drawdown\"*, *\"apa itu profit factor\"*, *\"apa itu expectancy\"*, dll.\n\
+- **Analisis Sesi & Pair:** Perbandingan London/New York/Asia serta peringkat instrumen terbaik dan terlemah.\n\
+- **Manajemen Risiko & Ekuitas:** Drawdown, Payoff Ratio, Profit Factor, ROI, dan disiplin streak."
         ));
     }
 
@@ -1051,11 +1309,11 @@ Berikut ringkasan statistik dari dataset simulasi:\n\n\
         ));
     }
 
-    // 10. Conversational fallback for open-ended everyday questions
+    // 11. Smart open-ended fallback referencing the user's message naturally
     let total_trades = read_total_trades(&metrics)?;
     Ok(format!(
-        "Pertanyaan yang menarik! Saat ini AETHER masih berada di **Mode Deterministik** (mode ringan tanpa bobot LLM, sehingga baru bisa menjawab obrolan dasar, hitungan cepat, dan analisis statistik dari {total_trades} transaksi simulasi).\n\n\
-Untuk **ngobrol bebas dan menjawab pertanyaan sehari-hari dengan penalaran AI penuh dalam Bahasa Indonesia**, klik tombol **Muat Model AI** di banner atas lalu pilih **Qwen 2.5 (1.5B Balanced)** atau **Qwen 2.5 (3B Smart)**. Atau kalau mau langsung cek statistik trading simulasi, klik salah satu topik cepat di bawah ini!"
+        "Saya tangkap kamu membahas soal \"{raw_trimmed}\". Karena sekarang masih di **Mode Deterministik** (tanpa bobot model AI), saya belum bisa melakukan penalaran bebas di luar topik obrolan dasar dan statistik trading ({total_trades} trade).\n\n\
+Klik tombol **Aktifkan AI Penuh (Qwen 2.5)** di bagian atas chat untuk menyalakan otak AI lokal di GPU kamu agar kita bisa ngobrol dan berdiskusi bebas tentang topik apa saja dalam Bahasa Indonesia!"
     ))
 }
 
@@ -1109,9 +1367,29 @@ mod tests {
                 .contains("Silakan")
         );
         assert!(
+            generate_deterministic_insight("ak mau makan".into(), m.clone())
+                .unwrap()
+                .contains("Selamat makan")
+        );
+        assert!(
             generate_deterministic_insight("15 * 4".into(), m.clone())
                 .unwrap()
                 .contains("60")
+        );
+        assert!(
+            generate_deterministic_insight("10% dari 500000".into(), m.clone())
+                .unwrap()
+                .contains("50000")
+        );
+        assert!(
+            generate_deterministic_insight("apa itu drawdown?".into(), m.clone())
+                .unwrap()
+                .contains("Drawdown")
+        );
+        assert!(
+            generate_deterministic_insight("wkwkwk".into(), m.clone())
+                .unwrap()
+                .contains("Haha")
         );
         assert!(
             generate_deterministic_insight("lagi capek banget".into(), m)

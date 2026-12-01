@@ -7,7 +7,7 @@
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original |
 | --- | --- | --- | --- | ---: | ---: | --- |
 | `src/analytics/` | `rust/analytics-rs` | `calculateTradeMetrics`, `createEmptyMetrics` | - | 218 | 218/218 | unchanged |
-| `src/llm/` | `rust/llm-rs` | `generateDeterministicInsight` | `AetherLLMEngine`, `detectWebGPU` | 245 | 245/245 | unchanged |
+| `src/llm/` | `rust/llm-rs` | `generateDeterministicInsight` | `AetherLLMEngine`, `detectWebGPU` | 251 | 251/251 | unchanged |
 
 ## Not ported yet
 
@@ -20,6 +20,6 @@ In the order `analyze` suggests.
 | `src/types/` | 107 | 0 | 98 |
 | `src/App.tsx` | 306 | 0 | 84 |
 | `src/main.tsx` | 9 | 0 | 100 |
-| `src/components/` | 2470 | 0 | 14 |
+| `src/components/` | 2559 | 0 | 2 |
 
 Regenerate with `rust-anything map --write`. Commit this file: when the original changes upstream, the next map marks every port whose recording it outdated.

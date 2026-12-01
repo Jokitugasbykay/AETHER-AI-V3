@@ -20,6 +20,15 @@ export const SUPPORTED_MODELS: ModelInfo[] = [
     recommended: false,
   },
   {
+    id: 'Qwen3-4B-q4f16_1-MLC',
+    name: 'Qwen 3 (4B Reasoning)',
+    sizeLabel: '~2.5 GB',
+    downloadBytesApprox: 2600000000,
+    vramReq: '~3.6 GB VRAM',
+    description: 'Model penalaran generasi terbaru dengan kemampuan berpikir bertahap untuk pertanyaan kompleks.',
+    recommended: false,
+  },
+  {
     id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
     name: 'Qwen 2.5 (0.5B Fast)',
     sizeLabel: '~390 MB',

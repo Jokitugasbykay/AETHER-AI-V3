@@ -67,6 +67,26 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     const mathReply = generateDeterministicInsight('15 * 4', metrics);
     expect(mathReply).toContain('60');
 
+    const pctReply = generateDeterministicInsight('10% dari 500000', metrics);
+    expect(pctReply).toContain('50000');
+
+    const eatReply = generateDeterministicInsight('ak mau makan', metrics);
+    expect(eatReply).toContain('Selamat makan');
+
+    const laughReply = generateDeterministicInsight('wkwkwk', metrics);
+    expect(laughReply).toContain('Haha');
+
+    const workReply = generateDeterministicInsight('lagi kerja tugas', metrics);
+    expect(workReply).toContain('Pomodoro');
+
+    const eduReply = generateDeterministicInsight('apa itu drawdown?', metrics);
+    expect(eduReply).toContain('Drawdown');
+    expect(eduReply).toContain(metrics.maxDrawdown.toFixed(2));
+
+    const openReply = generateDeterministicInsight('ceritain sejarah antariksa', metrics);
+    expect(openReply).toContain('ceritain sejarah antariksa');
+    expect(openReply).toContain('Aktifkan AI Penuh (Qwen 2.5)');
+
     const moodReply = generateDeterministicInsight('lagi capek banget hari ini', metrics);
     expect(moodReply).toContain('istirahat');
 
