@@ -61,7 +61,7 @@ fn map_slang(tok: &str) -> &'static str {
         "bntu" | "bntuan" => "bantu",
         "tlg" | "tlng" => "tolong",
         "skripssi" | "skrip" => "skripsi",
-        "turntin" | "turnitn" | "trnitin" | "trntin" => "turnitin",
+        "turntin" | "turnitn" | "trnitin" | "trntin" | "turnitinnya" => "turnitin",
         "proofriding" | "proofrding" | "proofread" => "proofreading",
         "metodolgi" | "metodelogi" => "metodologi",
         "maklah" | "mklh" | "mkalah" => "makalah",
@@ -89,6 +89,13 @@ fn map_slang(tok: &str) -> &'static str {
         "dikerjain" => "dikerjakan",
         "batalin" | "dibatalin" => "batal",
         "ngebenerin" => "benerin",
+        "ngerapiin" | "rapihin" => "rapikan",
+        "gajadi" | "gakjadi" | "gjadi" => "tidak jadi",
+        "ngecek" => "cek",
+        "resinya" => "resi",
+        "cekak" | "pas-pasan" => "terbatas",
+        "seriusan" => "serius",
+        "maksudku" | "mksdku" => "maksud aku",
         "jsa" => "jasa",
         "ngobrol" | "ngbrol" | "ngomong" => "bicara",
         "gdrive" => "google drive",
@@ -128,6 +135,7 @@ fn map_slang(tok: &str) -> &'static str {
         "smpe" | "sampe" => "sampai",
         "lgsg" => "langsung",
         "mimin" => "admin",
+        "joki.in" => "jokiin",
         "kakk" => "kak",
         "ap" => "apa",
         "prsentasi" => "presentasi",
@@ -186,7 +194,7 @@ pub fn stem_indonesian(tok: &str) -> String {
         return tok.to_string();
     }
     let mut s = tok.to_string();
-    for suf in ["kannya", "annya", "innya", "nya", "lah", "kah", "pun", "kan", "an"] {
+    for suf in ["kannya", "annya", "nya", "lah", "kah", "pun", "kan", "an"] {
         if s.len() > suf.len() + 3 && s.ends_with(suf) {
             s.truncate(s.len() - suf.len());
             break;

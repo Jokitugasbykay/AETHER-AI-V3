@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 use crate::types::{
-    ConversationMemory, ConversationState, CustomerIntent, ExtractedEntities, SessionMemory,
-    ShortTermMemory, TurnEntry,
+    ContextRelation, ConversationMemory, ConversationState, CustomerIntent, ExtractedEntities,
+    SessionMemory, ShortTermMemory, TurnEntry,
 };
 
 pub fn new_memory(session_id: &str) -> ConversationMemory {
@@ -36,9 +36,71 @@ pub fn new_memory(session_id: &str) -> ConversationMemory {
             missing_information: Vec::new(),
             escalation_required: false,
             escalation_reason: None,
+            escalated_topics: Vec::new(),
+            escalation_count: 0,
+            last_escalation_turn: None,
+            active_service_turn: None,
             customer_name: None,
         },
     }
+}
+
+pub fn escalation_issue_key(
+    intent: CustomerIntent,
+    entities: &ExtractedEntities,
+    memory: &ConversationMemory,
+) -> String {
+    match intent {
+        CustomerIntent::HumanHandoff => "human_handoff".into(),
+        CustomerIntent::UnauthorizedAction => "unauthorized_tx".into(),
+        CustomerIntent::RefundCancellation => "refund".into(),
+        CustomerIntent::Complaint => "complaint".into(),
+        CustomerIntent::SecurityTrustPrivacy => "privacy_delete".into(),
+        CustomerIntent::PaymentInquiry => format!(
+            "payment:{}",
+            entities
+                .order_code
+                .as_deref()
+                .or(memory.session.order_code.as_deref())
+                .unwrap_or("trouble")
+        ),
+        CustomerIntent::WarrantyClaim => {
+            let prod = entities
+                .product_mentioned
+                .as_deref()
+                .or(memory.session.product_mentioned.as_deref())
+                .unwrap_or("gemini");
+            let age_state = match entities
+                .purchase_age_days
+                .or(memory.session.purchase_age_days)
+            {
+                Some(d) if d > 7 => "expired",
+                Some(_) => "active",
+                None => "ask",
+            };
+            format!("warranty:{}:{}", prod, age_state)
+        }
+        _ => format!(
+            "quotation:{}",
+            entities
+                .unlisted_service_topic
+                .as_deref()
+                .or(entities.service_id.as_deref())
+                .or(memory.session.unlisted_service_topic.as_deref())
+                .unwrap_or("general")
+        ),
+    }
+}
+
+pub fn should_emit_escalation(
+    intent: CustomerIntent,
+    issue_key: &str,
+    memory: &ConversationMemory,
+) -> bool {
+    if matches!(intent, CustomerIntent::HumanHandoff | CustomerIntent::UnauthorizedAction) {
+        return true;
+    }
+    !memory.session.escalated_topics.iter().any(|t| t == issue_key)
 }
 
 pub fn transition_state(
@@ -51,20 +113,14 @@ pub fn transition_state(
         return ConversationState::HumanHandoff;
     }
     match intent {
-        CustomerIntent::Greeting => {
-            if current == ConversationState::Greeting {
-                ConversationState::Greeting
-            } else {
-                current
-            }
-        }
+        CustomerIntent::Greeting => ConversationState::Greeting,
         CustomerIntent::HesitationAmbiguous
         | CustomerIntent::SmallTalk
         | CustomerIntent::AiIdentity
         | CustomerIntent::OperatingHours
         | CustomerIntent::SecurityTrustPrivacy
         | CustomerIntent::OutOfDomain => {
-            if current == ConversationState::Greeting {
+            if matches!(current, ConversationState::Greeting | ConversationState::HumanHandoff | ConversationState::Closed) {
                 ConversationState::Exploration
             } else {
                 current
@@ -110,8 +166,10 @@ pub fn update_memory_before_response(
     ts: u64,
     intent: CustomerIntent,
     entities: &ExtractedEntities,
+    ctx_rel: ContextRelation,
 ) -> ConversationMemory {
     mem.short_term.turn_count += 1;
+    let turn = mem.short_term.turn_count;
     mem.short_term.last_user_question = Some(raw_user.to_string());
     mem.short_term.recent_turns.push(TurnEntry {
         role: "user".into(),
@@ -127,24 +185,90 @@ pub fn update_memory_before_response(
         mem.session.customer_name = Some(name.clone());
     }
 
-    // If customer explicitly negated previous service ("tidak jadi tanya skripsi, ganti jurnal")
-    for neg_svc in &entities.negated_services {
-        if mem.session.interested_service_id.as_deref() == Some(neg_svc.as_str())
-            && entities.service_id.is_some()
-        {
-            mem.session.interested_service_id = None;
+    // 1. Handle explicit self-correction or negated previous services immediately ("eh salah, bukan poster, slide ppt aja")
+    if entities.self_correction || ctx_rel == ContextRelation::CorrectionOfPrev {
+        for neg_svc in &entities.negated_services {
+            if mem.session.interested_service_id.as_deref() == Some(neg_svc.as_str()) {
+                mem.session.interested_service_id = None;
+                mem.session.active_service_turn = None;
+            }
+            if neg_svc == "gemini-pro-18-bulan" {
+                mem.session.product_mentioned = None;
+                mem.session.purchase_age_days = None;
+                mem.session.purchase_time_text = None;
+            }
+        }
+        if entities.service_id.is_some() || entities.unlisted_service_topic.is_some() {
+            mem.session.unlisted_service_topic = None;
+            mem.session.deadline_text = None;
+            mem.session.volume_text = None;
         }
     }
 
+    // 2. Service switch decay: prevent old Gemini / Skripsi context from poisoning brand-new service questions
     if let Some(svc) = &entities.service_id {
-        mem.session.interested_service_id = Some(svc.clone());
-        if svc != "skripsi" && entities.unlisted_service_topic.is_none() {
-            mem.session.unlisted_service_topic = None;
+        let switched_svc = mem
+            .session
+            .interested_service_id
+            .as_deref()
+            .is_some_and(|prev| prev != svc.as_str());
+        if switched_svc {
+            if svc != "gemini-pro-18-bulan" {
+                mem.session.product_mentioned = None;
+                mem.session.purchase_age_days = None;
+                mem.session.purchase_time_text = None;
+            }
+            if svc != "skripsi" && entities.unlisted_service_topic.is_none() {
+                mem.session.unlisted_service_topic = None;
+            }
+            if entities.deadline_text.is_none() {
+                mem.session.deadline_text = None;
+            }
+            if entities.volume_text.is_none() {
+                mem.session.volume_text = None;
+            }
         }
+        mem.session.interested_service_id = Some(svc.clone());
+        mem.session.active_service_turn = Some(turn);
         if !mem.short_term.referenced_entities.contains(svc) {
             mem.short_term.referenced_entities.push(svc.clone());
         }
+    } else if ctx_rel == ContextRelation::TopicSwitch
+        && !entities.refers_to_prior_turn
+        && entities.unlisted_service_topic.is_none()
+        && matches!(
+            intent,
+            CustomerIntent::PaymentInquiry
+                | CustomerIntent::OrderTracking
+                | CustomerIntent::SecurityTrustPrivacy
+                | CustomerIntent::OperatingHours
+                | CustomerIntent::RefundCancellation
+                | CustomerIntent::GratitudeClosing
+                | CustomerIntent::OutOfDomain
+                | CustomerIntent::AiIdentity
+        )
+    {
+        // Decay stale transient locks when customer moved cleanly to a non-service standalone topic or closed chat
+        mem.session.unlisted_service_topic = None;
+        if intent != CustomerIntent::WarrantyClaim {
+            mem.session.product_mentioned = None;
+            mem.session.purchase_age_days = None;
+            mem.session.purchase_time_text = None;
+        }
+        if matches!(
+            intent,
+            CustomerIntent::GratitudeClosing | CustomerIntent::OutOfDomain | CustomerIntent::Greeting
+        ) {
+            mem.session.interested_service_id = None;
+            mem.session.active_service_turn = None;
+        } else if let Some(prev_turn) = mem.session.active_service_turn
+            && turn.saturating_sub(prev_turn) > 4
+        {
+            mem.session.interested_service_id = None;
+            mem.session.active_service_turn = None;
+        }
     }
+
     if let Some(unlisted) = &entities.unlisted_service_topic {
         mem.session.unlisted_service_topic = Some(unlisted.clone());
         if !mem.short_term.referenced_entities.contains(unlisted) {
@@ -177,6 +301,7 @@ pub fn update_memory_before_response(
         mem.session.product_mentioned = Some(prod.clone());
         if prod.to_lowercase().contains("gemini") {
             mem.session.interested_service_id = Some("gemini-pro-18-bulan".into());
+            mem.session.active_service_turn = Some(turn);
         }
     }
     if let Some(days) = entities.purchase_age_days {
@@ -191,6 +316,8 @@ pub fn update_memory_before_response(
         CustomerIntent::RevisionInquiry => Some("revision".into()),
         CustomerIntent::RefundCancellation => Some("refund".into()),
         CustomerIntent::CheckoutGuidance => Some("checkout".into()),
+        CustomerIntent::OperatingHours => Some("operating_hours".into()),
+        CustomerIntent::SecurityTrustPrivacy => Some("privacy".into()),
         _ if entities.unlisted_service_topic.is_some() => entities.unlisted_service_topic.clone(),
         _ if entities.service_id.is_some() => entities.service_id.clone(),
         _ => mem.short_term.active_topic.clone(),
@@ -212,7 +339,9 @@ pub fn update_memory_before_response(
             }
         }
         CustomerIntent::PriceInquiry | CustomerIntent::RequirementDetail
-            if mem.session.interested_service_id.is_none() && mem.session.unlisted_service_topic.is_none() => {
+            if mem.session.interested_service_id.is_none()
+                && mem.session.unlisted_service_topic.is_none() =>
+        {
             missing.push("Jenis layanan".into());
         }
         _ => {}
@@ -228,6 +357,7 @@ pub fn record_assistant_turn(
     new_state: ConversationState,
     escalation_required: bool,
     escalation_reason: Option<String>,
+    escalated_issue_key: Option<String>,
 ) -> ConversationMemory {
     mem.state = new_state;
     mem.short_term.last_assistant_reply = Some(reply.to_string());
@@ -248,6 +378,13 @@ pub fn record_assistant_turn(
         mem.session.escalation_required = true;
         mem.session.escalation_reason = escalation_reason;
         mem.session.consultation_status = "escalated".into();
+        mem.session.escalation_count += 1;
+        mem.session.last_escalation_turn = Some(mem.short_term.turn_count);
+        if let Some(key) = escalated_issue_key
+            && !mem.session.escalated_topics.contains(&key)
+        {
+            mem.session.escalated_topics.push(key);
+        }
     } else if new_state == ConversationState::Closed {
         mem.session.consultation_status = "resolved".into();
     }

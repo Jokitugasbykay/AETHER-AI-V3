@@ -138,6 +138,34 @@ pub enum CustomerTone {
     Angry,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextRelation {
+    CarryContext,
+    TopicSwitch,
+    CorrectionOfPrev,
+}
+
+impl ContextRelation {
+    pub const ALL: [ContextRelation; 3] = [
+        ContextRelation::CarryContext,
+        ContextRelation::TopicSwitch,
+        ContextRelation::CorrectionOfPrev,
+    ];
+
+    pub fn index(self) -> usize {
+        match self {
+            Self::CarryContext => 0,
+            Self::TopicSwitch => 1,
+            Self::CorrectionOfPrev => 2,
+        }
+    }
+
+    pub fn from_index(idx: usize) -> Self {
+        Self::ALL.get(idx).copied().unwrap_or(Self::TopicSwitch)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum BusinessCategory {
@@ -150,6 +178,8 @@ pub enum BusinessCategory {
 #[serde(rename_all = "camelCase")]
 pub struct ExtractedEntities {
     pub service_id: Option<String>,
+    #[serde(default)]
+    pub services: Vec<String>,
     pub unlisted_service_topic: Option<String>,
     pub business_category: Option<BusinessCategory>,
     pub academic_concept: Option<String>,
@@ -166,6 +196,10 @@ pub struct ExtractedEntities {
     pub has_english_code_switch: bool,
     pub negated_services: Vec<String>,
     pub negated_intents: Vec<CustomerIntent>,
+    #[serde(default)]
+    pub self_correction: bool,
+    #[serde(default)]
+    pub refers_to_prior_turn: bool,
     pub focus: Option<QuestionFocus>,
 }
 
@@ -208,6 +242,14 @@ pub struct SessionMemory {
     pub missing_information: Vec<String>,
     pub escalation_required: bool,
     pub escalation_reason: Option<String>,
+    #[serde(default)]
+    pub escalated_topics: Vec<String>,
+    #[serde(default)]
+    pub escalation_count: u32,
+    #[serde(default)]
+    pub last_escalation_turn: Option<u32>,
+    #[serde(default)]
+    pub active_service_turn: Option<u32>,
     pub customer_name: Option<String>,
 }
 
@@ -272,6 +314,8 @@ pub struct ProcessResponse {
     pub follow_ups: Vec<String>,
     pub neural_top_intents: Vec<(CustomerIntent, f32)>,
     pub negation_detected: bool,
+    pub context_relation: ContextRelation,
+    pub neural_param_count: usize,
     pub engine_mode: String,
     pub memory_snapshot: ConversationMemory,
 }

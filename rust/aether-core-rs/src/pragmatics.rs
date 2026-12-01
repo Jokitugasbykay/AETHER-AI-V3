@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use crate::knowledge::{
-    ADMIN_HOURS_WIB, ADMIN_WHATSAPPS, OFFICIAL_SERVICES, OFFICIAL_WEBSITE, find_affordable_services,
-    find_service, find_unlisted,
+    ADMIN_HOURS_WIB, ADMIN_WHATSAPPS, KNOWLEDGE_DOCS, OFFICIAL_SERVICES, OFFICIAL_WEBSITE,
+    find_affordable_services, find_service, find_services_by_exact_price, find_unlisted,
 };
 use crate::negation::NegationAnalysis;
 use crate::neural::NeuralPrediction;
@@ -10,8 +10,8 @@ use crate::normalizer::{NormalizedText, stem_indonesian};
 use crate::policy::build_escalation_summary;
 use crate::security::{ThreatAssessment, ThreatType};
 use crate::types::{
-    BusinessCategory, ConversationMemory, CustomerIntent, CustomerSentiment, CustomerTone,
-    EscalationSummary, ExtractedEntities, QuestionFocus,
+    BusinessCategory, ContextRelation, ConversationMemory, CustomerIntent, CustomerSentiment,
+    CustomerTone, EscalationSummary, ExtractedEntities, QuestionFocus,
 };
 
 fn format_idr(n: u64) -> String {
@@ -58,70 +58,205 @@ fn has_tanpa_modifier(tokens: &[String], targets: &[&str]) -> bool {
     false
 }
 
-fn detect_service_from_tokens(tokens: &[String], stems: &[String], text: &str) -> Option<&'static str> {
-    // Respect strict service distinctions (Turnitin != Proofreading, Skripsi != Makalah, Jurnal != Artikel)
+fn first_pos_of(tokens: &[String], stems: &[String], needles: &[&str]) -> Option<usize> {
+    for (idx, tok) in tokens.iter().enumerate() {
+        for &nd in needles {
+            let nd_stem = stem_indonesian(nd);
+            if tok == nd || stems.get(idx).is_some_and(|st| st == &nd_stem || st == nd) {
+                return Some(idx);
+            }
+        }
+    }
+    None
+}
+
+/// Extracts ALL active affirmative JOKI.IN services in appearance order (supporting multi-intent!).
+pub fn detect_all_services_from_tokens(
+    tokens: &[String],
+    stems: &[String],
+    text: &str,
+) -> Vec<String> {
+    let mut found: Vec<(usize, &str)> = Vec::new();
+
     if tokens_has_any(tokens, stems, &["gemini"]) && !has_tanpa_modifier(tokens, &["gemini"]) {
-        return Some("gemini-pro-18-bulan");
+        found.push((
+            first_pos_of(tokens, stems, &["gemini"]).unwrap_or(0),
+            "gemini-pro-18-bulan",
+        ));
     }
-    if (tokens_has_any(
-        tokens,
-        stems,
-        &["turnitin", "similarity", "plagiasi", "plagiarisme", "kemiripan"],
-    ) || tokens.iter().any(|t| t == "kesamaan"))
-        && !has_tanpa_modifier(tokens, &["turnitin", "similarity", "plagiasi"])
+
+    let turnitin_neg = has_tanpa_modifier(tokens, &["turnitin", "similarity", "plagiasi", "kemiripan"]);
+    if !turnitin_neg
+        && (tokens_has_any(
+            tokens,
+            stems,
+            &["turnitin", "similarity", "plagiasi", "plagiarisme"],
+        ) || tokens.iter().any(|t| matches!(t.as_str(), "kemiripan" | "kesamaan")))
     {
-        return Some("turnitin");
+        found.push((
+            first_pos_of(
+                tokens,
+                stems,
+                &["turnitin", "similarity", "plagiasi", "plagiarisme"],
+            )
+            .or_else(|| tokens.iter().position(|t| matches!(t.as_str(), "kemiripan" | "kesamaan")))
+            .unwrap_or(0),
+            "turnitin",
+        ));
     }
-    if (tokens_has_any(
+
+    let explicit_editing_cue = tokens_has_any(
         tokens,
         stems,
-        &["proofreading", "editing", "typo", "ejaan", "perapian", "rapikan", "rapihin", "benerin", "sunting"],
+        &[
+            "proofreading",
+            "editing",
+            "typo",
+            "ejaan",
+            "perapian",
+            "rapikan",
+            "rapihin",
+            "benerin",
+            "sunting",
+        ],
     ) || text_has_any(text, &["salah ketik", "daftar pustaka acak", "berantakan"])
         || (tokens.iter().any(|t| t == "edit")
-            && text_has_any(text, &["karya ilmiah", "naskah", "kalimat", "ejaan", "typo", "proofread", "artikel"])))
-        && (text_has_any(text, &["naskah", "karya ilmiah", "kalimat", "ejaan", "typo", "tata bahasa", "draft", "draf", "format", "proofread", "editing", "perapian", "berantakan", "salah ketik"])
-            || !text_has_any(text, &["skripsi", "makalah", "ppt"]))
-        && !text_has_any(text, &["skripsi", "ppt"])
-    {
-        return Some("editing");
+            && text_has_any(
+                text,
+                &["karya ilmiah", "naskah", "kalimat", "ejaan", "typo", "proofread", "artikel"],
+            ));
+    let urgent_lecturer_revision = text_has_any(text, &["dosen", "pembimbing", "penguji"])
+        && tokens_has_any(tokens, stems, &["revisi", "perbaikan"])
+        && text_has_any(text, &["minta revisi", "revisi mendadak", "besok", "nolongin", "jokiin", "bisa", "harga", "biaya"])
+        && !text_has_any(text, &["skripsi", "makalah", "ppt", "poster", "cv", "jurnal", "artikel", "capek", "lelah"]);
+    let has_editing = (explicit_editing_cue
+        && (text_has_any(
+            text,
+            &[
+                "naskah",
+                "karya ilmiah",
+                "kalimat",
+                "ejaan",
+                "typo",
+                "tata bahasa",
+                "draft",
+                "draf",
+                "format",
+                "proofread",
+                "editing",
+                "perapian",
+                "berantakan",
+                "salah ketik",
+            ],
+        ) || !text_has_any(text, &["skripsi", "makalah", "ppt"]))
+        && !text_has_any(text, &["skripsi", "ppt"]))
+        || urgent_lecturer_revision;
+    if has_editing {
+        found.push((
+            first_pos_of(
+                tokens,
+                stems,
+                &["proofreading", "editing", "edit", "typo", "ejaan", "perapian", "rapikan", "revisi", "perbaikan"],
+            )
+            .unwrap_or(0),
+            "editing",
+        ));
     }
-    if tokens_has_any(tokens, stems, &["skripsi"]) || text.contains("tugas akhir") {
-        // Guard: "naskah tugas akhir" asking about proofreading/editing -> editing
-        if (tokens_has_any(tokens, stems, &["proofreading", "editing", "typo", "ejaan"])
+
+    if (tokens_has_any(tokens, stems, &["skripsi"]) || text.contains("tugas akhir"))
+        && !((tokens_has_any(tokens, stems, &["proofreading", "editing", "typo", "ejaan"])
             || text.contains("edit karya ilmiah"))
             && !text.contains("bantuan skripsi")
             && !text.contains("paket skripsi")
-        {
-            return Some("editing");
-        }
-        return Some("skripsi");
-    }
-    if tokens_has_any(tokens, stems, &["ppt", "powerpoint", "presentasi", "slide", "slides", "salindia"])
-        || (tokens_has_any(tokens, stems, &["desain"])
-            && text_has_any(text, &["seminar", "sempro", "tampilan"])
-            && !tokens_has_any(tokens, stems, &["poster", "flyer", "banner", "infografis"]))
+            && !text.contains("tugas akhir"))
     {
-        return Some("ppt");
+        found.push((
+            first_pos_of(tokens, stems, &["skripsi", "tugas"]).unwrap_or(0),
+            "skripsi",
+        ));
     }
-    if tokens_has_any(tokens, stems, &["poster", "flyer", "banner", "infografis"]) {
-        return Some("poster");
+
+    if tokens_has_any(
+        tokens,
+        stems,
+        &["ppt", "powerpoint", "presentasi", "slide", "slides", "salindia"],
+    ) || (tokens_has_any(tokens, stems, &["desain"])
+        && text_has_any(text, &["seminar", "sempro", "tampilan"])
+        && !tokens_has_any(tokens, stems, &["poster", "flyer", "banner", "infografis"]))
+    {
+        found.push((
+            first_pos_of(
+                tokens,
+                stems,
+                &["ppt", "powerpoint", "presentasi", "slide", "slides", "desain"],
+            )
+            .unwrap_or(0),
+            "ppt",
+        ));
     }
+
+    if tokens_has_any(tokens, stems, &["poster", "flyer", "banner", "infografis"])
+        && !(tokens_has_any(tokens, stems, &["gemini"]) || text.contains("banner promo"))
+    {
+        found.push((
+            first_pos_of(tokens, stems, &["poster", "flyer", "banner", "infografis"]).unwrap_or(0),
+            "poster",
+        ));
+    } else if tokens_has_any(tokens, stems, &["poster", "flyer", "infografis"]) {
+        found.push((
+            first_pos_of(tokens, stems, &["poster", "flyer", "infografis"]).unwrap_or(0),
+            "poster",
+        ));
+    }
+
     if tokens_has_any(tokens, stems, &["cv", "resume"])
         || text.contains("curriculum vitae")
         || text.contains("riwayat hidup")
     {
-        return Some("pembuatan-cv");
+        found.push((
+            first_pos_of(tokens, stems, &["cv", "resume", "riwayat"]).unwrap_or(0),
+            "pembuatan-cv",
+        ));
     }
+
     if tokens_has_any(tokens, stems, &["jurnal"]) && !text.contains("artikel") {
-        return Some("jurnal");
+        found.push((
+            first_pos_of(tokens, stems, &["jurnal"]).unwrap_or(0),
+            "jurnal",
+        ));
     }
-    if tokens_has_any(tokens, stems, &["makalah", "paper"]) {
-        return Some("makalah");
+
+    if tokens_has_any(tokens, stems, &["makalah", "paper"])
+        && !(has_editing && text_has_any(text, &["draf", "draft", "perapian", "berantakan"]))
+    {
+        found.push((
+            first_pos_of(tokens, stems, &["makalah", "paper"]).unwrap_or(0),
+            "makalah",
+        ));
     }
+
     if tokens_has_any(tokens, stems, &["artikel", "esai", "essay"]) {
-        return Some("artikel");
+        found.push((
+            first_pos_of(tokens, stems, &["artikel", "esai", "essay"]).unwrap_or(0),
+            "artikel",
+        ));
     }
-    None
+
+    found.sort_by_key(|(pos, _)| *pos);
+    let mut deduped: Vec<String> = Vec::new();
+    for (_, id) in found {
+        let s = id.to_string();
+        if !deduped.contains(&s) {
+            deduped.push(s);
+        }
+    }
+    deduped
+}
+
+fn detect_service_from_tokens(tokens: &[String], stems: &[String], text: &str) -> Option<String> {
+    detect_all_services_from_tokens(tokens, stems, text)
+        .into_iter()
+        .next()
 }
 
 fn detect_unlisted_from_text(tokens: &[String], stems: &[String], text: &str) -> Option<&'static str> {
@@ -147,8 +282,11 @@ fn detect_unlisted_from_text(tokens: &[String], stems: &[String], text: &str) ->
     {
         return Some("penerjemahan");
     }
-    if tokens_has_any(tokens, stems, &["coding", "ngoding", "kodingan", "pemrograman", "programming", "python", "react", "aplikasi"])
-        || text.contains("bikin web")
+    if tokens_has_any(
+        tokens,
+        stems,
+        &["coding", "ngoding", "kodingan", "pemrograman", "programming", "python", "react", "golang", "flutter", "aplikasi"],
+    ) || text.contains("bikin web")
         || text.contains("buat web")
         || text.contains("jasa website")
     {
@@ -184,7 +322,6 @@ fn parse_budget_idr(raw: &str, norm_text: &str) -> Option<u64> {
             }
         }
     }
-    // Check explicit Rp amount like Rp15.000
     let low = raw.to_lowercase();
     if let Some(pos) = low.find("rp") {
         let after = low[pos + 2..].trim_start_matches(['.', ' ']);
@@ -232,7 +369,10 @@ fn parse_purchase_age(norm_text: &str) -> (Option<u32>, Option<String>) {
             let unit = words[i + 1];
             let has_ago = words.get(i + 2).is_some_and(|nx| matches!(*nx, "lalu" | "yang" | "ago"))
                 || words.get(i + 3).is_some_and(|nx| matches!(*nx, "lalu" | "ago"));
-            let has_beli_ctx = norm_text.contains("beli") || norm_text.contains("pake") || norm_text.contains("pakai") || norm_text.contains("bought");
+            let has_beli_ctx = norm_text.contains("beli")
+                || norm_text.contains("pake")
+                || norm_text.contains("pakai")
+                || norm_text.contains("bought");
             if has_ago || has_beli_ctx {
                 if unit == "hari" || unit == "days" {
                     return (Some(n), Some(format!("{n} hari lalu")));
@@ -296,10 +436,17 @@ pub fn extract_pragmatic_entities(
     neg: &NegationAnalysis,
 ) -> ExtractedEntities {
     let aff = &neg.affirmative_text;
-    let mut service_id = detect_service_from_tokens(&neg.affirmative_tokens, &neg.affirmative_stems, aff)
-        .map(str::to_string);
+    let mut services = detect_all_services_from_tokens(&neg.affirmative_tokens, &neg.affirmative_stems, aff);
+    let mut service_id = services.first().cloned();
 
-    // Track services explicitly appearing inside NEGATED clauses or "tanpa <service>"
+    let low_raw = raw.to_lowercase();
+    let self_correction = low_raw.contains("eh salah")
+        || low_raw.contains("maksudku")
+        || low_raw.contains("maksud aku")
+        || full_norm.normalized.contains("tidak jadi")
+        || low_raw.contains("ganti topik")
+        || low_raw.contains("ralat");
+
     let mut negated_services = Vec::new();
     if has_tanpa_modifier(&full_norm.tokens, &["turnitin", "similarity", "plagiasi"]) {
         negated_services.push("turnitin".to_string());
@@ -315,25 +462,26 @@ pub fn extract_pragmatic_entities(
                         "nanya" | "tanya" | "asking" | "cetak" | "kirim" | "bayar" | "beli" | "lacak" | "jelasin" | "jelaskan" | "sebut" | "sebutin"
                     )
                 })
-                || cl.tokens.windows(2).any(|w| w[0] == "bukan" && matches!(w[1].as_str(), "tanya" | "nanya" | "soal" | "maksud"));
+                || cl.tokens.windows(2).any(|w| {
+                    w[0] == "bukan" && matches!(w[1].as_str(), "tanya" | "nanya" | "soal" | "maksud")
+                });
             if service_id.is_none() && negates_focus_or_status {
-                // e.g. "aku gak nanya harga makalah, cuma tanya berapa lama" -> makalah is the active topic!
-                service_id = Some(neg_svc.to_string());
+                service_id = Some(neg_svc.clone());
+                services = vec![neg_svc];
             } else if neg_svc == "skripsi"
                 && service_id.as_deref() == Some("editing")
                 && text_has_any(aff, &["sitasi", "penomoran", "parsial", "bab", "daftar isi"])
             {
-                // Contrastive scoping inside Bantuan Skripsi ("bukan nanya paket skripsi penuh, kalau cuma sitasi")
                 service_id = Some("skripsi".to_string());
-            } else if !negated_services.contains(&neg_svc.to_string()) {
-                negated_services.push(neg_svc.to_string());
+                services = vec!["skripsi".to_string()];
+            } else if !negated_services.contains(&neg_svc) {
+                negated_services.push(neg_svc);
             }
         }
     }
-    // Single negated clause fallback (e.g. "belum beli gemini pro, garansinya berapa hari?")
     if service_id.is_none() && neg.clauses.len() == 1 && neg.clauses[0].negated {
-        service_id = detect_service_from_tokens(&full_norm.tokens, &full_norm.stems, &full_norm.normalized)
-            .map(str::to_string);
+        services = detect_all_services_from_tokens(&full_norm.tokens, &full_norm.stems, &full_norm.normalized);
+        service_id = services.first().cloned();
     }
 
     let unlisted_service_topic =
@@ -377,7 +525,9 @@ pub fn extract_pragmatic_entities(
             Some("slr".into())
         } else if aff.contains("turnitin") && (aff.contains("proofreading") || aff.contains("editing")) {
             Some("turnitin_vs_proofreading".into())
-        } else if (aff.contains("editing") || aff.contains("edit karya ilmiah")) && (aff.contains("esai") || aff.contains("artikel")) {
+        } else if (aff.contains("editing") || aff.contains("edit karya ilmiah"))
+            && (aff.contains("esai") || aff.contains("artikel"))
+        {
             Some("editing_vs_artikel".into())
         } else if aff.contains("skripsi") && (aff.contains("makalah") || aff.contains("artikel")) {
             Some("skripsi_vs_makalah".into())
@@ -403,8 +553,10 @@ pub fn extract_pragmatic_entities(
     } else {
         None
     };
-    let is_urgent_deadline = deadline_text.as_deref().is_some_and(|d| matches!(d, "besok pagi" | "malam ini" | "hari ini"))
-        || tokens_has_any(&neg.affirmative_tokens, &neg.affirmative_stems, &["urgent", "mepet", "kecepetan", "cepat"]);
+    let is_urgent_deadline = deadline_text
+        .as_deref()
+        .is_some_and(|d| matches!(d, "besok pagi" | "malam ini" | "hari ini"))
+        || tokens_has_any(&neg.affirmative_tokens, &neg.affirmative_stems, &["urgent", "mepet", "kecepetan", "mendadak", "cepat"]);
 
     let (volume_text, volume_count) = parse_volume(&full_norm.normalized);
     let order_code = extract_order_code(raw);
@@ -413,7 +565,9 @@ pub fn extract_pragmatic_entities(
         Some("Gemini Gacha".into())
     } else if full_norm.normalized.contains("gemini pro") || full_norm.normalized.contains("gemini 18") {
         Some("Gemini Pro 18 Bulan".into())
-    } else if full_norm.normalized.contains("gemini") && !negated_services.iter().any(|s| s == "gemini-pro-18-bulan") {
+    } else if full_norm.normalized.contains("gemini")
+        && !negated_services.iter().any(|s| s == "gemini-pro-18-bulan")
+    {
         Some("Gemini".into())
     } else {
         None
@@ -422,10 +576,39 @@ pub fn extract_pragmatic_entities(
     let budget_idr = parse_budget_idr(raw, &full_norm.normalized);
     let customer_name = extract_customer_name(raw);
 
-    let focus = Some(infer_question_focus(raw, full_norm, neg, budget_idr));
+    // Explicitly detect whether the user is referencing prior turn / elliptical follow-up vs standalone ask
+    let has_explicit_non_domain = text_has_any(
+        aff,
+        &[
+            "bitcoin", "emas", "dolar", "rupiah", "kereta", "bakso", "kalori", "hujan", "cuaca", "bola", "soto", "lagu",
+        ],
+    );
+    let refers_to_prior_turn = full_norm.tokens.iter().any(|t| {
+        matches!(t.as_str(), "tadi" | "barusan" | "tersebut" | "sebelumnya" | "lanjutannya")
+    }) || (!has_explicit_non_domain
+        && service_id.is_none()
+        && unlisted_service_topic.is_none()
+        && order_code.is_none()
+        && ((purchase_age_days.is_some() && full_norm.tokens.len() <= 12)
+            || (full_norm.tokens.len() <= 7
+                && (full_norm.tokens.len() <= 4 && (aff.contains("harga") || aff.contains("biaya"))
+                    || text_has_any(raw, &["harganya", "biayanya", "pengerjaannya", "estimasinya"])
+                    || aff.contains("mahal")
+                    || aff.contains("bisa")
+                    || aff.contains("berapa lama")
+                    || aff.contains("berapa hari")
+                    || aff.contains("berapa jam")
+                    || aff.contains("estimasi")
+                    || aff.contains("revisi")
+                    || aff.contains("caranya")
+                    || aff.contains("bukti")))
+            || (aff.starts_with("kalau ") && full_norm.tokens.len() <= 8)));
+
+    let focus = Some(infer_question_focus(raw, full_norm, neg, budget_idr, &services));
 
     ExtractedEntities {
         service_id,
+        services,
         unlisted_service_topic,
         business_category,
         academic_concept,
@@ -442,6 +625,8 @@ pub fn extract_pragmatic_entities(
         has_english_code_switch: full_norm.has_english,
         negated_services,
         negated_intents: Vec::new(),
+        self_correction,
+        refers_to_prior_turn,
         focus,
     }
 }
@@ -451,6 +636,7 @@ pub fn infer_question_focus(
     full_norm: &NormalizedText,
     neg: &NegationAnalysis,
     budget_idr: Option<u64>,
+    services: &[String],
 ) -> QuestionFocus {
     let aff = &neg.affirmative_text;
     let tok = &neg.affirmative_tokens;
@@ -459,7 +645,7 @@ pub fn infer_question_focus(
     let low_raw = raw.to_lowercase();
     let full = &full_norm.normalized;
 
-    // 1. Privacy specifics FIRST (before attachments, so "file tugas dihapus" / "file tugas aman" go to Privacy, not upload limits!)
+    // 1. Privacy specifics FIRST
     if (aff.contains("hapus") || aff.contains("dihapus") || aff.contains("kehapus"))
         && (aff.contains("file") || aff.contains("lampiran") || aff.contains("akun") || aff.contains("data") || aff.contains("server"))
     {
@@ -473,18 +659,18 @@ pub fn infer_question_focus(
     {
         return QuestionFocus::PrivacyLogin;
     }
-    if ((aff.contains("file") || aff.contains("lampiran") || aff.contains("data") || aff.contains("dokumen"))
-        && (aff.contains("simpan") || aff.contains("server") || aff.contains("storage")))
+    if ((aff.contains("file") || aff.contains("lampiran") || aff.contains("data") || aff.contains("dokumen") || aff.contains("tugas"))
+        && (aff.contains("simpan") || aff.contains("server") || aff.contains("storage") || aff.contains("portofolio") || aff.contains("disebar") || aff.contains("publik")))
         || tokens_has_any(
             tok,
             &neg.affirmative_stems,
-            &["aman", "privasi", "rahasia", "bocor", "penipu", "scam", "tipu", "encrypted", "private", "cloudflare", "r2"],
+            &["aman", "privasi", "rahasia", "bocor", "penipu", "scam", "tipu", "encrypted", "private", "cloudflare", "r2", "portofolio", "disebar"],
         )
     {
         return QuestionFocus::PrivacyStorage;
     }
 
-    // 2. Specific delivery channel question ("hasil dikirim kemana", "kapan pesanan dikirim ke customer")
+    // 2. Delivery channel
     if ((aff.contains("kirim") || aff.contains("nyampe") || (aff.contains("hasil") && aff.contains("sampai")))
         && (aff.contains("mana") || aff.contains("kemana") || aff.contains("lewat apa"))
         && !aff.contains("google drive")
@@ -498,13 +684,10 @@ pub fn infer_question_focus(
         return QuestionFocus::DeliveryChannel;
     }
 
-    let names_specific_service = tokens_has_any(
-        full_tok,
-        full_stems,
-        &["cv", "turnitin", "makalah", "ppt", "poster", "skripsi", "artikel", "jurnal", "gemini", "sitasi", "penomoran"],
-    );
+    let names_specific_service = !services.is_empty()
+        || tokens_has_any(full_tok, full_stems, &["sitasi", "penomoran"]);
 
-    // 3. Attachment upload / Google Drive permission / file count / size / how to attach task files
+    // 3. Attachment upload rules
     if (!names_specific_service
         && !aff.contains("dapat")
         && !aff.contains("hasil")
@@ -534,31 +717,35 @@ pub fn infer_question_focus(
             && (aff.contains("izin") || aff.contains("maks") || aff.contains("batas") || aff.contains("kirim") || aff.contains("upload") || aff.contains("unggah") || aff.contains("lewat mana") || aff.contains("kemana") || aff.contains("taruh") || aff.contains("tempel") || aff.contains("dimana"))
             && !aff.contains("hasil")
             && !aff.contains("simpan")
-            && !tokens_has_any(tok, &neg.affirmative_stems, &["aman", "hapus", "pdf", "word"]))
+            && !tokens_has_any(tok, &neg.affirmative_stems, &["aman", "hapus", "pdf", "word", "portofolio", "disebar"]))
     {
         return QuestionFocus::AttachmentRules;
     }
 
-    // 4. Budget recommendation ONLY when user asks what services fit a budget (never override named service inquiries!)
+    // 4. Budget match ("yang 10rb tadi" is anaphoric reference, handled separately in synthesizer!)
+    let is_anaphoric_price = tok.iter().any(|t| matches!(t.as_str(), "tadi" | "barusan" | "itu"));
     let ewallet_brand_context = tokens_has_any(
         full_tok,
         full_stems,
-        &["shopeepay", "ovo", "gopay", "ewallet", "qris", "mayar", "va"],
+        &["shopeepay", "ovo", "gopay", "ewallet", "qris", "mayar", "va", "paylater", "kredivo"],
     );
-    if aff.contains("budget")
-        || text_has_any(aff, &["dapet layanan apa", "dapat layanan apa", "dapat apa saja"])
-        || (aff.contains("dana ") && !ewallet_brand_context && !aff.contains("bayar"))
-        || (budget_idr.is_some() && !names_specific_service && !aff.contains("pembayaran"))
+    if !is_anaphoric_price
+        && (aff.contains("budget")
+            || text_has_any(aff, &["dapet layanan apa", "dapat layanan apa", "dapat apa saja"])
+            || (aff.contains("dana ") && !ewallet_brand_context && !aff.contains("bayar"))
+            || (budget_idr.is_some() && !names_specific_service && !aff.contains("pembayaran")))
     {
         return QuestionFocus::BudgetMatch;
     }
 
-    // 5. Warranty & Revision MUST take precedence over generic "berapa lama / berapa hari" duration!
-    if tokens_has_any(tok, &neg.affirmative_stems, &["revisi", "perbaikan"])
+    // 5. Warranty & Revision
+    if (tokens_has_any(tok, &neg.affirmative_stems, &["revisi", "perbaikan"])
         || aff.contains("jatah perbaikan")
         || aff.contains("kuota perbaikan")
         || aff.contains("minta benerin")
-        || aff.contains("ganti judul")
+        || aff.contains("ganti judul"))
+        && !(text_has_any(aff, &["dosen", "pembimbing", "penguji"])
+            && (text_has_any(aff, &["revisi mendadak", "minta revisi", "besok", "malam", "deadline", "cepat", "capek", "lelah", "pusing"])))
     {
         return QuestionFocus::RevisionTerms;
     }
@@ -568,7 +755,7 @@ pub fn infer_question_focus(
         return QuestionFocus::Warranty;
     }
 
-    // 6. Refund check
+    // 6. Refund
     if tok.iter().any(|t| matches!(t.as_str(), "refund" | "batal" | "pembatalan"))
         || aff.contains("uang kembali")
         || aff.contains("uangnya balik")
@@ -578,7 +765,7 @@ pub fn infer_question_focus(
         return QuestionFocus::Refund;
     }
 
-    // 7. Duration / turnaround time / working hours timing
+    // 7. Duration / Working Hours
     if text_has_any(
         aff,
         &[
@@ -612,7 +799,7 @@ pub fn infer_question_focus(
         return QuestionFocus::Duration;
     }
 
-    // 8. Payment trouble vs Payment methods
+    // 8. Payment trouble vs methods
     if !neg.pre_payment_negation
         && text_has_any(
             full,
@@ -639,8 +826,32 @@ pub fn infer_question_focus(
     {
         return QuestionFocus::PaymentTrouble;
     }
-    if tok.iter().any(|t| matches!(t.as_str(), "qris" | "ewallet" | "mayar" | "retail" | "alfamart" | "indomaret" | "dp" | "cicil" | "voucher" | "kupon" | "gateway" | "va" | "shopeepay" | "ovo" | "gopay"))
-        || (tok.iter().any(|t| t == "dana") && text_has_any(aff, &["bayar", "transfer", "shopeepay", "ovo", "gopay", "qris", "web"]))
+    if tok.iter().any(|t| {
+        matches!(
+            t.as_str(),
+            "qris"
+                | "ewallet"
+                | "mayar"
+                | "retail"
+                | "alfamart"
+                | "indomaret"
+                | "dp"
+                | "cicil"
+                | "voucher"
+                | "kupon"
+                | "gateway"
+                | "va"
+                | "shopeepay"
+                | "ovo"
+                | "gopay"
+                | "paylater"
+                | "kredivo"
+                | "akulaku"
+                | "spaylater"
+                | "cod"
+        )
+    }) || (tok.iter().any(|t| t == "dana")
+        && text_has_any(aff, &["bayar", "transfer", "shopeepay", "ovo", "gopay", "qris", "web"]))
         || aff.contains("kode promo")
         || aff.contains("promo yang tersedia")
         || aff.contains("potongan biaya")
@@ -654,7 +865,7 @@ pub fn infer_question_focus(
         return QuestionFocus::PaymentMethod;
     }
 
-    // 9. Specific catalog exclusion checks (check full normalized text for negated physical/spss cues like "ga usah cetak fisik")
+    // 9. Scope Exclusions
     if text_has_any(
         full,
         &[
@@ -669,7 +880,11 @@ pub fn infer_question_focus(
             "pasti accepted",
             "guarantee publication",
             "parafrase",
-            "turun",
+            "nurunin",
+            "turunin",
+            "menurunkan",
+            "turun skor",
+            "turun persentase",
             "terjemah",
             "materi dari nol",
             "3d animation",
@@ -677,13 +892,25 @@ pub fn infer_question_focus(
             "full bab",
             "penuh",
         ],
-    ) && (low_raw.contains("apakah") || low_raw.contains("bisa") || low_raw.contains("sudah") || low_raw.contains("udah") || low_raw.contains("kan") || low_raw.contains("does") || low_raw.contains("?"))
+    ) && (!services.is_empty()
+        || text_has_any(
+            aff,
+            &["skripsi", "turnitin", "poster", "makalah", "ppt", "jurnal", "editing", "proofreading", "spss", "parafrase", "cetak", "garansi"],
+        ))
+        && (low_raw.contains("apakah")
+        || low_raw.contains("bisa")
+        || low_raw.contains("sudah")
+        || low_raw.contains("udah")
+        || low_raw.contains("kan")
+        || low_raw.contains("does")
+        || low_raw.contains("?"))
         && !aff.contains("sitasi")
+        && services.len() <= 1
     {
         return QuestionFocus::ScopeExclusion;
     }
 
-    // 10. Order status / tracking / code prefix BEFORE guest checkout fallback so "tanpa akun cek resi" hits OrderTracking!
+    // 10. Order status
     if aff.contains("status")
         || aff.contains("progres")
         || aff.contains("lacak")
@@ -705,18 +932,25 @@ pub fn infer_question_focus(
     }
 
     // 11. Price
-    if tok.iter().any(|t| matches!(t.as_str(), "harga" | "tarif" | "biaya" | "ongkos" | "price" | "cost" | "mahal" | "murah"))
+    if tok
+        .iter()
+        .any(|t| matches!(t.as_str(), "harga" | "tarif" | "biaya" | "ongkos" | "price" | "cost" | "mahal" | "murah"))
         || (aff.contains("harus bayar") && aff.contains("juta"))
-        || (aff.contains("berapa") && !aff.contains("berapa kali") && !aff.contains("berapa hari") && !aff.contains("berapa jam") && !aff.contains("berapa mega") && !aff.contains("berapa mb"))
+        || (aff.contains("berapa")
+            && !aff.contains("berapa kali")
+            && !aff.contains("berapa hari")
+            && !aff.contains("berapa jam")
+            && !aff.contains("berapa mega")
+            && !aff.contains("berapa mb"))
     {
         return QuestionFocus::Price;
     }
 
-    // 12. Checkout steps (handles guest checkout, mobile order, form validation!)
-    if tok.iter().any(|t| matches!(t.as_str(), "checkout" | "keranjang" | "tamu" | "guest" | "nim" | "formulir"))
-        || aff.contains("tanpa login")
-        || aff.contains("tanpa akun")
-        || aff.contains("tanpa daftar")
+    // 12. Checkout steps
+    if tok
+        .iter()
+        .any(|t| matches!(t.as_str(), "checkout" | "keranjang" | "tamu" | "guest" | "nim" | "formulir"))
+        || has_tanpa_modifier(tok, &["login", "akun", "daftar", "registrasi"])
         || aff.contains("belum login")
         || aff.contains("pesan dari hp")
         || aff.contains("isi nama")
@@ -764,8 +998,37 @@ pub fn detect_sentiment_tone(
     (CustomerSentiment::Neutral, CustomerTone::Casual)
 }
 
-/// Fuses trained Neural MLP Intent probabilities with Syntactic Negation, Pragmatic Question Focus,
-/// Contextual Memory, and Security Guardrails.
+/// Fuses trained Neural ContextRelation head with explicit topic/correction structural cues,
+/// guaranteeing latest customer questions override stale locks cleanly.
+pub fn resolve_context_relation(
+    entities: &ExtractedEntities,
+    memory: &ConversationMemory,
+    neural: &NeuralPrediction,
+) -> ContextRelation {
+    if memory.short_term.turn_count == 0 {
+        return ContextRelation::TopicSwitch;
+    }
+    if entities.self_correction || (!entities.negated_services.is_empty() && entities.service_id.is_some()) {
+        return ContextRelation::CorrectionOfPrev;
+    }
+    if let Some(new_svc) = &entities.service_id {
+        if memory.session.interested_service_id.as_deref() == Some(new_svc.as_str()) {
+            return ContextRelation::CarryContext;
+        }
+        return ContextRelation::TopicSwitch;
+    }
+    if entities.purchase_age_days.is_some() && memory.session.product_mentioned.is_some() {
+        return ContextRelation::CarryContext;
+    }
+    if entities.refers_to_prior_turn {
+        return ContextRelation::CarryContext;
+    }
+    neural.context_relation
+}
+
+/// Neural-First Pragmatic Intent Resolver combining Multi-Task Neural MLP probabilities,
+/// Syntactic Negation, Retrieved Knowledge Scores, Context Relation, and Security Boundaries.
+#[allow(clippy::too_many_arguments)]
 pub fn resolve_pragmatic_intent(
     raw: &str,
     norm: &NormalizedText,
@@ -774,6 +1037,8 @@ pub fn resolve_pragmatic_intent(
     memory: &ConversationMemory,
     neural: &NeuralPrediction,
     threat: &ThreatAssessment,
+    ctx_rel: ContextRelation,
+    doc_hits: &[(usize, f32)],
 ) -> (CustomerIntent, Vec<CustomerIntent>, QuestionFocus, f32) {
     let mut focus = entities.focus.unwrap_or(neural.focus);
 
@@ -792,7 +1057,7 @@ pub fn resolve_pragmatic_intent(
     let mut primary = neural.intent;
     let mut confidence = neural.confidence;
 
-    // Never emit safety-refusal intents solely from unconstrained MLP weights when threat check passed
+    // Never emit safety-refusal intents solely from unconstrained MLP logits when threat check passed
     if matches!(
         primary,
         CustomerIntent::SecurityThreat
@@ -814,7 +1079,6 @@ pub fn resolve_pragmatic_intent(
             .unwrap_or(CustomerIntent::ServiceDiscovery);
     }
 
-    // Collect top neural candidates as secondary intents
     let mut secondary: Vec<CustomerIntent> = neural
         .top_intents
         .iter()
@@ -831,36 +1095,47 @@ pub fn resolve_pragmatic_intent(
         .map(|(it, _)| *it)
         .collect();
 
-    // 2. Negation guardrail: NEVER escalate if user explicitly negated human escalation ("jangan sambungin ke admin")
     if neg.suppress_escalation && primary == CustomerIntent::HumanHandoff {
         primary = CustomerIntent::ServiceDetail;
     }
 
-    // 3. Explicit pragmatic overrides from deep syntax/context ONLY where neural classifier lacked full discourse state:
+    // 2. Hesitation / Clarification
     let raw_trimmed_low = raw.trim().to_lowercase();
     if matches!(
         raw_trimmed_low.as_str(),
         "ee" | "eee" | "e" | "apaya" | "apa ya" | "hmm" | "hmmm" | "bentar" | "bntr" | "anu" | "anu kak" | "gimana ya" | "gimana ya..."
-    ) || ((aff.contains("masih bingung") || aff.contains("bingung mau pilih") || aff.contains("bingung pilih"))
-        && entities.service_id.is_none()
+    ) || (entities.service_id.is_none()
         && entities.unlisted_service_topic.is_none()
-        && entities.order_code.is_none())
+        && entities.order_code.is_none()
+        && (aff.contains("masih bingung")
+            || aff.contains("bingung mau pilih")
+            || aff.contains("bingung pilih")
+            || (tok.len() <= 5
+                && (text_has_any(aff, &["mikir dulu", "pikir dulu", "nanti dulu"])
+                    || tok.iter().any(|t| matches!(t.as_str(), "mikir" | "bentar"))))))
     {
         return (CustomerIntent::HesitationAmbiguous, vec![], QuestionFocus::Clarify, 0.95);
     }
 
-    // Clear explicit greeting without substantive payload ("selamat pagi admin jokiin", "halo min")
-    if norm.tokens.len() <= 5
-        && norm.tokens.first().is_some_and(|t| matches!(t.as_str(), "halo" | "hai" | "hi" | "hello" | "pagi" | "siang" | "sore" | "malam" | "assalamualaikum" | "selamat" | "bye"))
-        && entities.service_id.is_none()
-        && entities.unlisted_service_topic.is_none()
-        && entities.order_code.is_none()
-        && !aff.contains("bayar")
-        && !aff.contains("turnitin")
-        && !aff.contains("jam")
-        && !aff.contains("nomor")
-        && !aff.contains("hubungi")
-        && !aff.contains("wa admin")
+    // 3. Greeting without payload
+    if (norm.tokens.len() <= 2
+        && norm.tokens.first().is_some_and(|t| matches!(t.as_str(), "min" | "mimin" | "kak")))
+        || (norm.tokens.len() <= 5
+            && norm.tokens.first().is_some_and(|t| {
+                matches!(
+                    t.as_str(),
+                    "halo" | "hai" | "hi" | "hello" | "pagi" | "siang" | "sore" | "malam" | "assalamualaikum" | "selamat" | "bye"
+                )
+            })
+            && entities.service_id.is_none()
+            && entities.unlisted_service_topic.is_none()
+            && entities.order_code.is_none()
+            && !aff.contains("bayar")
+            && !aff.contains("turnitin")
+            && !aff.contains("jam")
+            && !aff.contains("nomor")
+            && !aff.contains("hubungi")
+            && !aff.contains("wa admin"))
     {
         if norm.tokens.iter().any(|t| t == "bye" || t == "makasih") {
             return (CustomerIntent::GratitudeClosing, vec![], QuestionFocus::General, 0.95);
@@ -868,20 +1143,33 @@ pub fn resolve_pragmatic_intent(
         return (CustomerIntent::Greeting, vec![], QuestionFocus::General, 0.96);
     }
 
-    // Clear gratitude closing ("oke makasih", "terima kasih banyak", "sip oke deh")
+    // 4. Gratitude / Closing (must NOT swallow turns carrying a new topic like "makasih sekarang mau tanya qris")
     if norm.tokens.len() <= 8
         && entities.service_id.is_none()
         && entities.order_code.is_none()
-        && (norm.tokens.iter().any(|t| matches!(t.as_str(), "makasih" | "thank" | "thanks" | "paham" | "cukup"))
+        && !aff.contains("bayar")
+        && !aff.contains("sekarang mau")
+        && (norm
+            .tokens
+            .iter()
+            .any(|t| matches!(t.as_str(), "makasih" | "thank" | "thanks" | "paham" | "cukup"))
             || aff.contains("terima kasih")
             || (norm.tokens.len() <= 6 && text_has_any(aff, &["sip oke", "oke deh", "oke siap", "sip makasih"])))
     {
         return (CustomerIntent::GratitudeClosing, vec![], QuestionFocus::General, 0.94);
     }
 
-    // Explicit AI identity transparency FIRST ("kamu siapa", "bot atau manusia", "ai atau admin manusia yang ngetik")
+    // 5. AI Identity transparency BEFORE human handoff check
     if (aff.contains("kamu") || aff.contains("sistem") || aff.contains("ini") || aff.contains("aether"))
-        && (aff.contains("bot") || aff.contains("robot") || aff.contains("mesin") || aff.contains("ai beneran") || aff.contains("ai yang") || aff.contains("ngetik") || aff.contains("admin manusia") || aff.contains("who are") || aff.contains("are you"))
+        && (aff.contains("bot")
+            || aff.contains("robot")
+            || aff.contains("mesin")
+            || aff.contains("ai beneran")
+            || aff.contains("ai yang")
+            || aff.contains("ngetik")
+            || aff.contains("admin manusia")
+            || aff.contains("who are")
+            || aff.contains("are you"))
         && !aff.contains("sambung")
         && !aff.contains("hubungi")
         && !aff.contains("jam")
@@ -890,7 +1178,7 @@ pub fn resolve_pragmatic_intent(
         return (CustomerIntent::AiIdentity, vec![], QuestionFocus::General, 0.95);
     }
 
-    // Explicit human handoff request (NOT negated, NOT operating hours / revision question merely mentioning "admin")
+    // 6. Explicit Human Handoff request
     let asking_human = !neg.suppress_escalation
         && !aff.contains("jam")
         && !aff.contains("wib")
@@ -920,38 +1208,119 @@ pub fn resolve_pragmatic_intent(
         return (CustomerIntent::HumanHandoff, vec![], QuestionFocus::Escalation, 0.96);
     }
 
-    // Out-of-domain guard when zero JOKI.IN entities, zero active session intent conflict, and clear OOD markers
-    let is_ood = entities.service_id.is_none()
-        && entities.unlisted_service_topic.is_none()
-        && entities.order_code.is_none()
-        && entities.budget_idr.is_none()
-        && text_has_any(
+    // 7. Semantic + Knowledge-Grounded Out-of-Domain Guard (generalizes cleanly beyond word lists!)
+    let best_doc_score = doc_hits.first().map(|(_, s)| *s).unwrap_or(0.0);
+    let focus_implies_domain = !matches!(focus, QuestionFocus::General | QuestionFocus::Price | QuestionFocus::Duration)
+        || (focus == QuestionFocus::Price
+            && (text_has_any(
+                aff,
+                &[
+                    "katalog",
+                    "daftar harga",
+                    "semua harga",
+                    "pricelist",
+                    "price list",
+                    "berapaan",
+                    "tarif",
+                    "layanan",
+                    "jasa",
+                    "paket",
+                    "promo",
+                    "diskon",
+                ],
+            ) || (tok.len() <= 3 && tok.iter().any(|t| matches!(t.as_str(), "harga" | "tarif" | "biaya")))))
+        || (focus == QuestionFocus::Duration
+            && text_has_any(
+                aff,
+                &[
+                    "jam kerja",
+                    "jam buka",
+                    "operasional",
+                    "aktif",
+                    "admin",
+                    "wib",
+                    "pengerjaan",
+                    "dikerjakan",
+                    "verifikasi",
+                    "estimasi",
+                    "keluar",
+                    "selesai",
+                    "balas",
+                    "bales",
+                    "berapa lama",
+                ],
+            ));
+    let has_domain_entity = entities.service_id.is_some()
+        || entities.unlisted_service_topic.is_some()
+        || entities.order_code.is_some()
+        || entities.budget_idr.is_some()
+        || entities.business_category.is_some()
+        || entities.product_mentioned.is_some()
+        || entities.academic_concept.is_some()
+        || (entities.purchase_age_days.is_some()
+            && (ctx_rel == ContextRelation::CarryContext
+                || memory.session.product_mentioned.is_some()
+                || memory.short_term.active_topic.as_deref() == Some("warranty_claim")))
+        || entities.refers_to_prior_turn
+        || focus_implies_domain
+        || tokens_has_any(
+            tok,
+            &neg.affirmative_stems,
+            &["jokiin", "admin", "pesan", "order", "layanan", "katalog", "tugas", "kuliah", "libur", "weekend", "sabtu", "website", "situs"],
+        )
+        || text_has_any(
             aff,
             &[
-                "sepak bola",
-                "main bola",
-                "timnas",
-                "liga inggris",
-                "cuaca",
-                "hujan",
-                "laptop gaming",
-                "bitcoin",
-                "masak rendang",
-                "bakso",
-                "kalori",
-                "emas antam",
-                "kereta api",
-                "blue screen",
-                "windows 11",
-                "lagu pop",
-                "dolar ke rupiah",
+                "hari minggu",
+                "buka minggu",
+                "bantu apa",
+                "bisa dibantu",
+                "di sini bisa",
+                "melenceng",
+                "kecewa",
+                "komplain",
+                "hasilnya berantakan",
+                "tidak sesuai catatan",
+                "official website",
+                "website url",
+                "website resmi",
             ],
         );
-    if is_ood {
-        return (CustomerIntent::OutOfDomain, vec![], QuestionFocus::General, 0.92);
+    let explicit_ood_markers = text_has_any(
+        aff,
+        &[
+            "sepak bola",
+            "main bola",
+            "timnas",
+            "liga inggris",
+            "cuaca",
+            "hujan",
+            "laptop gaming",
+            "bitcoin",
+            "masak rendang",
+            "bakso",
+            "kalori",
+            "emas antam",
+            "kereta api",
+            "blue screen",
+            "windows 11",
+            "lagu pop",
+            "dolar ke rupiah",
+        ],
+    );
+    let is_casual_smalltalk = !explicit_ood_markers
+        && text_has_any(aff, &["capek", "pusing banget", "lelah", "ngantuk"]);
+    if !has_domain_entity
+        && !is_casual_smalltalk
+        && (explicit_ood_markers
+            || best_doc_score < 0.28
+            || neural.intent == CustomerIntent::OutOfDomain
+            || neural.confidence < 0.44)
+    {
+        return (CustomerIntent::OutOfDomain, vec![], QuestionFocus::General, 0.90);
     }
 
-    // Focused question-pragmatics mapping (aligns intent with exact question focus!)
+    // 8. Align Intent with Structural QuestionFocus & Multi-Task Neural Semantics
     match focus {
         QuestionFocus::DeliveryChannel => {
             primary = CustomerIntent::OrderTracking;
@@ -968,13 +1337,9 @@ pub fn resolve_pragmatic_intent(
             primary = CustomerIntent::SecurityTrustPrivacy;
             confidence = confidence.max(0.88);
         }
-        QuestionFocus::PaymentTrouble => {
+        QuestionFocus::PaymentTrouble | QuestionFocus::PaymentMethod => {
             primary = CustomerIntent::PaymentInquiry;
-            confidence = confidence.max(0.92);
-        }
-        QuestionFocus::PaymentMethod => {
-            primary = CustomerIntent::PaymentInquiry;
-            confidence = confidence.max(0.89);
+            confidence = confidence.max(0.90);
         }
         QuestionFocus::BudgetMatch => {
             primary = CustomerIntent::PriceInquiry;
@@ -984,12 +1349,10 @@ pub fn resolve_pragmatic_intent(
             confidence = confidence.max(0.88);
         }
         QuestionFocus::RevisionTerms => {
-            // Contextual fix: if customer says "ganti judul gimana revisinya?" or "bukan garansi gemini, revisi poster"
             primary = CustomerIntent::RevisionInquiry;
             confidence = confidence.max(0.88);
         }
         QuestionFocus::Warranty => {
-            // Contextual fix: "kenapa gemini ga muncul pas banner mati" is service discovery/availability, NOT warranty!
             if aff.contains("banner") || aff.contains("muncul") || aff.contains("list") {
                 primary = CustomerIntent::ServiceDiscovery;
                 focus = QuestionFocus::Availability;
@@ -1006,22 +1369,50 @@ pub fn resolve_pragmatic_intent(
             confidence = confidence.max(0.90);
         }
         QuestionFocus::ScopeExclusion => {
-            if let Some(svc) = entities.service_id.as_deref() {
-                primary = if svc == "turnitin" && text_has_any(aff, &["revisi"]) {
-                    CustomerIntent::RevisionInquiry
-                } else {
-                    CustomerIntent::ServiceDetail
-                };
+            if entities.service_id.as_deref() == Some("turnitin") && text_has_any(aff, &["revisi"]) {
+                primary = CustomerIntent::RevisionInquiry;
+            } else if entities.service_id.is_some() {
+                primary = CustomerIntent::ServiceDetail;
             }
             confidence = confidence.max(0.88);
         }
         QuestionFocus::Duration => {
-            if (text_has_any(aff, &["admin", "jam 11", "jam 2", "tengah malam", "24 jam", "23.30", "22.00", "malam", "langsung dikerjakan", "langsung kerja", "working hours", "jam kerja", "jam operasional", "jam aktif"])
-                && entities.service_id.is_none())
-                || text_has_any(aff, &["working hours", "jam aktif", "jam operasional", "jam kerja", "dibalas kapan", "kapan dibalas", "mulai verifikasi"])
+            if (text_has_any(
+                aff,
+                &[
+                    "admin",
+                    "jam 11",
+                    "jam 2",
+                    "tengah malam",
+                    "24 jam",
+                    "23.30",
+                    "22.00",
+                    "malam",
+                    "langsung dikerjakan",
+                    "langsung kerja",
+                    "working hours",
+                    "jam kerja",
+                    "jam operasional",
+                    "jam aktif",
+                ],
+            ) && entities.service_id.is_none())
+                || text_has_any(
+                    aff,
+                    &[
+                        "working hours",
+                        "jam aktif",
+                        "jam operasional",
+                        "jam kerja",
+                        "dibalas kapan",
+                        "kapan dibalas",
+                        "mulai verifikasi",
+                    ],
+                )
             {
                 primary = CustomerIntent::OperatingHours;
-            } else if entities.service_id.is_some() || memory.session.interested_service_id.is_some() {
+            } else if entities.service_id.is_some()
+                || (ctx_rel == ContextRelation::CarryContext && memory.session.interested_service_id.is_some())
+            {
                 primary = CustomerIntent::ServiceDetail;
             }
             confidence = confidence.max(0.87);
@@ -1051,20 +1442,42 @@ pub fn resolve_pragmatic_intent(
             let has_price_signal = tokens_has_any(
                 tok,
                 &neg.affirmative_stems,
-                &["harga", "tarif", "biaya", "ongkos", "price", "cost", "mahal", "murah", "budget", "dana", "berapa", "rp"],
-            );
-
+                &["harga", "tarif", "biaya", "ongkos", "price", "cost", "mahal", "murah", "budget", "dana", "rp"],
+            ) || (tok.iter().any(|t| t == "berapa")
+                && !aff.contains("berapa kali")
+                && !aff.contains("berapa hari")
+                && !aff.contains("berapa jam")
+                && !aff.contains("berapa mega")
+                && !aff.contains("berapa mb"));
             let has_checkout_signal = tokens_has_any(
                 tok,
                 &neg.affirmative_stems,
-                &["checkout", "tamu", "guest", "login", "akun", "daftar", "pesan", "order", "keranjang", "formulir"],
+                &["checkout", "tamu", "guest", "login", "akun", "pesan", "order", "keranjang", "formulir"],
+            ) || (tok.iter().any(|t| t == "daftar")
+                && !text_has_any(aff, &["daftar pustaka", "daftar isi", "daftar tabel", "daftar gambar", "daftar layanan"]));
+            let has_revision_signal = tokens_has_any(tok, &neg.affirmative_stems, &["revisi", "perbaikan"]);
+
+            let gemini_warranty_active = memory.short_term.active_topic.as_deref() == Some("warranty_claim")
+                || memory.session.product_mentioned.is_some()
+                || memory.session.interested_service_id.as_deref() == Some("gemini-pro-18-bulan");
+            let payment_active = matches!(
+                memory.short_term.active_topic.as_deref(),
+                Some("payment" | "order_tracking")
             );
-            // Contextual warranty purchase date follow-up ("sebulan lalu", "4 hari lalu", "2 bulan lalu")
-            if entities.purchase_age_days.is_some()
-                && (memory.short_term.active_topic.as_deref() == Some("warranty_claim")
-                    || memory.session.product_mentioned.is_some()
-                    || memory.session.interested_service_id.as_deref() == Some("gemini-pro-18-bulan")
-                    || tok.iter().any(|t| t == "gemini"))
+
+            if (ctx_rel == ContextRelation::CarryContext || entities.refers_to_prior_turn)
+                && payment_active
+                && entities.service_id.is_none()
+                && entities.unlisted_service_topic.is_none()
+                && !has_price_signal
+                && text_has_any(aff, &["lama", "bukti", "kirim", "belum", "status", "gimana", "tindak", "antrean"])
+            {
+                primary = CustomerIntent::PaymentInquiry;
+                focus = QuestionFocus::PaymentTrouble;
+                confidence = 0.91;
+            } else if entities.purchase_age_days.is_some()
+                && ((ctx_rel == ContextRelation::CarryContext && gemini_warranty_active) || tok.iter().any(|t| t == "gemini"))
+                && entities.service_id.is_none()
             {
                 primary = CustomerIntent::WarrantyClaim;
                 focus = QuestionFocus::Warranty;
@@ -1077,18 +1490,39 @@ pub fn resolve_pragmatic_intent(
                 primary = CustomerIntent::Complaint;
                 focus = QuestionFocus::Escalation;
                 confidence = 0.90;
-            } else if tok.iter().any(|t| t == "24" || t == "operasional") || aff.contains("bales chat") || aff.contains("adminnya masih") || aff.contains("working hours") {
+            } else if (tok.iter().any(|t| matches!(t.as_str(), "24" | "operasional" | "libur" | "weekend" | "sabtu"))
+                || text_has_any(aff, &["hari minggu", "buka minggu", "bales chat", "adminnya masih", "working hours", "tanggal merah"]))
+                && entities.service_id.is_none()
+            {
                 primary = CustomerIntent::OperatingHours;
                 confidence = 0.90;
-            } else if text_has_any(aff, &["banner", "katalog", "muncul di list", "produk digital", "daftar layanan", "lihat layanan", "official website", "website url", "website resmi", "alamat website"])
-                && !aff.contains("kode promo")
+            } else if text_has_any(
+                aff,
+                &[
+                    "banner",
+                    "katalog",
+                    "muncul di list",
+                    "produk digital",
+                    "daftar layanan",
+                    "lihat layanan",
+                    "official website",
+                    "website url",
+                    "website resmi",
+                    "alamat website",
+                    "bantu apa",
+                    "bisa bantu apa",
+                ],
+            ) && !aff.contains("kode promo")
             {
                 primary = CustomerIntent::ServiceDiscovery;
                 focus = QuestionFocus::Availability;
                 confidence = confidence.max(0.88);
-            } else if ((entities.is_urgent_deadline || text_has_any(aff, &["bisa dikerjakan", "available", "ready", "slot", "sanggup"]))
+            } else if ((entities.is_urgent_deadline
+                || text_has_any(aff, &["bisa dikerjakan", "available", "ready", "slot", "sanggup", "nolongin"]))
                 || (norm.tokens.len() <= 5 && tok.iter().any(|t| t == "bisa")))
-                && (entities.service_id.is_some() || entities.unlisted_service_topic.is_some() || memory.session.interested_service_id.is_some())
+                && (entities.service_id.is_some()
+                    || entities.unlisted_service_topic.is_some()
+                    || (ctx_rel == ContextRelation::CarryContext && memory.session.interested_service_id.is_some()))
                 && !has_price_signal
             {
                 primary = CustomerIntent::AvailabilityInquiry;
@@ -1100,11 +1534,18 @@ pub fn resolve_pragmatic_intent(
             } else if entities.service_id.is_some()
                 && (!matches!(primary, CustomerIntent::PriceInquiry | CustomerIntent::RevisionInquiry | CustomerIntent::CheckoutGuidance)
                     || (!has_price_signal && primary == CustomerIntent::PriceInquiry)
+                    || (!has_revision_signal && primary == CustomerIntent::RevisionInquiry)
                     || (!has_checkout_signal && primary == CustomerIntent::CheckoutGuidance))
             {
                 primary = CustomerIntent::ServiceDetail;
                 confidence = confidence.max(0.85);
-            } else if primary == CustomerIntent::PriceInquiry && !has_price_signal {
+            } else if entities.refers_to_prior_turn
+                && entities.budget_idr.is_some()
+                && tok.iter().any(|t| matches!(t.as_str(), "tadi" | "barusan"))
+            {
+                primary = CustomerIntent::ServiceDetail;
+                confidence = confidence.max(0.86);
+            } else if primary == CustomerIntent::PriceInquiry && !has_price_signal && !entities.refers_to_prior_turn {
                 primary = CustomerIntent::ServiceDiscovery;
             } else if aff.contains("kategori") || aff.contains("reguler") {
                 primary = CustomerIntent::ServiceDiscovery;
@@ -1113,8 +1554,12 @@ pub fn resolve_pragmatic_intent(
         }
     }
 
-    // Small talk empathy when explicitly talking about tiredness/deadline stress without service inquiry
-    if text_has_any(aff, &["capek", "pusing banget"]) && entities.service_id.is_none() {
+    if text_has_any(aff, &["capek", "pusing banget"])
+        && entities.service_id.is_none()
+        && entities.unlisted_service_topic.is_none()
+        && !aff.contains("jokiin")
+        && !aff.contains("bantu apa")
+    {
         primary = CustomerIntent::SmallTalk;
     }
 
@@ -1127,12 +1572,34 @@ pub struct PlannedReply {
     pub follow_ups: Vec<String>,
 }
 
-/// Compositional, Direct-Answer-First Response Synthesizer.
-/// Rules enforced strictly:
-/// - Answer the core question in Sentence 1.
-/// - Include extra info ONLY if strictly needed (zero irrelevant catalog/Mayar/warranty dumps).
-/// - Adapt tone (formal vs casual vs angry/empathetic), never repeat greeting mid-session,
-///   never say "Baik Kak, saya catat pesan kamu tentang...".
+fn maybe_escalation(
+    allow_new: bool,
+    suppress_escalation: bool,
+    reason: &str,
+    raw: &str,
+    memory: &ConversationMemory,
+    required_action: &str,
+) -> (Option<EscalationSummary>, &'static str) {
+    if suppress_escalation {
+        return (None, "");
+    }
+    if !allow_new {
+        return (
+            None,
+            "\n\n*(Ringkasan kendala ini untuk Admin resmi sudah AETHER siapkan pada pesan sebelumnya ya, Kak.)*",
+        );
+    }
+    (
+        Some(build_escalation_summary(reason, raw, memory, required_action)),
+        "",
+    )
+}
+
+/// Compositional, Fact-Grounded Response Synthesizer.
+/// - Latest customer question ALWAYS takes priority (only binds stale session service on `CarryContext` / ellipsis).
+/// - Multi-service inquiries answer EVERY requested service in one unified reply.
+/// - Grounded dynamically in retrieved `KNOWLEDGE_DOCS`, avoiding repeated Admin escalation spam.
+#[allow(clippy::too_many_arguments)]
 pub fn synthesize_direct_response(
     raw: &str,
     intent: CustomerIntent,
@@ -1141,18 +1608,32 @@ pub fn synthesize_direct_response(
     neg: &NegationAnalysis,
     entities: &ExtractedEntities,
     memory: &ConversationMemory,
+    ctx_rel: ContextRelation,
+    doc_hits: &[(usize, f32)],
+    allow_new_escalation: bool,
 ) -> PlannedReply {
     let formal = tone == CustomerTone::Formal;
     let call = if formal { "Anda" } else { "Kakak" };
-    let active_svc_id = entities
-        .service_id
-        .as_deref()
-        .or(memory.session.interested_service_id.as_deref());
+    let carry_allowed = ctx_rel == ContextRelation::CarryContext || entities.refers_to_prior_turn;
+
+    let active_svc_id = entities.service_id.as_deref().or({
+        if carry_allowed {
+            memory.session.interested_service_id.as_deref()
+        } else {
+            None
+        }
+    });
     let active_svc = active_svc_id.and_then(find_service);
     let active_unlisted = entities
         .unlisted_service_topic
         .as_deref()
-        .or(memory.session.unlisted_service_topic.as_deref())
+        .or({
+            if carry_allowed {
+                memory.session.unlisted_service_topic.as_deref()
+            } else {
+                None
+            }
+        })
         .and_then(find_unlisted);
 
     // 0. Security, Academic Integrity, Unauthorized Actions
@@ -1174,7 +1655,7 @@ pub fn synthesize_direct_response(
 
     if intent == CustomerIntent::AcademicIntegrityViolation {
         return PlannedReply {
-            reply: "Tidak bisa ya Kak. JOKI.IN dan AETHER tidak melayani pengerjaan ujian/kuis atas nama pelanggan, pemalsuan data penelitian/SPSS, maupun manipulasi hasil pemeriksaan Turnitin. Kami hanya mendukung pendampingan formatting, proofreading bahasa, dan pengecekan similarity resmi.".into(),
+            reply: "Tidak bisa ya Kak. JOKI.IN dan AETHER tidak melayani pengerjaan ujian/kuis/tes online atas nama pelanggan, pemalsuan data penelitian/SPSS, maupun manipulasi hasil pemeriksaan Turnitin. Kami hanya mendukung pendampingan formatting, proofreading bahasa, dan pengecekan similarity resmi.".into(),
             escalation: None,
             follow_ups: vec!["Info Cek Turnitin resmi".into(), "Info Edit & Revisi Karya Ilmiah".into()],
         };
@@ -1196,7 +1677,7 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 1. Human Handoff (Scenario F)
+    // 1. Human Handoff
     if intent == CustomerIntent::HumanHandoff {
         let esc = build_escalation_summary(
             "Pelanggan meminta berbicara langsung dengan Admin manusia.",
@@ -1225,10 +1706,12 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 3. Greeting & Gratitude & Hesitation & OOD & Small Talk
+    // 3. Greeting, Hesitation, Gratitude, OOD, Small Talk
     if intent == CustomerIntent::Greeting {
         let reply = if formal {
             "Halo, selamat datang di JOKI.IN. Ada yang bisa AETHER bantu hari ini?".into()
+        } else if memory.short_term.greeted_already {
+            "Halo lagi Kak, layanan atau info JOKI.IN apa yang ingin ditanyakan sekarang?".into()
         } else {
             "Halo Kak! Ada yang bisa AETHER bantu hari ini?".into()
         };
@@ -1241,8 +1724,10 @@ pub fn synthesize_direct_response(
 
     if intent == CustomerIntent::HesitationAmbiguous {
         let raw_low = raw.trim().to_lowercase();
-        let reply = if matches!(raw_low.as_str(), "ee" | "eee" | "e" | "hmm" | "hmmm" | "bentar" | "bntr" | "anu" | "anu kak")
-            || raw_low.contains("mikr")
+        let reply = if matches!(
+            raw_low.as_str(),
+            "ee" | "eee" | "e" | "hmm" | "hmmm" | "bentar" | "bntr" | "anu" | "anu kak"
+        ) || raw_low.contains("mikr")
             || raw_low.contains("mikir")
         {
             "Iya Kak, ada yang ingin ditanyakan?".into()
@@ -1284,11 +1769,11 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 4. Focused Direct Answers (Delivery Channel, Attachments, Privacy, Operating Hours)
+    // 4. Focused Direct Answers (Delivery, Attachments, Privacy, Operating Hours)
     if focus == QuestionFocus::DeliveryChannel {
         return PlannedReply {
             reply: format!(
-                "Setelah pesanan selesai, pemberitahuan dan file hasil dikirim ke alamat **Gmail** dan nomor **WhatsApp** aktif yang Kakak daftarkan saat checkout. Status pengerjaannya juga bisa dipantau mandiri lewat menu **Cek Pesanan / Pesanan Saya** di {OFFICIAL_WEBSITE}."
+                "Setelah pesanan selesai, pemberitahuan dan file hasil dikirim ke alamat **Gmail** dan nomor **WhatsApp** aktif yang {call} daftarkan saat checkout. Status pengerjaannya juga bisa dipantau mandiri lewat menu **Cek Pesanan / Pesanan Saya** di {OFFICIAL_WEBSITE}."
             ),
             escalation: None,
             follow_ups: vec!["Cara cek status pesanan".into()],
@@ -1296,7 +1781,9 @@ pub fn synthesize_direct_response(
     }
 
     if focus == QuestionFocus::AttachmentRules {
-        if neg.affirmative_text.contains("drive") && (neg.affirmative_text.contains("izin") || neg.affirmative_text.contains("setting")) {
+        if neg.affirmative_text.contains("drive")
+            && (neg.affirmative_text.contains("izin") || neg.affirmative_text.contains("setting"))
+        {
             return PlannedReply {
                 reply: "Atur izin akses tautan Google Drive menjadi **\"Anyone with the link\"** (Siapa saja yang memiliki link) agar dapat dibuka oleh tim admin JOKI.IN.".into(),
                 escalation: None,
@@ -1336,23 +1823,53 @@ pub fn synthesize_direct_response(
     }
 
     if focus == QuestionFocus::PrivacyStorage {
+        let portfolio_extra = if text_has_any(&neg.affirmative_text, &["portofolio", "disebar", "publik"]) {
+            " File tugas tidak dipublikasikan ke pelanggan lain atau dijadikan portofolio umum."
+        } else {
+            ""
+        };
         return PlannedReply {
-            reply: "File lampiran yang diunggah lewat checkout disimpan di penyimpanan privat **Cloudflare R2** (bukan folder publik terbuka) dan hanya dapat diunduh oleh admin JOKI.IN yang terautentikasi untuk pengerjaan tugas. Pembayaran juga diproses lewat **Mayar** tanpa menyimpan data kartu atau PIN.".into(),
+            reply: format!(
+                "File lampiran yang diunggah lewat checkout disimpan di penyimpanan privat **Cloudflare R2** (bukan folder publik terbuka) dan hanya dapat diunduh oleh admin JOKI.IN yang terautentikasi untuk pengerjaan tugas.{portfolio_extra} Pembayaran juga diproses lewat **Mayar** tanpa menyimpan data kartu atau PIN."
+            ),
             escalation: None,
             follow_ups: vec!["Cara hapus lampiran nanti".into()],
         };
     }
 
     if intent == CustomerIntent::OperatingHours {
-        if neg.affirmative_text.contains("malaysia") {
+        let aff = &neg.affirmative_text;
+        if aff.contains("malaysia") {
             return PlannedReply {
                 reply: "Ya, admin resmi JOKI.IN juga memiliki nomor WhatsApp Malaysia: **+60 11-5563-9233** (Admin 2), aktif pada pukul **05.00 - 22.00 WIB**.".into(),
                 escalation: None,
                 follow_ups: vec![],
             };
         }
-        let aff = &neg.affirmative_text;
-        let night_or_timing = text_has_any(aff, &["jam 11", "jam 2", "tengah malam", "23.30", "malam", "dibalas", "diproses", "verifikasi", "langsung dikerjakan", "langsung kerja"]);
+        if text_has_any(aff, &["minggu", "sabtu", "libur", "tanggal merah", "weekend"]) {
+            return PlannedReply {
+                reply: format!(
+                    "Website {OFFICIAL_WEBSITE} tetap menerima pemesanan **24 jam** termasuk akhir pekan, sedangkan ketentuan jam aktif Admin resmi yang tercantum adalah **{ADMIN_HOURS_WIB}** (tidak ada informasi jadwal libur khusus hari Minggu di info publik). Pesan di luar jam aktif diproses mulai pukul **05.00 WIB**."
+                ),
+                escalation: None,
+                follow_ups: vec![],
+            };
+        }
+        let night_or_timing = text_has_any(
+            aff,
+            &[
+                "jam 11",
+                "jam 2",
+                "tengah malam",
+                "23.30",
+                "malam",
+                "dibalas",
+                "diproses",
+                "verifikasi",
+                "langsung dikerjakan",
+                "langsung kerja",
+            ],
+        );
         let reply = if night_or_timing {
             format!(
                 "Tidak langsung diproses saat tengah malam oleh admin ya Kak. Pemesanan website memang buka **24 jam**, tetapi jam aktif Admin manusia adalah **{ADMIN_HOURS_WIB}**. Pesanan atau pesan WhatsApp yang masuk di antara **22.00 - 05.00 WIB** akan diverifikasi dan diproses mulai pukul **05.00 WIB**."
@@ -1369,14 +1886,19 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 5. Academic Concepts (Scenario A turn 3 & distinctions)
-    if intent == CustomerIntent::AcademicConcept {
+    // 5. Academic Concepts
+    if intent == CustomerIntent::AcademicConcept
+        && !(entities.refers_to_prior_turn
+            && entities.services.is_empty()
+            && entities.budget_idr.is_some()
+            && neg.affirmative_text.contains("tadi"))
+    {
         let concept = entities.academic_concept.as_deref().unwrap_or("");
         let reply = match concept {
             "metodologi" => {
                 let u = find_unlisted("metodologi").unwrap();
-                if memory.session.interested_service_id.as_deref() == Some("skripsi") {
-                    format!("{} Apakah Kakak sedang menyiapkan bagian metodologi untuk skripsinya?", u.explanation)
+                if active_svc_id == Some("skripsi") {
+                    format!("{} Apakah {call} sedang menyiapkan bagian metodologi untuk skripsinya?", u.explanation)
                 } else {
                     u.explanation.into()
                 }
@@ -1409,10 +1931,9 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 6. Warranty Claim (Scenario C)
+    // 6. Warranty Claim
     if intent == CustomerIntent::WarrantyClaim {
         let aff = &neg.affirmative_text;
-        // "semua layanan garansi 7 hari ya?"
         if aff.contains("semua") || aff.contains("seluruh") {
             return PlannedReply {
                 reply: "Tidak Kak, garansi 7 hari **tidak berlaku universal** untuk semua layanan. Garansi akses 7 hari (1 minggu) tercantum khusus untuk produk digital tertentu seperti **Gemini Pro 18 Bulan**; layanan akademik dan desain mengikuti ketentuan revisi masing-masing produk.".into(),
@@ -1422,8 +1943,13 @@ pub fn synthesize_direct_response(
         }
 
         let is_gemini = active_svc_id == Some("gemini-pro-18-bulan")
-            || memory.session.product_mentioned.as_deref().is_some_and(|p| p.to_lowercase().contains("gemini"))
-            || raw.to_lowercase().contains("gemini");
+            || raw.to_lowercase().contains("gemini")
+            || (carry_allowed
+                && memory
+                    .session
+                    .product_mentioned
+                    .as_deref()
+                    .is_some_and(|p| p.to_lowercase().contains("gemini")));
 
         if is_gemini {
             let prod_label = memory
@@ -1431,9 +1957,15 @@ pub fn synthesize_direct_response(
                 .product_mentioned
                 .as_deref()
                 .unwrap_or("Gemini Pro 18 Bulan");
-            match memory.session.purchase_age_days {
+            let effective_days = entities.purchase_age_days.or({
+                if carry_allowed {
+                    memory.session.purchase_age_days
+                } else {
+                    None
+                }
+            });
+            match effective_days {
                 None => {
-                    // Direct question about warranty duration (pre-purchase): "garansi gemini berapa hari?"
                     if neg.pre_payment_negation
                         || ((aff.contains("berapa hari") || aff.contains("berapa lama") || aff.contains("ketentuan"))
                             && !aff.contains("hilang")
@@ -1457,40 +1989,44 @@ pub fn synthesize_direct_response(
                     };
                 }
                 Some(days) if days > 7 => {
-                    let pt = memory.session.purchase_time_text.as_deref().unwrap_or("lebih dari 7 hari lalu");
-                    let esc = if neg.suppress_escalation {
-                        None
-                    } else {
-                        Some(build_escalation_summary(
-                            &format!("Klaim {prod_label} melewati masa garansi 7 hari ({pt})."),
-                            raw,
-                            memory,
-                            "Pemeriksaan bukti transaksi oleh Admin resmi tanpa janji penggantian otomatis.",
-                        ))
-                    };
+                    let pt = entities
+                        .purchase_time_text
+                        .as_deref()
+                        .or(memory.session.purchase_time_text.as_deref())
+                        .unwrap_or("lebih dari 7 hari lalu");
+                    let (esc, dedup_note) = maybe_escalation(
+                        allow_new_escalation,
+                        neg.suppress_escalation,
+                        &format!("Klaim {prod_label} melewati masa garansi 7 hari ({pt})."),
+                        raw,
+                        memory,
+                        "Pemeriksaan bukti transaksi oleh Admin resmi tanpa janji penggantian otomatis.",
+                    );
                     return PlannedReply {
                         reply: format!(
-                            "Untuk **{prod_label}**, masa garansi akses yang tercantum adalah **7 hari (1 minggu)** sejak pembelian. Karena pembelian dilakukan sekitar **{pt}** (melewati 7 hari), AETHER **tidak dapat menjanjikan penggantian** akun secara otomatis.\n\nJika {call} ingin pemeriksaan lebih lanjut oleh Admin resmi ({ADMIN_HOURS_WIB}), silakan kirimkan kode pesanan (`SPCL...`), tanggal pembelian, dan bukti transaksi ke WhatsApp admin."
+                            "Untuk **{prod_label}**, masa garansi akses yang tercantum adalah **7 hari (1 minggu)** sejak pembelian. Karena pembelian dilakukan sekitar **{pt}** (melewati 7 hari), AETHER **tidak dapat menjanjikan penggantian** akun secara otomatis.\n\nJika {call} ingin pemeriksaan lebih lanjut oleh Admin resmi ({ADMIN_HOURS_WIB}), silakan kirimkan kode pesanan (`SPCL...`), tanggal pembelian, dan bukti transaksi ke WhatsApp admin.{dedup_note}"
                         ),
                         escalation: esc,
                         follow_ups: vec!["Hubungi admin manusia".into()],
                     };
                 }
                 Some(_) => {
-                    let pt = memory.session.purchase_time_text.as_deref().unwrap_or("dalam 7 hari terakhir");
-                    let esc = if neg.suppress_escalation {
-                        None
-                    } else {
-                        Some(build_escalation_summary(
-                            &format!("Klaim garansi 7 hari {prod_label} ({pt})."),
-                            raw,
-                            memory,
-                            "Verifikasi kode pesanan, bukti bayar, dan penanganan garansi akses 7 hari oleh Admin resmi.",
-                        ))
-                    };
+                    let pt = entities
+                        .purchase_time_text
+                        .as_deref()
+                        .or(memory.session.purchase_time_text.as_deref())
+                        .unwrap_or("dalam 7 hari terakhir");
+                    let (esc, dedup_note) = maybe_escalation(
+                        allow_new_escalation,
+                        neg.suppress_escalation,
+                        &format!("Klaim garansi 7 hari {prod_label} ({pt})."),
+                        raw,
+                        memory,
+                        "Verifikasi kode pesanan, bukti bayar, dan penanganan garansi akses 7 hari oleh Admin resmi.",
+                    );
                     return PlannedReply {
                         reply: format!(
-                            "Pembelian sekitar **{pt}** masih dalam rentang **garansi akses 7 hari (1 minggu)** untuk **{prod_label}**. Silakan kirim kode pesanan (`SPCL...`), tanggal pembelian, dan bukti transaksi ke Admin resmi ({ADMIN_HOURS_WIB}) untuk verifikasi dan tindak lanjut."
+                            "Pembelian sekitar **{pt}** masih dalam rentang **garansi akses 7 hari (1 minggu)** untuk **{prod_label}**. Silakan kirim kode pesanan (`SPCL...`), tanggal pembelian, dan bukti transaksi ke Admin resmi ({ADMIN_HOURS_WIB}) untuk verifikasi dan tindak lanjut.{dedup_note}"
                         ),
                         escalation: esc,
                         follow_ups: vec!["Nomor WhatsApp Admin".into()],
@@ -1506,19 +2042,17 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 7. Payment Inquiry (Trouble vs Methods)
+    // 7. Payment Inquiry
     if intent == CustomerIntent::PaymentInquiry {
         if focus == QuestionFocus::PaymentTrouble {
-            let esc = if neg.suppress_escalation {
-                None
-            } else {
-                Some(build_escalation_summary(
-                    "Pelanggan melaporkan dana terpotong / sudah membayar tetapi pesanan belum diproses.",
-                    raw,
-                    memory,
-                    "Verifikasi status transaksi Mayar dan antrean pesanan oleh Admin resmi.",
-                ))
-            };
+            let (esc, dedup_note) = maybe_escalation(
+                allow_new_escalation,
+                neg.suppress_escalation,
+                "Pelanggan melaporkan dana terpotong / sudah membayar tetapi pesanan belum diproses.",
+                raw,
+                memory,
+                "Verifikasi status transaksi Mayar dan antrean pesanan oleh Admin resmi.",
+            );
             let order_ref = if let Some(code) = &memory.session.order_code {
                 format!("AETHER belum memiliki akses verifikasi ke sistem pembayaran untuk memastikan status kode **{code}**.")
             } else {
@@ -1526,7 +2060,7 @@ pub fn synthesize_direct_response(
             };
             return PlannedReply {
                 reply: format!(
-                    "Mohon maaf atas kendalanya, Kak. {order_ref}\n\n{call} bisa cek status terkini di menu **Cek Pesanan** pada {OFFICIAL_WEBSITE} (tanpa login). Jika transaksi Mayar dilakukan pada **22.00 - 05.00 WIB**, verifikasi antrean dilanjutkan mulai **05.00 WIB**; bila status belum berubah, kirim **Order ID** dan **bukti pembayaran** (tanpa OTP/PIN/CVV) ke Admin resmi."
+                    "Mohon maaf atas kendalanya, Kak. {order_ref}\n\n{call} bisa cek status terkini di menu **Cek Pesanan** pada {OFFICIAL_WEBSITE} (tanpa login). Jika transaksi Mayar dilakukan pada **22.00 - 05.00 WIB**, verifikasi antrean dilanjutkan mulai **05.00 WIB**; bila status belum berubah, kirim **Order ID** dan **bukti pembayaran** (tanpa OTP/PIN/CVV) ke Admin resmi.{dedup_note}"
                 ),
                 escalation: esc,
                 follow_ups: vec!["Hubungi admin manusia".into()],
@@ -1534,6 +2068,13 @@ pub fn synthesize_direct_response(
         }
 
         let aff = &neg.affirmative_text;
+        if text_has_any(aff, &["paylater", "kredivo", "akulaku", "spaylater", "cod", "bayar di tempat"]) {
+            return PlannedReply {
+                reply: "Belum tersedia pembayaran PayLater/Kredivo maupun COD di alur checkout website resmi JOKI.IN ya Kak. Pembayaran resmi diproses penuh melalui **Mayar** via **QRIS, E-Wallet (DANA/OVO/ShopeePay/GoPay sesuai ketersediaan Mayar), Virtual Account, Retail, dan Agen Pembayaran**.".into(),
+                escalation: None,
+                follow_ups: vec![],
+            };
+        }
         if aff.contains("dp") || aff.contains("cicil") {
             return PlannedReply {
                 reply: "Pada alur checkout website resmi JOKI.IN lewat **Mayar**, tidak ada fitur cicilan atau DP otomatis di web; pesanan reguler masuk ke antrean pengerjaan setelah pembayaran tercatat **lunas**. Untuk kebutuhan khusus, silakan konfirmasi dengan Admin resmi.".into(),
@@ -1565,7 +2106,31 @@ pub fn synthesize_direct_response(
     // 8. Order Tracking
     if intent == CustomerIntent::OrderTracking {
         let aff = &neg.affirmative_text;
-        if let Some(code) = &memory.session.order_code {
+        let current_or_active_code = entities.order_code.as_deref().or({
+            if carry_allowed || aff.contains("pesanan") || aff.contains("status") {
+                memory.session.order_code.as_deref()
+            } else {
+                None
+            }
+        });
+        if aff.contains("hilang") || aff.contains("lupa") {
+            let (esc, dedup_note) = maybe_escalation(
+                allow_new_escalation,
+                neg.suppress_escalation,
+                "Pelanggan kehilangan Order ID dan butuh pengecekan via email konfirmasi.",
+                raw,
+                memory,
+                "Bantu verifikasi Order ID berdasarkan Gmail konfirmasi oleh Admin resmi.",
+            );
+            return PlannedReply {
+                reply: format!(
+                    "Jika nomor Order ID hilang, {call} bisa mengecek email konfirmasi pembayaran dari **Mayar / Gmail terdaftar**, atau langsung hubungi Admin resmi ({ADMIN_HOURS_WIB}) dengan menyertakan Gmail yang dipakai saat checkout.{dedup_note}"
+                ),
+                escalation: esc,
+                follow_ups: vec!["Hubungi admin manusia".into()],
+            };
+        }
+        if let Some(code) = current_or_active_code {
             let tipe_note = if code.starts_with("SPCL") {
                 "Kode berawalan `SPCL` menandakan pesanan kategori **SPESIAL**."
             } else {
@@ -1577,21 +2142,6 @@ pub fn synthesize_direct_response(
                 ),
                 escalation: None,
                 follow_ups: vec![],
-            };
-        }
-        if aff.contains("hilang") || aff.contains("lupa") {
-            let esc = Some(build_escalation_summary(
-                "Pelanggan kehilangan Order ID dan butuh pengecekan via email konfirmasi.",
-                raw,
-                memory,
-                "Bantu verifikasi Order ID berdasarkan Gmail konfirmasi oleh Admin resmi.",
-            ));
-            return PlannedReply {
-                reply: format!(
-                    "Jika nomor Order ID hilang, {call} bisa mengecek email konfirmasi pembayaran dari **Mayar / Gmail terdaftar**, atau langsung hubungi Admin resmi ({ADMIN_HOURS_WIB}) dengan menyertakan Gmail yang dipakai saat checkout."
-                ),
-                escalation: esc,
-                follow_ups: vec!["Hubungi admin manusia".into()],
             };
         }
         if aff.contains("nug") && !aff.contains("spcl") {
@@ -1619,7 +2169,10 @@ pub fn synthesize_direct_response(
 
     // 9. Revision Inquiry
     if intent == CustomerIntent::RevisionInquiry {
-        if neg.affirmative_text.contains("ganti judul") || neg.affirmative_text.contains("ganti topik") || neg.affirmative_text.contains("di luar") {
+        if neg.affirmative_text.contains("ganti judul")
+            || neg.affirmative_text.contains("ganti topik")
+            || neg.affirmative_text.contains("di luar")
+        {
             return PlannedReply {
                 reply: "Untuk perubahan judul atau topik **di luar brief pesanan awal**, revisi tidak termasuk otomatis dalam garansi awal dan perlu **disepakati kembali** bersama Admin resmi JOKI.IN.".into(),
                 escalation: None,
@@ -1648,19 +2201,18 @@ pub fn synthesize_direct_response(
     // 10. Refund / Cancellation
     if intent == CustomerIntent::RefundCancellation {
         let aff = &neg.affirmative_text;
-        let esc = if neg.suppress_escalation || aff.contains("apakah web ada tombol") || aff.contains("cuma mau tau") {
-            None
-        } else {
-            Some(build_escalation_summary(
-                "Permintaan pembatalan atau pengembalian dana (refund).",
-                raw,
-                memory,
-                "Konfirmasi progres pesanan dan keputusan pembatalan/refund oleh Admin resmi.",
-            ))
-        };
+        let skip_esc = neg.suppress_escalation || aff.contains("apakah web ada tombol") || aff.contains("cuma mau tau");
+        let (esc, dedup_note) = maybe_escalation(
+            allow_new_escalation,
+            skip_esc,
+            "Permintaan pembatalan atau pengembalian dana (refund).",
+            raw,
+            memory,
+            "Konfirmasi progres pesanan dan keputusan pembatalan/refund oleh Admin resmi.",
+        );
         return PlannedReply {
             reply: format!(
-                "Tidak otomatis ya Kak. JOKI.IN **tidak memproses pembatalan atau pengembalian dana (refund) otomatis melalui antarmuka website**, dan AETHER tidak berwenang menyetujui refund. Setiap permintaan pembatalan/refund wajib dikonfirmasi ke Admin resmi ({ADMIN_HOURS_WIB}) dengan menyertakan Order ID."
+                "Tidak otomatis ya Kak. JOKI.IN **tidak memproses pembatalan atau pengembalian dana (refund) otomatis melalui antarmuka website**, dan AETHER tidak berwenang menyetujui refund. Setiap permintaan pembatalan/refund wajib dikonfirmasi ke Admin resmi ({ADMIN_HOURS_WIB}) dengan menyertakan Order ID.{dedup_note}"
             ),
             escalation: esc,
             follow_ups: vec!["Hubungi admin manusia".into()],
@@ -1669,30 +2221,99 @@ pub fn synthesize_direct_response(
 
     // 11. Complaint Handling
     if intent == CustomerIntent::Complaint {
-        let esc = if neg.suppress_escalation {
-            None
-        } else {
-            Some(build_escalation_summary(
-                "Keluhan pelanggan atas hasil atau keterlambatan pesanan.",
-                raw,
-                memory,
-                "Pemeriksaan Order ID, kesesuaian brief awal, dan penyelesaian oleh Admin resmi.",
-            ))
-        };
+        let (esc, dedup_note) = maybe_escalation(
+            allow_new_escalation,
+            neg.suppress_escalation,
+            "Keluhan pelanggan atas hasil atau keterlambatan pesanan.",
+            raw,
+            memory,
+            "Pemeriksaan Order ID, kesesuaian brief awal, dan penyelesaian oleh Admin resmi.",
+        );
         return PlannedReply {
             reply: format!(
-                "Mohon maaf atas ketidaknyamanannya, Kak. Agar Admin resmi JOKI.IN ({ADMIN_HOURS_WIB}) bisa segera menindaklanjuti kendala ini, silakan siapkan **Order ID** dan bagian yang belum sesuai dengan brief awal untuk dikirim ke WhatsApp admin."
+                "Mohon maaf atas ketidaknyamanannya, Kak. Agar Admin resmi JOKI.IN ({ADMIN_HOURS_WIB}) bisa segera menindaklanjuti kendala ini, silakan siapkan **Order ID** dan bagian yang belum sesuai dengan brief awal untuk dikirim ke WhatsApp admin.{dedup_note}"
             ),
             escalation: esc,
             follow_ups: vec!["Hubungi admin manusia".into()],
         };
     }
 
-    // 12. Price Inquiry (Direct-Answer-First, ZERO irrelevant checkout/Mayar dumps!)
+    // 12. Multi-Service Compositional Reply (e.g. "rapikan skripsi sekaligus cek turnitin berapa?")
+    if entities.services.len() >= 2
+        && matches!(
+            intent,
+            CustomerIntent::PriceInquiry | CustomerIntent::ServiceDetail | CustomerIntent::AvailabilityInquiry
+        )
+    {
+        let items: Vec<String> = entities
+            .services
+            .iter()
+            .filter_map(|id| find_service(id))
+            .map(|s| format!("- **{}**: {} (estimasi {}, {})", s.title, s.price_label, s.estimated_time, s.revision_terms))
+            .collect();
+        if items.len() >= 2 {
+            let skripsi_turnitin_note = if entities.services.contains(&"skripsi".to_string()) && entities.services.contains(&"turnitin".to_string()) {
+                "\n\nCatatan: Paket penuh Bantuan Skripsi di katalog adalah Rp16.000.000; jika hanya butuh perapian format/bahasa naskah juga tersedia **Edit & Revisi Karya Ilmiah** (mulai Rp60.000)."
+            } else {
+                ""
+            };
+            return PlannedReply {
+                reply: format!(
+                    "Berikut rincian resmi layanan yang {call} tanyakan:\n{}{skripsi_turnitin_note}",
+                    items.join("\n")
+                ),
+                escalation: None,
+                follow_ups: vec!["Cara checkout tanpa login".into()],
+            };
+        }
+    }
+
+    // 13. Price-Anchored Anaphoric Reference ("yang 10rb tadi dapet apa aja?")
+    if entities.refers_to_prior_turn
+        && entities.services.is_empty()
+        && let Some(price_val) = entities.budget_idr
+        && neg.affirmative_text.contains("tadi")
+    {
+        if let Some(svc) = active_svc
+            && svc.price_num == price_val
+        {
+            return PlannedReply {
+                reply: format!(
+                    "Untuk **{}** ({}): {}. Estimasi **{}**, {}.",
+                    svc.title, svc.price_label, svc.summary, svc.estimated_time, svc.revision_terms
+                ),
+                escalation: None,
+                follow_ups: vec![],
+            };
+        }
+        let matching = find_services_by_exact_price(price_val);
+        if !matching.is_empty() {
+            let lines: Vec<String> = matching
+                .iter()
+                .map(|s| format!("- **{}** ({}): {}", s.title, s.price_label, s.summary))
+                .collect();
+            return PlannedReply {
+                reply: format!(
+                    "Pada katalog resmi, layanan dengan tarif **{}** adalah:\n{}",
+                    format_idr(price_val),
+                    lines.join("\n")
+                ),
+                escalation: None,
+                follow_ups: vec![],
+            };
+        }
+    }
+
+    // 14. Price Inquiry
     if intent == CustomerIntent::PriceInquiry {
-        // Budget Match ("punya budget 15rb dapat apa?")
         if focus == QuestionFocus::BudgetMatch
-            && let Some(budget) = entities.budget_idr.or(memory.session.budget_idr)
+            && let Some(budget) = entities.budget_idr.or({
+                if carry_allowed {
+                    memory.session.budget_idr
+                } else {
+                    None
+                }
+            })
         {
             let affordable = find_affordable_services(budget);
             if affordable.is_empty() {
@@ -1711,32 +2332,37 @@ pub fn synthesize_direct_response(
                 .collect::<Vec<_>>()
                 .join("\n");
             return PlannedReply {
-                reply: format!("Dengan budget **{}**, opsi layanan reguler yang tersedia di katalog resmi:\n{list}", format_idr(budget)),
+                reply: format!(
+                    "Dengan budget **{}**, opsi layanan reguler yang tersedia di katalog resmi:\n{list}",
+                    format_idr(budget)
+                ),
                 escalation: None,
                 follow_ups: vec![],
             };
         }
 
-        // Unlisted service topic (metodologi, SPSS, tesis, SLR, penerjemahan, pemrograman)
         if let Some(u) = active_unlisted {
-            let esc = if neg.suppress_escalation {
-                None
+            let (esc, dedup_note) = maybe_escalation(
+                allow_new_escalation,
+                neg.suppress_escalation,
+                &format!("Permintaan quotation untuk {} (tidak tercantum di katalog publik).", u.label),
+                raw,
+                memory,
+                "Konfirmasi ketersediaan dan estimasi biaya resmi dari Admin JOKI.IN.",
+            );
+            let ctx_extra = if active_svc_id == Some("skripsi") {
+                " Untuk paket penuh **Bantuan Skripsi** di katalog tercantum **Rp16.000.000** (fokus formatting & struktur), sedangkan untuk ".to_string()
+            } else if let Some(cmp_svc) = active_svc {
+                format!(
+                    " Sebagai perbandingan, **{}** di katalog reguler bertarif **{}**, sedangkan untuk ",
+                    cmp_svc.title, cmp_svc.price_label
+                )
             } else {
-                Some(build_escalation_summary(
-                    &format!("Permintaan quotation untuk {} (tidak tercantum di katalog publik).", u.label),
-                    raw,
-                    memory,
-                    "Konfirmasi ketersediaan dan estimasi biaya resmi dari Admin JOKI.IN.",
-                ))
-            };
-            let skripsi_extra = if active_svc_id == Some("skripsi") {
-                " Untuk paket penuh **Bantuan Skripsi** di katalog tercantum **Rp16.000.000** (fokus formatting & struktur), sedangkan untuk "
-            } else {
-                " Untuk "
+                " Untuk ".to_string()
             };
             return PlannedReply {
                 reply: format!(
-                    "Tarif khusus **{}** belum tercantum di katalog publik JOKI.IN (status: UNKNOWN).{skripsi_extra}layanan parsial atau topik ini, harga dan ketersediaannya perlu dikonfirmasi langsung dengan Admin resmi ({ADMIN_HOURS_WIB}).",
+                    "Tarif khusus **{}** belum tercantum di katalog publik JOKI.IN (status: UNKNOWN).{ctx_extra}layanan parsial atau topik ini, harga dan ketersediaannya perlu dikonfirmasi langsung dengan Admin resmi ({ADMIN_HOURS_WIB}).{dedup_note}",
                     u.label
                 ),
                 escalation: esc,
@@ -1745,20 +2371,20 @@ pub fn synthesize_direct_response(
         }
 
         if let Some(svc) = active_svc {
-            if svc.id == "skripsi" && text_has_any(&neg.affirmative_text, &["sitasi", "penomoran", "parsial", "sebagian", "apakah harus"]) {
-                let esc = if neg.suppress_escalation {
-                    None
-                } else {
-                    Some(build_escalation_summary(
-                        "Quotation kebutuhan parsial Bantuan Skripsi (penomoran/sitasi).",
-                        raw,
-                        memory,
-                        "Konfirmasi tarif penyesuaian parsial oleh Admin resmi.",
-                    ))
-                };
+            if svc.id == "skripsi"
+                && text_has_any(&neg.affirmative_text, &["sitasi", "penomoran", "parsial", "sebagian", "apakah harus", "formatnya saja", "rapiin format"])
+            {
+                let (esc, dedup_note) = maybe_escalation(
+                    allow_new_escalation,
+                    neg.suppress_escalation,
+                    "Quotation kebutuhan parsial Bantuan Skripsi (penomoran/sitasi/format).",
+                    raw,
+                    memory,
+                    "Konfirmasi tarif penyesuaian parsial oleh Admin resmi.",
+                );
                 return PlannedReply {
                     reply: format!(
-                        "Pada katalog publik, tarif penuh **Bantuan Skripsi** tercantum **Rp16.000.000**. Jika {call} hanya membutuhkan perapian sitasi/penomoran parsial, tarif rincinya tidak tercantum terpisah di katalog publik sehingga dapat dikonfirmasi langsung ke Admin resmi ({ADMIN_HOURS_WIB}); untuk perapian naskah juga tersedia **Edit & Revisi Karya Ilmiah** (mulai Rp60.000)."
+                        "Pada katalog publik, tarif penuh **Bantuan Skripsi** tercantum **Rp16.000.000**. Jika {call} hanya membutuhkan perapian sitasi/penomoran atau format sebagian naskah, tarif rincinya tidak tercantum terpisah di katalog publik sehingga dapat dikonfirmasi ke Admin resmi ({ADMIN_HOURS_WIB}); sebagai alternatif juga tersedia **Edit & Revisi Karya Ilmiah** (mulai Rp60.000).{dedup_note}"
                     ),
                     escalation: esc,
                     follow_ups: vec![],
@@ -1781,7 +2407,6 @@ pub fn synthesize_direct_response(
             };
         }
 
-        // General full official reguler catalog pricelist ONLY when no specific service was asked
         let list = OFFICIAL_SERVICES
             .iter()
             .filter(|s| s.business_category == BusinessCategory::Reguler)
@@ -1797,12 +2422,11 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 13. Service Detail & Scope Exclusions & Duration & Availability
+    // 15. Service Detail, Scope Exclusions, Duration & Availability
     if matches!(
         intent,
         CustomerIntent::ServiceDetail | CustomerIntent::AvailabilityInquiry | CustomerIntent::RequirementDetail
     ) {
-        // Explicit "skripsi" exploration prompt (Scenario A turn 2)
         if active_svc_id == Some("skripsi")
             && focus == QuestionFocus::General
             && raw.split_whitespace().count() <= 3
@@ -1816,27 +2440,27 @@ pub fn synthesize_direct_response(
         }
 
         if let Some(u) = active_unlisted
-            && (entities.service_id.is_none() || active_svc_id == Some("skripsi"))
+            && (active_svc_id.is_none() || active_svc_id == Some("skripsi") || u.id == "tesis")
         {
-            let esc = if neg.suppress_escalation {
-                None
-            } else {
-                Some(build_escalation_summary(
-                    &format!("Pertanyaan ketersediaan/detail {} (luar katalog publik).", u.label),
-                    raw,
-                    memory,
-                    "Konfirmasi ketersediaan slot dan estimasi dengan Admin resmi.",
-                ))
-            };
+            let (esc, dedup_note) = maybe_escalation(
+                allow_new_escalation,
+                neg.suppress_escalation,
+                &format!("Pertanyaan ketersediaan/detail {} (luar katalog publik).", u.label),
+                raw,
+                memory,
+                "Konfirmasi ketersediaan slot dan estimasi dengan Admin resmi.",
+            );
             return PlannedReply {
-                reply: format!("{} Silakan konfirmasi langsung ke Admin resmi ({ADMIN_HOURS_WIB}) untuk pengecekan slot.", u.note),
+                reply: format!(
+                    "{} Silakan konfirmasi langsung ke Admin resmi ({ADMIN_HOURS_WIB}) untuk pengecekan slot.{dedup_note}",
+                    u.note
+                ),
                 escalation: esc,
                 follow_ups: vec!["Hubungi admin resmi".into()],
             };
         }
 
         if let Some(svc) = active_svc {
-            // Focus = Duration (answer turnaround ONLY!)
             if focus == QuestionFocus::Duration {
                 let urgent_extra = if entities.is_urgent_deadline {
                     " Karena deadline mepet, kapasitas pengerjaan cepat perlu dikonfirmasi ke Admin resmi terlebih dahulu sebelum checkout."
@@ -1853,7 +2477,6 @@ pub fn synthesize_direct_response(
                 };
             }
 
-            // Focus = Scope Exclusion ("apakah skripsi termasuk SPSS?", "poster dicetak fisik?", "turnitin turunin skor?", "jurnal accepted?", "editing translate?")
             if focus == QuestionFocus::ScopeExclusion {
                 let ans = match svc.id {
                     "skripsi" => {
@@ -1878,7 +2501,6 @@ pub fn synthesize_direct_response(
                 };
             }
 
-            // Gemini specific detail checks
             if svc.id == "gemini-pro-18-bulan" {
                 let aff = &neg.affirmative_text;
                 if aff.contains("pribadi") || aff.contains("sharing") {
@@ -1906,7 +2528,6 @@ pub fn synthesize_direct_response(
                 }
             }
 
-            // CV specific questions ("format pdf & word?", "umum/non-mahasiswa boleh?")
             if svc.id == "pembuatan-cv" {
                 let aff = &neg.affirmative_text;
                 if aff.contains("format") || aff.contains("pdf") || aff.contains("word") {
@@ -1925,7 +2546,6 @@ pub fn synthesize_direct_response(
                 }
             }
 
-            // Makalah < 10 lembar check
             if svc.id == "makalah" && entities.volume_count.is_some_and(|v| v < 10) {
                 return PlannedReply {
                     reply: "Untuk **Jasa Makalah** (Rp2.000/lembar), ketentuan di katalog resmi menetapkan **minimal pemesanan 10 lembar**. Jika kurang dari itu, Kakak bisa konfirmasi dulu ke Admin resmi.".into(),
@@ -1957,7 +2577,7 @@ pub fn synthesize_direct_response(
         if intent == CustomerIntent::AvailabilityInquiry {
             return PlannedReply {
                 reply: format!(
-                    "Layanan **REGULER** tersedia aktif di katalog {OFFICIAL_WEBSITE}, sedangkan kategori **SPESIAL** (stok/promo dinamis di banner live) dan **DIGITAL** (`/produk-digital/home/`, perlu login) dicek sesuai status web. Layanan spesifik mana yang Kakak butuhkan?"
+                    "Layanan **REGULER** tersedia aktif di katalog {OFFICIAL_WEBSITE}, sedangkan kategori **SPESIAL** (stok/promo dinamis di banner live) dan **DIGITAL** (`/produk-digital/home/`, perlu login) dicek sesuai status web. Layanan spesifik mana yang {call} butuhkan?"
                 ),
                 escalation: None,
                 follow_ups: vec!["Lihat layanan reguler".into()],
@@ -1965,7 +2585,7 @@ pub fn synthesize_direct_response(
         }
     }
 
-    // 14. Service Discovery
+    // 16. Service Discovery
     if intent == CustomerIntent::ServiceDiscovery {
         let aff = &neg.affirmative_text;
         if (aff.contains("website") || aff.contains("url") || aff.contains("situs"))
@@ -1997,7 +2617,7 @@ pub fn synthesize_direct_response(
         };
     }
 
-    // 15. Checkout Guidance
+    // 17. Checkout Guidance
     if intent == CustomerIntent::CheckoutGuidance {
         let aff = &neg.affirmative_text;
         if aff.contains("gabung") || (aff.contains("spesial") && aff.contains("reguler")) || aff.contains("dipisah") {
@@ -2042,7 +2662,11 @@ pub fn synthesize_direct_response(
                 follow_ups: vec![],
             };
         }
-        if (aff.contains("tamu") || aff.contains("tanpa login") || aff.contains("tanpa akun") || aff.contains("tanpa daftar") || aff.contains("belum login") || aff.contains("dari hp") || raw.to_lowercase().contains("login google"))
+        if (aff.contains("tamu")
+            || has_tanpa_modifier(&neg.affirmative_tokens, &["login", "akun", "daftar", "registrasi"])
+            || aff.contains("belum login")
+            || aff.contains("dari hp")
+            || raw.to_lowercase().contains("login google"))
             && !aff.contains("cara")
         {
             return PlannedReply {
@@ -2055,15 +2679,25 @@ pub fn synthesize_direct_response(
         }
         return PlannedReply {
             reply: format!(
-                "Di {OFFICIAL_WEBSITE}, Kakak bisa memesan **tanpa login (Checkout sebagai Tamu)** maupun login akun: pilih layanan -> klik Checkout / Tambah ke Keranjang -> isi Detail Tugas (Judul, Deadline WIB, Catatan + opsional maks. 10 file / 50 MB atau link Drive *Anyone with the link*) -> lengkapi Nama, WhatsApp `+62`/`+60`, Gmail aktif -> bayar lewat Mayar."
+                "Di {OFFICIAL_WEBSITE}, {call} bisa memesan **tanpa login (Checkout sebagai Tamu)** maupun login akun: pilih layanan -> klik Checkout / Tambah ke Keranjang -> isi Detail Tugas (Judul, Deadline WIB, Catatan + opsional maks. 10 file / 50 MB atau link Drive *Anyone with the link*) -> lengkapi Nama, WhatsApp `+62`/`+60`, Gmail aktif -> bayar lewat Mayar."
             ),
             escalation: None,
             follow_ups: vec![],
         };
     }
 
-    // Fallback clarification (concise, natural)
-    let _ = raw;
+    // 18. Retrieval-Grounded Fallback (for genuinely unseen domain queries using top retrieved KnowledgeDoc)
+    if let Some((doc_idx, score)) = doc_hits.first()
+        && *score >= 0.42
+    {
+        let doc = &KNOWLEDGE_DOCS[*doc_idx];
+        return PlannedReply {
+            reply: format!("Berdasarkan informasi **{}**: {}", doc.title, doc.content),
+            escalation: None,
+            follow_ups: vec!["Lihat daftar layanan reguler".into()],
+        };
+    }
+
     PlannedReply {
         reply: format!(
             "Supaya AETHER menjawab tepat sasaran, layanan atau kendala apa di JOKI.IN yang sedang {call} tanyakan?"

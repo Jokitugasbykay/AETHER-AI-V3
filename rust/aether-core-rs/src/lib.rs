@@ -17,55 +17,127 @@ pub mod types;
 
 use crate::knowledge::KNOWLEDGE_DOCS;
 use crate::memory::{
-    IsolatedMemoryStore, record_assistant_turn, transition_state, update_memory_before_response,
+    IsolatedMemoryStore, escalation_issue_key, record_assistant_turn, should_emit_escalation,
+    transition_state, update_memory_before_response,
 };
 use crate::negation::analyze_negation_and_clauses;
-use crate::neural::{featurize_for_neural, predict_with_weights};
+use crate::neural::{
+    NEURAL_PARAM_COUNT, NeuralWeights, featurize_for_neural, predict_with_weights,
+    semantic_doc_scores,
+};
 use crate::normalizer::normalize_text;
 use crate::policy::validate_response;
 use crate::pragmatics::{
-    detect_sentiment_tone, extract_pragmatic_entities, resolve_pragmatic_intent,
-    synthesize_direct_response,
+    detect_sentiment_tone, extract_pragmatic_entities, resolve_context_relation,
+    resolve_pragmatic_intent, synthesize_direct_response,
 };
 use crate::security::assess_security_and_integrity;
-use crate::types::{ProcessRequest, ProcessResponse};
+use crate::types::{ContextRelation, ProcessRequest, ProcessResponse};
 
 fn retrieve_relevant_docs(
     aff_text: &str,
-    service_id: Option<&str>,
+    aff_tokens: &[String],
+    active_service_id: Option<&str>,
+    neural_doc_sims: &[(usize, f32)],
     external_sims: Option<&[(String, f32)]>,
-) -> Vec<String> {
-    let mut scored: Vec<(&str, f32)> = KNOWLEDGE_DOCS
+) -> Vec<(usize, f32)> {
+    let mut scored: Vec<(usize, f32)> = KNOWLEDGE_DOCS
         .iter()
-        .map(|doc| {
-            let mut score = 0.0f32;
-            if let Some(svc) = service_id
+        .enumerate()
+        .map(|(idx, doc)| {
+            let neural_sim = neural_doc_sims
+                .iter()
+                .find(|(di, _)| *di == idx)
+                .map(|(_, s)| *s)
+                .unwrap_or(0.0);
+
+            let mut lexical = 0.0f32;
+            if let Some(svc) = active_service_id
                 && doc.service_id == Some(svc)
             {
-                score += 2.0;
+                lexical += 1.4;
             }
-            if let Some(ext) = external_sims
-                && let Some((_, s)) = ext.iter().find(|(id, _)| id == doc.id)
-            {
-                score += s * 3.0;
-            }
-            // Sub-token overlap on official doc title + content
-            for tok in aff_text.split_whitespace() {
-                if tok.len() >= 3 && (doc.title.to_lowercase().contains(tok) || doc.content.to_lowercase().contains(tok)) {
-                    score += 0.35;
+            for tok in aff_tokens {
+                if tok.len() >= 3 {
+                    let is_stopword = matches!(
+                        tok.as_str(),
+                        "apa"
+                            | "yang"
+                            | "dan"
+                            | "ini"
+                            | "itu"
+                            | "ada"
+                            | "bisa"
+                            | "mau"
+                            | "kalau"
+                            | "hari"
+                            | "buat"
+                            | "dari"
+                            | "jam"
+                            | "gak"
+                            | "tidak"
+                            | "untuk"
+                            | "sama"
+                            | "dalam"
+                            | "dengan"
+                            | "aja"
+                            | "saja"
+                            | "lagi"
+                            | "udah"
+                            | "sudah"
+                            | "belum"
+                            | "kali"
+                            | "satu"
+                            | "dua"
+                            | "nya"
+                            | "kak"
+                            | "dong"
+                            | "min"
+                            | "bakal"
+                            | "turun"
+                            | "naik"
+                            | "baru"
+                            | "lama"
+                    );
+                    if doc.tags.iter().any(|t| *t == tok.as_str() || t.contains(tok.as_str())) {
+                        lexical += 0.45;
+                    } else if !is_stopword
+                        && (doc.title.to_lowercase().contains(tok.as_str())
+                            || doc.content.to_lowercase().contains(tok.as_str()))
+                    {
+                        lexical += 0.25;
+                    }
                 }
             }
-            (doc.id, score)
+            for bigram in aff_tokens.windows(2) {
+                let phrase = format!("{} {}", bigram[0], bigram[1]);
+                if doc.content.to_lowercase().contains(&phrase) {
+                    lexical += 0.35;
+                }
+            }
+            let _ = aff_text;
+            let bm25_norm = (lexical / (lexical + 1.2)).min(1.0);
+
+            let ext_boost = external_sims
+                .and_then(|ext| ext.iter().find(|(id, _)| id == doc.id).map(|(_, s)| *s * 1.5))
+                .unwrap_or(0.0);
+
+            let total = if bm25_norm > 0.0 {
+                0.45 * neural_sim + 0.55 * bm25_norm
+            } else {
+                0.20 * neural_sim
+            } + ext_boost;
+            (idx, total)
         })
-        .filter(|(_, s)| *s > 0.25)
+        .filter(|(_, s)| *s > 0.22)
         .collect();
 
     scored.sort_by(|a, b| b.1.total_cmp(&a.1));
-    scored.into_iter().take(4).map(|(id, _)| id.to_string()).collect()
+    scored.truncate(4);
+    scored
 }
 
-/// Core entrypoint of AETHER AI V4.1 (Rust + WebAssembly Foundation).
-/// Executes the full semantic-neural + syntactic negation + pragmatic reasoning + policy validation pipeline.
+/// Core entrypoint of AETHER AI (Rust + WebAssembly Multi-Task Semantic Intelligence Core).
 pub fn process_message_core(
     req: &ProcessRequest,
     store: &mut IsolatedMemoryStore,
@@ -77,31 +149,63 @@ pub fn process_message_core(
     // 1. Load isolated per-customer conversation memory
     let prev_mem = store.get_or_create(&req.session_id);
 
-    // 2. Semantic + structural security & academic-integrity inspection on AFFIRMATIVE intent
+    // 2. Semantic + structural security & academic-integrity inspection
     let threat = assess_security_and_integrity(
         &req.message,
         &neg.affirmative_text,
         &neg.affirmative_tokens,
     );
 
-    // 3. Extract pragmatic entities (ignoring negated targets unless explicitly contrasted)
+    // 3. Extract pragmatic entities (supports multiple services, corrections, & anaphora)
     let entities = extract_pragmatic_entities(&req.message, &full_norm, &neg);
     let (sentiment, tone) = detect_sentiment_tone(&req.message, &full_norm, &entities);
 
-    // 4. Neural MLP classification (weights trained cleanly on disjoint domain corpus)
+    // 4. Multi-Task 2-Layer Residual Neural Inference (87,189 f32 params)
     let x = featurize_for_neural(&req.message, &full_norm, &neg, &prev_mem);
-    let neural_pred = predict_with_weights(
-        &x,
-        &model_weights::W1,
-        &model_weights::B1,
-        &model_weights::W2_INTENT,
-        &model_weights::W_SKIP_INTENT,
-        &model_weights::B2_INTENT,
-        &model_weights::W2_FOCUS,
-        &model_weights::B2_FOCUS,
-    );
+    let weights = NeuralWeights {
+        w1: &model_weights::W1,
+        b1: &model_weights::B1,
+        w2: &model_weights::W2,
+        b2: &model_weights::B2,
+        w_intent: &model_weights::W_INTENT,
+        w_skip_intent: &model_weights::W_SKIP_INTENT,
+        b_intent: &model_weights::B_INTENT,
+        w_focus: &model_weights::W_FOCUS,
+        b_focus: &model_weights::B_FOCUS,
+        w_ctx: &model_weights::W_CTX,
+        b_ctx: &model_weights::B_CTX,
+        w_esc: &model_weights::W_ESC,
+        b_esc: &model_weights::B_ESC,
+    };
+    let neural_pred = predict_with_weights(&x, &weights);
+    let neural_doc_sims =
+        semantic_doc_scores(&neural_pred.semantic_vec, &model_weights::DOC_EMBEDDINGS);
 
-    // 5. Pragmatic & contextual reasoning fusion
+    // 5. Resolve context relation (CarryContext vs TopicSwitch vs CorrectionOfPrev) prioritizing latest question
+    let ctx_rel = resolve_context_relation(&entities, &prev_mem, &neural_pred);
+
+    // 6. Retrieve official KB docs using 64-d learned semantic cosine + BM25 hybrid
+    let retrieval_svc = if ctx_rel == ContextRelation::CarryContext || entities.refers_to_prior_turn {
+        entities
+            .service_id
+            .as_deref()
+            .or(prev_mem.session.interested_service_id.as_deref())
+    } else {
+        entities.service_id.as_deref()
+    };
+    let doc_hits = retrieve_relevant_docs(
+        &neg.affirmative_text,
+        &neg.affirmative_tokens,
+        retrieval_svc,
+        &neural_doc_sims,
+        req.external_doc_similarities.as_deref(),
+    );
+    let retrieved_doc_ids: Vec<String> = doc_hits
+        .iter()
+        .map(|(i, _)| KNOWLEDGE_DOCS[*i].id.to_string())
+        .collect();
+
+    // 7. Fuse neural intent/focus + syntax/negation + grounded KB confidence
     let (intent, secondary_intents, focus, confidence) = resolve_pragmatic_intent(
         &req.message,
         &full_norm,
@@ -110,19 +214,18 @@ pub fn process_message_core(
         &prev_mem,
         &neural_pred,
         &threat,
+        ctx_rel,
+        &doc_hits,
     );
 
-    // 6. Update short-term & session memory before NLG
-    let updated_mem = update_memory_before_response(prev_mem, &req.message, ts, intent, &entities);
+    // 8. Update short-term & session memory cleanly (context decay & latest question priority)
+    let updated_mem =
+        update_memory_before_response(prev_mem, &req.message, ts, intent, &entities, ctx_rel);
 
-    // 7. Knowledge retrieval (fuses internal doc signals + optional external ONNX E5 similarities)
-    let retrieved_doc_ids = retrieve_relevant_docs(
-        &neg.affirmative_text,
-        updated_mem.session.interested_service_id.as_deref(),
-        req.external_doc_similarities.as_deref(),
-    );
+    // 9. Compositional fact-grounded NLG with escalation deduplication
+    let issue_key = escalation_issue_key(intent, &entities, &updated_mem);
+    let allow_new_escalation = should_emit_escalation(intent, &issue_key, &updated_mem);
 
-    // 8. Direct-answer-first response generation
     let planned = synthesize_direct_response(
         &req.message,
         intent,
@@ -131,9 +234,12 @@ pub fn process_message_core(
         &neg,
         &entities,
         &updated_mem,
+        ctx_rel,
+        &doc_hits,
+        allow_new_escalation,
     );
 
-    // 9. Post-generation business policy & safety validation
+    // 10. Post-generation business policy & safety guardrails
     let policy_validation = validate_response(&planned.reply, &updated_mem);
     let final_reply = policy_validation.sanitized_reply.clone();
 
@@ -148,13 +254,14 @@ pub fn process_message_core(
         next_state,
         esc_required,
         esc_reason,
+        if esc_required { Some(issue_key) } else { None },
     );
     store.save(final_mem.clone());
 
     let mode = if req.external_doc_similarities.is_some() {
-        "rust_wasm_neural_mlp_plus_onnx_e5"
+        "rust_wasm_multitask_neural_plus_onnx_e5"
     } else {
-        "rust_wasm_neural_mlp_pragmatic"
+        "rust_wasm_multitask_neural_rag"
     };
 
     ProcessResponse {
@@ -173,6 +280,8 @@ pub fn process_message_core(
         follow_ups: planned.follow_ups,
         neural_top_intents: neural_pred.top_intents,
         negation_detected: neg.has_negation,
+        context_relation: ctx_rel,
+        neural_param_count: NEURAL_PARAM_COUNT,
         engine_mode: mode.into(),
         memory_snapshot: final_mem,
     }

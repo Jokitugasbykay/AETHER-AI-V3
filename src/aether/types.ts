@@ -104,6 +104,7 @@ export type CustomerIntent =
 
 export interface ExtractedEntities {
   serviceId: string | null;
+  services?: string[];
   unlistedServiceTopic: string | null;
   businessCategory: BusinessCategory | null;
   academicConcept: string | null;
@@ -117,6 +118,8 @@ export interface ExtractedEntities {
   productMentioned: string | null;
   customerName: string | null;
   hasEnglishCodeSwitch: boolean;
+  selfCorrection?: boolean;
+  refersToPriorTurn?: boolean;
 }
 
 export interface ShortTermMemory {
@@ -146,6 +149,10 @@ export interface SessionMemory {
   missingInformation: string[];
   escalationRequired: boolean;
   escalationReason: string | null;
+  escalatedTopics?: string[];
+  escalationCount?: number;
+  lastEscalationTurn?: number | null;
+  activeServiceTurn?: number | null;
   customerName: string | null;
 }
 

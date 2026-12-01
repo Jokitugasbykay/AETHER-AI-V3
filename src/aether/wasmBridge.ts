@@ -92,6 +92,8 @@ interface RawRustResponse {
   followUps: string[];
   neuralTopIntents: Array<[CustomerIntent, number]>;
   negationDetected: boolean;
+  contextRelation?: 'carry_context' | 'topic_switch' | 'correction_of_prev';
+  neuralParamCount?: number;
   engineMode: string;
   memorySnapshot: ConversationMemory;
 }
@@ -100,6 +102,8 @@ export interface AetherWasmResponse extends AetherV4Response {
   focus: string;
   neuralTopIntents: Array<[CustomerIntent, number]>;
   negationDetected: boolean;
+  contextRelation?: 'carry_context' | 'topic_switch' | 'correction_of_prev';
+  neuralParamCount?: number;
   engineMode: string;
 }
 
@@ -166,6 +170,8 @@ export async function processMessageViaWasm(
       focus: parsed.focus,
       neuralTopIntents: parsed.neuralTopIntents ?? [],
       negationDetected: parsed.negationDetected,
+      contextRelation: parsed.contextRelation,
+      neuralParamCount: parsed.neuralParamCount,
       engineMode: parsed.engineMode,
     };
   } finally {

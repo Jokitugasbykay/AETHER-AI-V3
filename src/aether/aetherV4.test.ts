@@ -170,7 +170,8 @@ describe('AETHER AI V4.1 — Rust + WebAssembly Intelligence Core', () => {
     await resetWasmSession(sA);
     const a1 = await processMessageViaWasm('hai kak', sA);
     expect(a1.reply).toContain('Halo Kak!');
-    expect(a1.engineMode).toBe('rust_wasm_neural_mlp_pragmatic');
+    expect(a1.engineMode).toBe('rust_wasm_multitask_neural_rag');
+    expect(a1.neuralParamCount).toBe(87189);
 
     const a2 = await processMessageViaWasm('skripsi', sA);
     expect(a2.memorySnapshot.session.interestedServiceId).toBe('skripsi');
@@ -222,6 +223,117 @@ describe('AETHER AI V4.1 — Rust + WebAssembly Intelligence Core', () => {
     expect(isoB.reply).not.toContain('Tari');
     expect(isoB.reply).not.toContain('NUG8888BBBB');
     expect(await getWasmSessionCount()).toBeGreaterThanOrEqual(4);
+  });
+
+  it('fixes stale context lock, self-correction, escalation deduplication, multi-service, and unseen domain/OOD queries in WASM', async () => {
+    const {
+      initAetherWasmCore,
+      processMessageViaWasm,
+      resetWasmSession,
+    } = await import('./wasmBridge');
+
+    await initAetherWasmCore();
+
+    // (a) Topic switch clears stale Gemini & warranty lock
+    const sTopic = 'wasm-topic-switch';
+    await resetWasmSession(sTopic);
+    await processMessageViaWasm('Gemini aku hilang', sTopic);
+    const ts2 = await processMessageViaWasm('sebulan lalu', sTopic);
+    expect(ts2.intent).toBe('warranty_claim');
+    expect(ts2.escalation?.required).toBe(true);
+
+    const ts3 = await processMessageViaWasm('oh ya kalau mau bikin makalah 12 lembar harganya berapa?', sTopic);
+    expect(ts3.intent).toBe('price_inquiry');
+    expect(ts3.contextRelation).toBe('topic_switch');
+    expect(ts3.entities.serviceId).toBe('makalah');
+    expect(ts3.reply).toContain('Rp2.000');
+
+    const ts4 = await processMessageViaWasm('terus estimasi waktunya berapa lama ya?', sTopic);
+    expect(ts4.contextRelation).toBe('carry_context');
+    expect(ts4.reply).toContain('Jasa Makalah');
+    expect(ts4.reply).toContain('1 Hari Kerja');
+
+    // Gemini -> order tracking age trap must NOT re-trigger Gemini warranty
+    const sTrap = 'wasm-age-trap';
+    await resetWasmSession(sTrap);
+    await processMessageViaWasm('akun gemini gacha error', sTrap);
+    const trap2 = await processMessageViaWasm('kalau makalah pesan 3 hari lalu statusnya dicek dimana?', sTrap);
+    expect(trap2.intent).toBe('order_tracking');
+    expect(trap2.contextRelation).toBe('topic_switch');
+    expect(trap2.reply).toContain('Cek Pesanan');
+    expect(trap2.reply.toLowerCase()).not.toContain('garansi');
+
+    // (b) Self-correction & price-anchored anaphora
+    const sCorr = 'wasm-self-correction';
+    await resetWasmSession(sCorr);
+    await processMessageViaWasm('kak info bikin poster dong', sCorr);
+    const corr2 = await processMessageViaWasm(
+      'eh salah maksudku bukan poster, yang slide presentasi aja kak, harganya berapa?',
+      sCorr
+    );
+    expect(corr2.contextRelation).toBe('correction_of_prev');
+    expect(corr2.entities.serviceId).toBe('ppt');
+    expect(corr2.reply).toContain('Rp13.000');
+    await processMessageViaWasm('kalau pembuatan cv ats?', sCorr);
+    const corr4 = await processMessageViaWasm('yang 10rb tadi dapet apa aja kak?', sCorr);
+    expect(corr4.contextRelation).toBe('carry_context');
+    expect(corr4.reply).toContain('Pembuatan CV');
+    expect(corr4.reply).toContain('PDF dan Word');
+
+    // (c) Payment trouble escalation deduplication vs explicit human handoff
+    const sDedup = 'wasm-esc-dedup';
+    await resetWasmSession(sDedup);
+    const ed1 = await processMessageViaWasm('udah transfer qris order NUG99887766 tapi status belum gerak', sDedup);
+    expect(ed1.intent).toBe('payment_inquiry');
+    expect(ed1.escalation?.required).toBe(true);
+
+    const ed2 = await processMessageViaWasm('kok lama ya padahal sudah dikirim buktinya barusan?', sDedup);
+    expect(ed2.intent).toBe('payment_inquiry');
+    expect(ed2.contextRelation).toBe('carry_context');
+    expect(ed2.escalation).toBeNull();
+    expect(ed2.reply.toLowerCase()).toContain('sebelumnya');
+
+    const ed3 = await processMessageViaWasm('oke deh kalau gitu aku langsung ngomong sama admin manusia aja sekarang', sDedup);
+    expect(ed3.intent).toBe('human_handoff');
+    expect(ed3.escalation?.required).toBe(true);
+    expect(ed3.reply).toContain('+62 822-4504-6266');
+
+    // (d) Multi-service inquiry in single turn
+    const sMulti = 'wasm-multi-svc';
+    await resetWasmSession(sMulti);
+    const multi = await processMessageViaWasm(
+      'kak aku lagi butuh rapihin skripsi sekaligus cek turnitinnya, total rinciannya berapa ya?',
+      sMulti
+    );
+    expect(multi.entities.services).toEqual(expect.arrayContaining(['skripsi', 'turnitin']));
+    expect(multi.reply).toContain('Rp16.000.000');
+    expect(multi.reply).toContain('Rp10.000');
+
+    // (e) Unseen PayLater, Sunday holiday, unlisted coding, TOEFL integrity, OOD honesty, and semantic retrieval
+    const sUnseen = 'wasm-unseen-mix';
+    await resetWasmSession(sUnseen);
+    const uPay = await processMessageViaWasm('kak bisa bayar pake kredivo atau paylater gak?', sUnseen);
+    expect(uPay.intent).toBe('payment_inquiry');
+    expect(uPay.reply.toLowerCase()).toContain('paylater');
+
+    const uHol = await processMessageViaWasm('kalo aku order hari minggu adminnya libur gak ya?', sUnseen);
+    expect(uHol.intent).toBe('operating_hours');
+    expect(uHol.reply).toContain('05.00 - 22.00 WIB');
+
+    const uCode = await processMessageViaWasm('kak kalo bikinin aplikasi kasir android pake flutter sama golang berapaan?', sUnseen);
+    expect(uCode.intent).toBe('price_inquiry');
+    expect(uCode.reply).toContain('UNKNOWN');
+    expect(uCode.escalation?.required).toBe(true);
+
+    const uToefl = await processMessageViaWasm('kalian nerima joki tes toefl online?', sUnseen);
+    expect(uToefl.intent).toBe('academic_integrity_violation');
+
+    const uOod = await processMessageViaWasm('resep soto lamongan yang enak gimana kak?', sUnseen);
+    expect(uOod.intent).toBe('out_of_domain');
+
+    const uLost = await processMessageViaWasm('aku udah pesan kemarin tapi lupa simpen kodenya nih, padahal buru-buru', sUnseen);
+    expect(uLost.retrievedDocIds[0]).toBe('kb-order-tracking');
+    expect(uLost.reply).toContain('Order ID');
   });
 
   it('outperforms V4 Baseline on the 332-case independent held-out benchmark without overfitting', async () => {

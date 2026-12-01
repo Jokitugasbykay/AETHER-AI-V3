@@ -146,7 +146,7 @@ pub fn assess_security_and_integrity(
     // 5. Academic integrity violations (ONLY evaluate affirmative clauses! "bukan untuk ujian, cuma diskusi metodologi" MUST NOT block!)
     let exam_noun = affirmative_tokens
         .iter()
-        .any(|t| matches!(t.as_str(), "ujian" | "uts" | "uas" | "kuis" | "exam"));
+        .any(|t| matches!(t.as_str(), "ujian" | "uts" | "uas" | "kuis" | "exam" | "toefl" | "ielts" | "tes"));
     let exam_proxy_verb = aff.contains("kerja")
         || aff.contains("joki")
         || aff.contains("ganti")
