@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/llm/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "llm-rs",
+  "exports": [
+    {
+      "name": "generateDeterministicInsight",
+      "file": "src/llm/fallback.ts",
+      "line": 11,
+      "params": [
+        {
+          "name": "userQuery",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "metrics",
+          "ts_type": "TradeMetrics",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "AetherLLMEngine",
+      "file": "src/llm/engine.ts",
+      "line": 5,
+      "reason": "class: wraps @mlc-ai/web-llm WebGPU runtime (ADR-005)"
+    },
+    {
+      "name": "detectWebGPU",
+      "file": "src/llm/webgpu.ts",
+      "line": 7,
+      "reason": "browser navigator.gpu WebGPU probe"
+    }
+  ]
+}

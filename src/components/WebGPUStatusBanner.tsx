@@ -1,19 +1,21 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import type { WebGPUCapability } from '../types/llm';
+import type { EngineStatus, WebGPUCapability } from '../types/llm';
 
 interface Props {
   capability: WebGPUCapability | null;
   onOpenConsent: () => void;
+  onLoadModel: () => void;
   hasConsented: boolean;
-  engineReady: boolean;
+  engineStatus: EngineStatus;
 }
 
 export const WebGPUStatusBanner: React.FC<Props> = ({
   capability,
   onOpenConsent,
+  onLoadModel,
   hasConsented,
-  engineReady,
+  engineStatus,
 }) => {
   if (!capability) return null;
 
@@ -42,7 +44,12 @@ export const WebGPUStatusBanner: React.FC<Props> = ({
     );
   }
 
-  if (!hasConsented && !engineReady) {
+  const isEngineActive =
+    engineStatus === 'ready' ||
+    engineStatus === 'downloading' ||
+    engineStatus === 'generating';
+
+  if (!isEngineActive) {
     return (
       <div
         style={{
@@ -52,6 +59,7 @@ export const WebGPUStatusBanner: React.FC<Props> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '12px',
           fontSize: '13px',
           color: '#7dd3fc',
         }}
@@ -59,13 +67,15 @@ export const WebGPUStatusBanner: React.FC<Props> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <CheckCircle2 size={16} color="#38bdf8" />
           <span>
-            <strong>WebGPU Aktif:</strong> Perangkat Anda mendukung akselerasi lokal ({capability.adapterName || 'GPU Terdeteksi'}).
-            Model AI lokal belum diunduh ke browser.
+            <strong>WebGPU Aktif:</strong> Perangkat Anda mendukung akselerasi lokal ({capability.adapterName || 'GPU Terdeteksi'}).{' '}
+            {hasConsented
+              ? 'Izin model sudah aktif. Klik untuk memuat model ke memori GPU sesi ini.'
+              : 'Model AI lokal belum diunduh ke browser.'}
           </span>
         </div>
         <button
           type="button"
-          onClick={onOpenConsent}
+          onClick={hasConsented ? onLoadModel : onOpenConsent}
           style={{
             background: '#0284c7',
             color: '#fff',
@@ -74,9 +84,10 @@ export const WebGPUStatusBanner: React.FC<Props> = ({
             borderRadius: '6px',
             fontSize: '12px',
             fontWeight: 600,
+            whiteSpace: 'nowrap',
           }}
         >
-          Muat Model AI
+          {hasConsented ? 'Muat Ulang Model AI' : 'Muat Model AI'}
         </button>
       </div>
     );

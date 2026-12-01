@@ -82,6 +82,7 @@ export const ModelConsentModal: React.FC<Props> = ({
           </div>
           <button
             type="button"
+            aria-label="Tutup modal izin unduh model"
             onClick={onClose}
             style={{
               background: 'transparent',

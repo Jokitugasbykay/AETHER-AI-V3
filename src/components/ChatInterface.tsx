@@ -180,7 +180,7 @@ export const ChatInterface: React.FC<Props> = ({
             </div>
 
             {/* Status suggestion banner */}
-            {webgpuSupported && !hasConsented && (
+            {webgpuSupported && engineStatus !== 'ready' && engineStatus !== 'downloading' && (
               <div
                 style={{
                   background: 'var(--bg-card)',
@@ -196,8 +196,9 @@ export const ChatInterface: React.FC<Props> = ({
               >
                 <Sparkles size={16} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
                 <span>
-                  Anda dapat langsung bertanya di <strong>Mode Deterministik</strong>, atau muat model WebLLM untuk
-                  analisis naratif yang lebih fleksibel.
+                  {hasConsented
+                    ? 'Anda dapat langsung bertanya di Mode Deterministik, atau klik untuk memuat ulang model WebLLM ke GPU sesi ini.'
+                    : 'Anda dapat langsung bertanya di Mode Deterministik, atau muat model WebLLM untuk analisis naratif yang lebih fleksibel.'}
                 </span>
                 <button
                   type="button"
@@ -213,7 +214,7 @@ export const ChatInterface: React.FC<Props> = ({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Muat Model
+                  {hasConsented ? 'Muat Ulang Model' : 'Muat Model'}
                 </button>
               </div>
             )}

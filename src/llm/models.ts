@@ -25,7 +25,7 @@ export const SUPPORTED_MODELS: ModelInfo[] = [
     sizeLabel: '~230 MB',
     downloadBytesApprox: 240000000,
     vramReq: '~0.6 GB VRAM',
-    description: 'Footprint paling hemat memori untuk laptop atau perangkat dengan spesifikasi terbatas.',
+    description: 'Eksperimental ultra-kecil untuk perangkat terbatas. Untuk kualitas Bahasa Indonesia yang akurat, pilih Qwen 2.5 (1.5B).',
     recommended: false,
   },
   {

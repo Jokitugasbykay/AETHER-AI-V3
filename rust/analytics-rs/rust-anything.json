@@ -1,0 +1,54 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/analytics/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "analytics-rs",
+  "exports": [
+    {
+      "name": "calculateTradeMetrics",
+      "file": "src/analytics/engine.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "trades",
+          "ts_type": "Trade[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "initialCapital",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TradeMetrics",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createEmptyMetrics",
+      "file": "src/analytics/engine.ts",
+      "line": 205,
+      "params": [
+        {
+          "name": "initialCapital",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TradeMetrics",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

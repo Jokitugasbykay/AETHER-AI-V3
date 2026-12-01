@@ -61,19 +61,25 @@ export class AetherLLMEngine {
 
     try {
       const systemPrompt = this.buildSystemPrompt(metrics);
-      const messages = [
-        { role: 'system' as const, content: systemPrompt },
-        ...history.map((m) => ({
+      // Keep recent context compact so small on-device models stay focused on
+      // the precomputed metrics in the system prompt and do not echo long fallback dumps.
+      const recentHistory = history
+        .filter((m) => !m.isFallback && m.content.trim().length > 0)
+        .slice(-6)
+        .map((m) => ({
           role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const),
-          content: m.content,
-        })),
-      ];
+          content: m.content.length > 600 ? `${m.content.slice(0, 600)}...` : m.content,
+        }));
+
+      const messages = [{ role: 'system' as const, content: systemPrompt }, ...recentHistory];
 
       const completion = await this.engine.chat.completions.create({
         messages,
         stream: true,
-        temperature: 0.3, // Lower temperature for more grounded statistical explanations
-        max_tokens: 1024,
+        temperature: 0.2,
+        max_tokens: 400,
+        frequency_penalty: 0.45,
+        presence_penalty: 0.25,
       });
 
       let accumulated = '';

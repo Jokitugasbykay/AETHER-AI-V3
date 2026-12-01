@@ -44,6 +44,28 @@ export const Header: React.FC<HeaderProps> = ({
       );
     }
 
+    if (engineStatus === 'generating') {
+      return (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            fontSize: '12px',
+            fontWeight: 500,
+            background: 'rgba(56, 189, 248, 0.18)',
+            color: '#7dd3fc',
+            border: '1px solid rgba(56, 189, 248, 0.4)',
+          }}
+        >
+          <Sparkles size={14} />
+          Menghasilkan respons...
+        </span>
+      );
+    }
+
     if (engineStatus === 'ready') {
       return (
         <span
@@ -113,8 +135,10 @@ export const Header: React.FC<HeaderProps> = ({
     <header
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: '12px',
         padding: '14px 24px',
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-secondary)',

@@ -87,6 +87,7 @@ export const TradeListModal: React.FC<Props> = ({ isOpen, onClose, trades }) => 
           </div>
           <button
             type="button"
+            aria-label="Tutup modal dataset simulasi"
             onClick={onClose}
             style={{
               background: 'transparent',

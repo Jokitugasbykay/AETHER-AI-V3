@@ -24,7 +24,7 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     expect(prompt).not.toContain('NaN');
   });
 
-  it('deterministic fallback generator produces coherent quantitative insights for various queries', () => {
+  it('deterministic fallback generator produces coherent quantitative insights across all categories', () => {
     const metrics = calculateTradeMetrics(SYNTHETIC_TRADES, 10000);
 
     const sessionInsight = generateDeterministicInsight('Bagaimana performa sesi london dan new york?', metrics);
@@ -39,5 +39,50 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     const pfInsight = generateDeterministicInsight('Jelaskan profit factor dan expectancy saya', metrics);
     expect(pfInsight).toContain('Profit Factor');
     expect(pfInsight).toContain(metrics.profitFactor.toFixed(2));
+
+    const pairInsight = generateDeterministicInsight('Pair mana yang paling profit?', metrics);
+    expect(pairInsight).toContain('Analisis Aset & Pair Trading');
+    expect(pairInsight).toContain('EURUSD');
+    expect(pairInsight).toContain('XAUUSD');
+
+    const equityInsight = generateDeterministicInsight('Berapa saldo akhir dan ROI saya?', metrics);
+    expect(equityInsight).toContain('Evaluasi Pertumbuhan Ekuitas & ROI');
+    expect(equityInsight).toContain('21.62%');
+
+    const psychInsight = generateDeterministicInsight('Tips psikologi dan streak menang saya', metrics);
+    expect(psychInsight).toContain('Disiplin Psikologi');
+
+    const idInsight = generateDeterministicInsight('Siapa kamu?', metrics);
+    expect(idInsight).toContain('Tentang AETHER AI V3');
+  });
+
+  it('explicitly refuses live trading signals, price predictions, and broker execution', () => {
+    const metrics = calculateTradeMetrics(SYNTHETIC_TRADES, 10000);
+
+    const signalReply = generateDeterministicInsight('Kasih sinyal BUY XAUUSD sekarang!', metrics);
+    expect(signalReply).toContain('Batasan Keamanan AETHER AI');
+    expect(signalReply).toContain('tidak didukung');
+
+    const brokerReply = generateDeterministicInsight('Eksekusi order buy 1 lot lewat broker', metrics);
+    expect(brokerReply).toContain('Batasan Keamanan AETHER AI');
+  });
+
+  it('dynamically warns when drawdown exceeds 8% or profit factor is weak', () => {
+    const base = calculateTradeMetrics(SYNTHETIC_TRADES, 10000);
+    const stressed = {
+      ...base,
+      maxDrawdown: 1200,
+      maxDrawdownPercent: 12.0,
+      profitFactor: 0.75,
+      expectancy: -25,
+    };
+
+    const ddWarning = generateDeterministicInsight('Cek drawdown saya', stressed);
+    expect(ddWarning).toContain('PERINGATAN');
+    expect(ddWarning).toContain('melampaui batas aman');
+    expect(ddWarning).not.toContain('masih berada dalam batas aman');
+
+    const pfWarning = generateDeterministicInsight('Cek profit factor', stressed);
+    expect(pfWarning).toContain('belum melampaui 1.0');
   });
 });

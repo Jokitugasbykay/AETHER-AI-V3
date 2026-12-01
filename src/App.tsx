@@ -91,12 +91,17 @@ export function App() {
     }
   }, []);
 
+  // Persist model choice whenever user switches model
+  const handleSelectModelId = (modelId: string) => {
+    setSelectedModelId(modelId);
+    setStoredModelId(modelId);
+  };
+
   // User confirmed model consent
   const handleConfirmConsent = (modelId: string) => {
     setUserConsent(true);
     setHasConsented(true);
-    setSelectedModelId(modelId);
-    setStoredModelId(modelId);
+    handleSelectModelId(modelId);
     setIsConsentOpen(false);
     loadModel(modelId);
   };
@@ -208,8 +213,9 @@ export function App() {
       <WebGPUStatusBanner
         capability={webgpu}
         onOpenConsent={() => setIsConsentOpen(true)}
+        onLoadModel={() => loadModel(selectedModelId)}
         hasConsented={hasConsented}
-        engineReady={engineStatus === 'ready'}
+        engineStatus={engineStatus}
       />
 
       <main style={{ flex: 1, padding: '16px 24px', maxWidth: '1440px', margin: '0 auto', width: '100%' }}>
@@ -221,7 +227,7 @@ export function App() {
               onStopGeneration={handleStopGeneration}
               engineStatus={engineStatus}
               loadingProgress={loadingProgress}
-              onOpenConsentModal={() => setIsConsentOpen(true)}
+              onOpenConsentModal={() => (hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true))}
               hasConsented={hasConsented}
               webgpuSupported={Boolean(webgpu?.supported)}
             />
@@ -238,7 +244,7 @@ export function App() {
         onConfirmConsent={handleConfirmConsent}
         models={SUPPORTED_MODELS}
         selectedModelId={selectedModelId}
-        onSelectModelId={setSelectedModelId}
+        onSelectModelId={handleSelectModelId}
       />
 
       <TradeListModal
@@ -252,8 +258,11 @@ export function App() {
         onClose={() => setIsSettingsOpen(false)}
         models={SUPPORTED_MODELS}
         selectedModelId={selectedModelId}
-        onSelectModelId={setSelectedModelId}
+        onSelectModelId={handleSelectModelId}
         hasConsented={hasConsented}
+        engineStatus={engineStatus}
+        onLoadModel={() => loadModel(selectedModelId)}
+        onOpenConsent={() => setIsConsentOpen(true)}
         onRevokeConsent={handleRevokeConsent}
         onClearChat={handleClearChat}
         webgpu={webgpu}

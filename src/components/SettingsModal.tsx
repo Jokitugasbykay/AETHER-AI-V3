@@ -1,6 +1,6 @@
 import React from 'react';
-import { X, Trash2, Shield, RefreshCw, Cpu } from 'lucide-react';
-import type { ModelInfo, WebGPUCapability } from '../types/llm';
+import { X, Trash2, Shield, RefreshCw, Cpu, DownloadCloud } from 'lucide-react';
+import type { EngineStatus, ModelInfo, WebGPUCapability } from '../types/llm';
 
 interface Props {
   isOpen: boolean;
@@ -9,6 +9,9 @@ interface Props {
   selectedModelId: string;
   onSelectModelId: (id: string) => void;
   hasConsented: boolean;
+  engineStatus: EngineStatus;
+  onLoadModel: () => void;
+  onOpenConsent: () => void;
   onRevokeConsent: () => void;
   onClearChat: () => void;
   webgpu: WebGPUCapability | null;
@@ -21,6 +24,9 @@ export const SettingsModal: React.FC<Props> = ({
   selectedModelId,
   onSelectModelId,
   hasConsented,
+  engineStatus,
+  onLoadModel,
+  onOpenConsent,
   onRevokeConsent,
   onClearChat,
   webgpu,
@@ -66,6 +72,7 @@ export const SettingsModal: React.FC<Props> = ({
           </div>
           <button
             type="button"
+            aria-label="Tutup modal pengaturan"
             onClick={onClose}
             style={{
               background: 'transparent',
@@ -151,6 +158,40 @@ export const SettingsModal: React.FC<Props> = ({
                 </option>
               ))}
             </select>
+
+            {webgpu?.supported && (
+              <button
+                type="button"
+                disabled={engineStatus === 'downloading' || engineStatus === 'generating'}
+                onClick={() => {
+                  onClose();
+                  if (hasConsented) {
+                    onLoadModel();
+                  } else {
+                    onOpenConsent();
+                  }
+                }}
+                style={{
+                  marginTop: '10px',
+                  width: '100%',
+                  padding: '8px 12px',
+                  background: '#0284c7',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  opacity: engineStatus === 'downloading' || engineStatus === 'generating' ? 0.6 : 1,
+                }}
+              >
+                <DownloadCloud size={14} />
+                {engineStatus === 'ready' ? 'Muat / Terapkan Model Terpilih' : 'Muat Model AI Sekarang'}
+              </button>
+            )}
           </div>
 
           {/* Local storage & consent management */}
