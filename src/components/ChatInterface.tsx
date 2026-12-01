@@ -1,42 +1,115 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Square, Bot, User, Sparkles, RefreshCw } from 'lucide-react';
+import {
+  Send,
+  Square,
+  Bot,
+  User,
+  Sparkles,
+  RefreshCw,
+  Copy,
+  Check,
+  Trash2,
+  Filter,
+  X,
+} from 'lucide-react';
 import type { ChatMessage, LoadingProgress, EngineStatus } from '../types/llm';
 
 interface Props {
   messages: ChatMessage[];
   onSendMessage: (text: string) => void;
   onStopGeneration: () => void;
+  onClearChat: () => void;
   engineStatus: EngineStatus;
   loadingProgress: LoadingProgress | null;
   onOpenConsentModal: () => void;
   hasConsented: boolean;
   webgpuSupported: boolean;
+  activeFilterLabel: string | null;
+  activeTradeCount: number;
+  onResetFilters: () => void;
+}
+
+const TOPIC_CHIPS = [
+  { label: 'Sesi Trading', prompt: 'Bandingkan performa sesi London, New York, dan Asia' },
+  { label: 'Pair Terbaik', prompt: 'Pair mana yang paling menguntungkan dan paling lemah?' },
+  { label: 'Max Drawdown', prompt: 'Evaluasi max drawdown dan batas risiko aman saya' },
+  { label: 'Profit Factor', prompt: 'Berapa profit factor, expectancy, dan rata-rata R saya?' },
+  { label: 'Ekuitas & ROI', prompt: 'Berapa saldo akhir dan persentase ROI akun simulasi ini?' },
+  { label: 'Psikologi & Streak', prompt: 'Evaluasi win rate, streak menang/kalah, dan tips disiplin' },
+];
+
+function getFollowUps(lastContent: string): string[] {
+  const lower = lastContent.toLowerCase();
+  if (lower.includes('analisis sesi trading')) {
+    return [
+      'Pair mana yang paling menguntungkan?',
+      'Evaluasi max drawdown dan risiko harian',
+      'Berapa profit factor dan expectancy saya?',
+    ];
+  }
+  if (lower.includes('analisis aset & pair')) {
+    return [
+      'Bandingkan sesi London vs New York',
+      'Berapa saldo akhir dan ROI akun ini?',
+      'Evaluasi streak dan disiplin psikologi',
+    ];
+  }
+  if (lower.includes('manajemen risiko & drawdown')) {
+    return [
+      'Berapa profit factor dan expectancy saya?',
+      'Tips disiplin mencegah revenge trading',
+      'Bandingkan sesi London vs Asia',
+    ];
+  }
+  if (lower.includes('profit factor & expectancy')) {
+    return [
+      'Pair mana yang paling menguntungkan?',
+      'Berapa saldo akhir dan ROI saya?',
+      'Evaluasi max drawdown saya',
+    ];
+  }
+  if (lower.includes('pertumbuhan ekuitas & roi')) {
+    return [
+      'Evaluasi max drawdown dan risiko',
+      'Pair mana yang menyumbang profit terbesar?',
+      'Bandingkan sesi London vs New York',
+    ];
+  }
+  return [
+    'Bandingkan sesi London, New York, dan Asia',
+    'Pair mana yang paling menguntungkan?',
+    'Evaluasi max drawdown dan batas risiko',
+    'Berapa profit factor dan ROI saya?',
+  ];
 }
 
 export const ChatInterface: React.FC<Props> = ({
   messages,
   onSendMessage,
   onStopGeneration,
+  onClearChat,
   engineStatus,
   loadingProgress,
   onOpenConsentModal,
   hasConsented,
   webgpuSupported,
+  activeFilterLabel,
+  activeTradeCount,
+  onResetFilters,
 }) => {
   const [input, setInput] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const isBusy = engineStatus === 'generating' || engineStatus === 'downloading';
 
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loadingProgress]);
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!input.trim() || engineStatus === 'generating' || engineStatus === 'downloading') return;
+    if (!input.trim() || isBusy) return;
     onSendMessage(input.trim());
     setInput('');
   };
@@ -48,63 +121,16 @@ export const ChatInterface: React.FC<Props> = ({
     }
   };
 
-  const quickPrompts = [
-    'Analisis performa sesi London vs New York',
-    'Berapa rasio profit factor dan expectancy saya?',
-    'Evaluasi drawdown dan batas risiko aman',
-    'Rangkum statistik performa trading secara menyeluruh',
-  ];
-
-  // Helper to format simple markdown text into JSX
-  const formatContent = (content: string) => {
-    const lines = content.split('\n');
-    return lines.map((line, idx) => {
-      // Headers
-      if (line.startsWith('### ')) {
-        return (
-          <h4 key={idx} style={{ fontSize: '15px', fontWeight: 700, margin: '10px 0 4px 0', color: '#fff' }}>
-            {line.replace('### ', '')}
-          </h4>
-        );
-      }
-      if (line.startsWith('## ')) {
-        return (
-          <h3 key={idx} style={{ fontSize: '16px', fontWeight: 700, margin: '12px 0 6px 0', color: '#fff' }}>
-            {line.replace('## ', '')}
-          </h3>
-        );
-      }
-      // Bullet points
-      if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
-        const text = line.trim().replace(/^[-*]\s+/, '');
-        return (
-          <div key={idx} style={{ display: 'flex', gap: '8px', marginLeft: '8px', marginBottom: '4px' }}>
-            <span style={{ color: 'var(--accent-cyan)' }}>•</span>
-            <span>{renderFormattedSpans(text)}</span>
-          </div>
-        );
-      }
-      // Numbered list
-      if (/^\d+\.\s+/.test(line.trim())) {
-        return (
-          <div key={idx} style={{ marginLeft: '8px', marginBottom: '4px' }}>
-            {renderFormattedSpans(line)}
-          </div>
-        );
-      }
-      // Empty line
-      if (!line.trim()) {
-        return <div key={idx} style={{ height: '6px' }} />;
-      }
-      return (
-        <p key={idx} style={{ marginBottom: '4px', lineHeight: 1.6 }}>
-          {renderFormattedSpans(line)}
-        </p>
-      );
-    });
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
   };
 
-  // Helper for bold formatting **text**
   const renderFormattedSpans = (text: string) => {
     const parts = text.split(/(\*\*.*?\*\*)/g);
     return parts.map((part, i) => {
@@ -119,27 +145,168 @@ export const ChatInterface: React.FC<Props> = ({
     });
   };
 
+  const formatContent = (content: string) => {
+    const lines = content.split('\n');
+    return lines.map((line, idx) => {
+      if (line.startsWith('### ')) {
+        return (
+          <h4
+            key={idx}
+            style={{ fontSize: '14px', fontWeight: 700, margin: '6px 0 6px 0', color: '#fff' }}
+          >
+            {line.replace('### ', '')}
+          </h4>
+        );
+      }
+      if (line.startsWith('## ')) {
+        return (
+          <h3
+            key={idx}
+            style={{ fontSize: '15px', fontWeight: 700, margin: '8px 0 6px 0', color: '#fff' }}
+          >
+            {line.replace('## ', '')}
+          </h3>
+        );
+      }
+      if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
+        const text = line.trim().replace(/^[-*]\s+/, '');
+        return (
+          <div
+            key={idx}
+            style={{ display: 'flex', gap: '8px', marginLeft: '6px', marginBottom: '4px' }}
+          >
+            <span style={{ color: 'var(--accent-cyan)' }}>•</span>
+            <span>{renderFormattedSpans(text)}</span>
+          </div>
+        );
+      }
+      if (/^\d+\.\s+/.test(line.trim())) {
+        return (
+          <div key={idx} style={{ marginLeft: '6px', marginBottom: '4px' }}>
+            {renderFormattedSpans(line)}
+          </div>
+        );
+      }
+      if (!line.trim()) {
+        return <div key={idx} style={{ height: '6px' }} />;
+      }
+      return (
+        <p key={idx} style={{ marginBottom: '4px', lineHeight: 1.55 }}>
+          {renderFormattedSpans(line)}
+        </p>
+      );
+    });
+  };
+
+  const lastMessage = messages[messages.length - 1];
+  const showFollowUps =
+    !isBusy && lastMessage && lastMessage.role === 'assistant' && lastMessage.content.trim().length > 0;
+
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: 'calc(100vh - 120px)',
+        flex: 1,
+        minHeight: 0,
         background: 'var(--bg-primary)',
         borderRadius: '12px',
         border: '1px solid var(--border-subtle)',
         overflow: 'hidden',
       }}
     >
+      {/* Top Interactive Context Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          padding: '8px 14px',
+          background: 'var(--bg-secondary)',
+          borderBottom: '1px solid var(--border-subtle)',
+          fontSize: '12px',
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '2px 8px',
+              borderRadius: '9999px',
+              background: activeFilterLabel
+                ? 'rgba(56, 189, 248, 0.16)'
+                : 'rgba(148, 163, 184, 0.12)',
+              color: activeFilterLabel ? '#7dd3fc' : 'var(--text-secondary)',
+              fontSize: '11px',
+              fontWeight: 500,
+            }}
+          >
+            <Filter size={11} />
+            {activeFilterLabel
+              ? `Filter: ${activeFilterLabel} (${activeTradeCount} trade)`
+              : `Konteks Aktif: ${activeTradeCount} trade simulasi`}
+          </span>
+
+          {activeFilterLabel && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                padding: '2px 7px',
+                borderRadius: '9999px',
+                background: 'transparent',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-muted)',
+                fontSize: '11px',
+              }}
+            >
+              <X size={11} />
+              Reset Filter
+            </button>
+          )}
+        </div>
+
+        {messages.length > 0 && (
+          <button
+            type="button"
+            onClick={onClearChat}
+            disabled={isBusy}
+            title="Mulai percakapan baru"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '3px 9px',
+              borderRadius: '6px',
+              background: 'transparent',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-muted)',
+              fontSize: '11px',
+            }}
+          >
+            <Trash2 size={12} />
+            Bersihkan Chat
+          </button>
+        )}
+      </div>
+
       {/* Messages Area */}
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
-          padding: '20px',
+          padding: '16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '16px',
+          gap: '14px',
         }}
       >
         {messages.length === 0 && (
@@ -151,14 +318,14 @@ export const ChatInterface: React.FC<Props> = ({
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '14px',
+              gap: '12px',
               color: 'var(--text-secondary)',
             }}
           >
             <div
               style={{
-                width: '48px',
-                height: '48px',
+                width: '44px',
+                height: '44px',
                 borderRadius: '12px',
                 background: 'rgba(56, 189, 248, 0.12)',
                 display: 'flex',
@@ -167,38 +334,38 @@ export const ChatInterface: React.FC<Props> = ({
                 color: 'var(--accent-cyan)',
               }}
             >
-              <Bot size={26} />
+              <Bot size={24} />
             </div>
             <div>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#fff', marginBottom: '6px' }}>
+              <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
                 AETHER AI Intelligence Cockpit
               </h3>
-              <p style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--text-muted)' }}>
-                Asisten analis trading journal on-device. Mengolah statistik secara deterministik dan
-                menjelaskan temuan performa trading tanpa perantara cloud.
+              <p style={{ fontSize: '12px', lineHeight: 1.55, color: 'var(--text-muted)' }}>
+                Asisten analis trading journal on-device. Pilih topik cepat di bawah atau ketik
+                pertanyaan bebas untuk mulai eksplorasi.
               </p>
             </div>
 
-            {/* Status suggestion banner */}
             {webgpuSupported && engineStatus !== 'ready' && engineStatus !== 'downloading' && (
               <div
                 style={{
                   background: 'var(--bg-card)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: '10px',
-                  padding: '12px 16px',
+                  padding: '10px 14px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
                   fontSize: '12px',
                   textAlign: 'left',
+                  width: '100%',
                 }}
               >
                 <Sparkles size={16} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
-                <span>
+                <span style={{ flex: 1 }}>
                   {hasConsented
-                    ? 'Anda dapat langsung bertanya di Mode Deterministik, atau klik untuk memuat ulang model WebLLM ke GPU sesi ini.'
-                    : 'Anda dapat langsung bertanya di Mode Deterministik, atau muat model WebLLM untuk analisis naratif yang lebih fleksibel.'}
+                    ? 'Langsung tanya di Mode Deterministik, atau klik untuk memuat ulang model WebLLM ke GPU.'
+                    : 'Langsung tanya di Mode Deterministik, atau muat model WebLLM untuk percakapan AI bebas.'}
                 </span>
                 <button
                   type="button"
@@ -219,28 +386,45 @@ export const ChatInterface: React.FC<Props> = ({
               </div>
             )}
 
-            <div style={{ width: '100%', marginTop: '8px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>
-                Contoh Pertanyaan Cepat:
+            <div style={{ width: '100%', marginTop: '4px' }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: 'var(--text-muted)',
+                  marginBottom: '8px',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Mulai Eksplorasi Interaktif:
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                {quickPrompts.map((p) => (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '8px',
+                }}
+              >
+                {TOPIC_CHIPS.map((chip) => (
                   <button
-                    key={p}
+                    key={chip.label}
                     type="button"
-                    onClick={() => onSendMessage(p)}
+                    onClick={() => onSendMessage(chip.prompt)}
                     style={{
                       background: 'var(--bg-card)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: '8px',
-                      padding: '8px 12px',
+                      padding: '9px 12px',
                       color: 'var(--text-primary)',
                       fontSize: '12px',
                       textAlign: 'left',
                       transition: 'border-color 0.15s ease',
                     }}
                   >
-                    "{p}"
+                    <div style={{ fontWeight: 600, color: '#7dd3fc', marginBottom: '2px' }}>
+                      {chip.label}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{chip.prompt}</div>
                   </button>
                 ))}
               </div>
@@ -255,16 +439,16 @@ export const ChatInterface: React.FC<Props> = ({
               key={m.id}
               style={{
                 display: 'flex',
-                gap: '12px',
+                gap: '10px',
                 alignSelf: isUser ? 'flex-end' : 'flex-start',
-                maxWidth: '85%',
+                maxWidth: '90%',
               }}
             >
               {!isUser && (
                 <div
                   style={{
-                    width: '32px',
-                    height: '32px',
+                    width: '30px',
+                    height: '30px',
                     borderRadius: '8px',
                     background: 'rgba(56, 189, 248, 0.15)',
                     display: 'flex',
@@ -274,7 +458,7 @@ export const ChatInterface: React.FC<Props> = ({
                     flexShrink: 0,
                   }}
                 >
-                  <Bot size={18} />
+                  <Bot size={16} />
                 </div>
               )}
 
@@ -283,7 +467,7 @@ export const ChatInterface: React.FC<Props> = ({
                   background: isUser ? '#1e293b' : 'var(--bg-card)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: '12px',
-                  padding: '12px 16px',
+                  padding: '10px 14px',
                   fontSize: '13px',
                   color: 'var(--text-primary)',
                 }}
@@ -293,24 +477,48 @@ export const ChatInterface: React.FC<Props> = ({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '8px',
+                      justifyContent: 'space-between',
+                      gap: '10px',
                       marginBottom: '6px',
                       fontSize: '11px',
                     }}
                   >
-                    <span style={{ fontWeight: 600, color: '#38bdf8' }}>AETHER AI</span>
-                    <span
-                      style={{
-                        padding: '1px 6px',
-                        borderRadius: '4px',
-                        background: m.isFallback ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                        color: m.isFallback ? '#fbbf24' : '#34d399',
-                        fontSize: '10px',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {m.isFallback ? 'Deterministik' : 'WebLLM On-Device'}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontWeight: 600, color: '#38bdf8' }}>AETHER AI</span>
+                      <span
+                        style={{
+                          padding: '1px 6px',
+                          borderRadius: '4px',
+                          background: m.isFallback
+                            ? 'rgba(245, 158, 11, 0.15)'
+                            : 'rgba(16, 185, 129, 0.15)',
+                          color: m.isFallback ? '#fbbf24' : '#34d399',
+                          fontSize: '10px',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {m.isFallback ? 'Deterministik' : 'WebLLM On-Device'}
+                      </span>
+                    </div>
+                    {m.content && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(m.id, m.content)}
+                        aria-label="Salin respons"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          background: 'transparent',
+                          border: 'none',
+                          color: copiedId === m.id ? '#34d399' : 'var(--text-muted)',
+                          fontSize: '11px',
+                        }}
+                      >
+                        {copiedId === m.id ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedId === m.id ? 'Disalin' : 'Salin'}
+                      </button>
+                    )}
                   </div>
                 )}
                 {formatContent(m.content)}
@@ -319,8 +527,8 @@ export const ChatInterface: React.FC<Props> = ({
               {isUser && (
                 <div
                   style={{
-                    width: '32px',
-                    height: '32px',
+                    width: '30px',
+                    height: '30px',
                     borderRadius: '8px',
                     background: 'rgba(148, 163, 184, 0.15)',
                     display: 'flex',
@@ -330,12 +538,36 @@ export const ChatInterface: React.FC<Props> = ({
                     flexShrink: 0,
                   }}
                 >
-                  <User size={18} />
+                  <User size={16} />
                 </div>
               )}
             </div>
           );
         })}
+
+        {/* Contextual Interactive Follow-Up Suggestions */}
+        {showFollowUps && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', paddingLeft: '40px' }}>
+            {getFollowUps(lastMessage.content).map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => onSendMessage(suggestion)}
+                style={{
+                  background: 'rgba(56, 189, 248, 0.08)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  borderRadius: '9999px',
+                  padding: '5px 11px',
+                  color: '#7dd3fc',
+                  fontSize: '11px',
+                  fontWeight: 500,
+                }}
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Model Loading Progress Bar */}
         {loadingProgress && engineStatus === 'downloading' && (
@@ -344,16 +576,16 @@ export const ChatInterface: React.FC<Props> = ({
               background: 'var(--bg-card)',
               border: '1px solid rgba(56, 189, 248, 0.3)',
               borderRadius: '10px',
-              padding: '14px',
+              padding: '12px',
               display: 'flex',
               flexDirection: 'column',
               gap: '8px',
-              maxWidth: '85%',
+              maxWidth: '90%',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)' }}>
-                <RefreshCw size={14} className="spin-animation" />
+                <RefreshCw size={14} />
                 <span>{loadingProgress.currentStep || 'Memuat bobot model...'}</span>
               </div>
               <span style={{ fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
@@ -385,27 +617,60 @@ export const ChatInterface: React.FC<Props> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
+      {/* Persistent Quick-Action Topic Strip + Input Area */}
       <div
         style={{
-          padding: '14px 20px',
+          padding: '10px 16px 12px 16px',
           background: 'var(--bg-secondary)',
           borderTop: '1px solid var(--border-subtle)',
+          flexShrink: 0,
         }}
       >
+        <div
+          style={{
+            display: 'flex',
+            gap: '6px',
+            overflowX: 'auto',
+            paddingBottom: '8px',
+            marginBottom: '6px',
+          }}
+        >
+          {TOPIC_CHIPS.map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              disabled={isBusy}
+              onClick={() => onSendMessage(chip.prompt)}
+              style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '9999px',
+                padding: '4px 10px',
+                color: 'var(--text-secondary)',
+                fontSize: '11px',
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+                opacity: isBusy ? 0.5 : 1,
+              }}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+
         <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Tanyakan analisis statistik trading simulasi (contoh: 'Bandingkan sesi London vs New York')..."
+            placeholder="Ketik pertanyaan bebas atau klik topik cepat di atas..."
             rows={2}
             style={{
               flex: 1,
               background: 'var(--bg-primary)',
               border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
-              padding: '10px 14px',
+              padding: '9px 12px',
               color: 'var(--text-primary)',
               fontSize: '13px',
               resize: 'none',

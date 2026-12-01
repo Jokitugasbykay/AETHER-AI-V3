@@ -8,6 +8,7 @@ interface HeaderProps {
   loadedModelName: string | null;
   onOpenSettings: () => void;
   onOpenTradeList: () => void;
+  onClickModelBadge: () => void;
   activeTab: 'chat' | 'analytics';
   setActiveTab: (tab: 'chat' | 'analytics') => void;
 }
@@ -18,6 +19,7 @@ export const Header: React.FC<HeaderProps> = ({
   loadedModelName,
   onOpenSettings,
   onOpenTradeList,
+  onClickModelBadge,
   activeTab,
   setActiveTab,
 }) => {
@@ -68,7 +70,10 @@ export const Header: React.FC<HeaderProps> = ({
 
     if (engineStatus === 'ready') {
       return (
-        <span
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Kelola model WebLLM aktif"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -84,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Sparkles size={14} />
           {loadedModelName || 'WebLLM On-Device Siap'}
-        </span>
+        </button>
       );
     }
 
@@ -111,7 +116,10 @@ export const Header: React.FC<HeaderProps> = ({
     }
 
     return (
-      <span
+      <button
+        type="button"
+        onClick={onClickModelBadge}
+        title="Klik untuk memuat model AI lokal (WebLLM)"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -120,14 +128,14 @@ export const Header: React.FC<HeaderProps> = ({
           borderRadius: '9999px',
           fontSize: '12px',
           fontWeight: 500,
-          background: 'rgba(148, 163, 184, 0.15)',
-          color: '#cbd5e1',
-          border: '1px solid rgba(148, 163, 184, 0.3)',
+          background: 'rgba(56, 189, 248, 0.12)',
+          color: '#7dd3fc',
+          border: '1px solid rgba(56, 189, 248, 0.35)',
         }}
       >
         <ShieldCheck size={14} />
-        Siaga (Belum Dimuat)
-      </span>
+        Siaga (Klik Muat AI)
+      </button>
     );
   };
 
@@ -138,21 +146,20 @@ export const Header: React.FC<HeaderProps> = ({
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '12px',
-        padding: '14px 24px',
+        gap: '10px',
+        padding: '12px 20px',
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-secondary)',
-        position: 'sticky',
-        top: 0,
+        flexShrink: 0,
         zIndex: 20,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
-                fontSize: '18px',
+                fontSize: '17px',
                 fontWeight: 700,
                 letterSpacing: '0.05em',
                 background: 'linear-gradient(135deg, #38bdf8 0%, #10b981 100%)',
@@ -164,7 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
             <span
               style={{
-                fontSize: '11px',
+                fontSize: '10px',
                 fontWeight: 600,
                 padding: '2px 6px',
                 background: 'rgba(56, 189, 248, 0.2)',
@@ -180,10 +187,10 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
 
-        <div style={{ marginLeft: '12px' }}>{getStatusBadge()}</div>
+        <div>{getStatusBadge()}</div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         {/* Navigation Tabs */}
         <div
           style={{
@@ -198,8 +205,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setActiveTab('chat')}
             style={{
-              padding: '6px 14px',
-              fontSize: '13px',
+              padding: '5px 12px',
+              fontSize: '12px',
               fontWeight: 500,
               borderRadius: '6px',
               border: 'none',
@@ -214,8 +221,8 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setActiveTab('analytics')}
             style={{
-              padding: '6px 14px',
-              fontSize: '13px',
+              padding: '5px 12px',
+              fontSize: '12px',
               fontWeight: 500,
               borderRadius: '6px',
               border: 'none',
@@ -236,8 +243,8 @@ export const Header: React.FC<HeaderProps> = ({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            padding: '7px 12px',
-            fontSize: '13px',
+            padding: '6px 10px',
+            fontSize: '12px',
             color: 'var(--text-secondary)',
             background: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
@@ -245,7 +252,7 @@ export const Header: React.FC<HeaderProps> = ({
           }}
           title="Lihat Data Simulasi Fiktif"
         >
-          <Database size={15} />
+          <Database size={14} />
           Dataset Simulasi
         </button>
 
@@ -256,8 +263,8 @@ export const Header: React.FC<HeaderProps> = ({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            padding: '7px 12px',
-            fontSize: '13px',
+            padding: '6px 10px',
+            fontSize: '12px',
             color: 'var(--text-secondary)',
             background: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
@@ -265,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
           }}
           title="Pengaturan Model & Consent"
         >
-          <Settings size={15} />
+          <Settings size={14} />
           Konfigurasi
         </button>
       </div>

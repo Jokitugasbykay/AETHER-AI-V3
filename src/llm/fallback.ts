@@ -12,7 +12,40 @@ export function generateDeterministicInsight(
   userQuery: string,
   metrics: TradeMetrics
 ): string {
-  const q = userQuery.toLowerCase();
+  const q = userQuery.trim().toLowerCase();
+
+  // 0. Casual greetings & small talk (keep conversational, do not dump a static wall of stats)
+  if (
+    /^(h+a+l+o+|h+a+i+|h+i+|h+e+l+o+|h+e+y+|p+|t+e+s+t*|pagi|selamat pagi|siang|selamat siang|sore|selamat sore|malam|selamat malam|assalamualaikum|apa kabar|woi|bro|kak|min)[!?. ]*$/i.test(
+      q
+    ) ||
+    q === ''
+  ) {
+    const pfDisplay =
+      metrics.profitFactor === Infinity ? 'Infinity' : metrics.profitFactor.toFixed(2);
+    return `### Halo! AETHER AI Siap Membantu
+
+Saya terhubung dengan **${metrics.totalTrades} transaksi simulasi** yang sedang aktif (Win Rate **${metrics.winRate.toFixed(2)}%**, Net Profit **$${metrics.netProfit.toFixed(2)}**, Profit Factor **${pfDisplay}**).
+
+Mau mulai eksplorasi dari bagian mana?
+- Bandingkan performa sesi **London, New York, dan Asia**
+- Cek **pair paling untung dan paling rugi** (EURUSD, XAUUSD, GBPUSD, USDJPY, BTCUSD)
+- Evaluasi **Maximum Drawdown** dan batas risiko harian
+- Lihat **pertumbuhan ekuitas, ROI, dan streak** konsistensi
+
+Ketik pertanyaan bebas atau klik salah satu tombol cepat di bawah ini.`;
+  }
+
+  // 0b. Thanks / brief acknowledgments
+  if (
+    /^(makasih|terima kasih|terimakasih|thanks|thank you|thx|tq|oke+|ok+|siap|sip+|mantap+|keren+|bagus+|nice|good)[!?. ]*$/i.test(
+      q
+    )
+  ) {
+    return `### Sama-sama!
+
+Jika ingin menggali lebih dalam dari **${metrics.totalTrades} data simulasi** ini, Anda bisa menanyakan perbandingan pair spesifik (misalnya XAUUSD atau EURUSD), evaluasi sesi terlemah, rasio payoff, atau aktifkan model **WebLLM** di kanan atas untuk diskusi naratif bebas.`;
+  }
 
   // 1. Safety Guardrail: refuse live trading signals, price predictions, or broker execution
   if (
@@ -51,7 +84,9 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
     q.includes('apa itu aether') ||
     q.includes('fitur aether') ||
     q.includes('bisa kamu analisis') ||
-    q.includes('cara pakai')
+    q.includes('cara pakai') ||
+    q.includes('bantuan') ||
+    q.includes('help')
   ) {
     return `### Tentang AETHER AI V3 (Deterministik)
 

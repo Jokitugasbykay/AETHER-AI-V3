@@ -210,12 +210,156 @@ fn item_num(item: &Value, key: &str) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
+fn is_char_runs(s: &str, chars: &[u8]) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    for &ch in chars {
+        let start = i;
+        while i < b.len() && b[i] == ch {
+            i += 1;
+        }
+        if i == start {
+            return false;
+        }
+    }
+    i == b.len()
+}
+
+fn is_test_run(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0;
+    for ch in *b"tes" {
+        let start = i;
+        while i < b.len() && b[i] == ch {
+            i += 1;
+        }
+        if i == start {
+            return false;
+        }
+    }
+    while i < b.len() && b[i] == b't' {
+        i += 1;
+    }
+    i == b.len()
+}
+
+fn is_prefix_plus(s: &str, prefix: &str, repeat: u8) -> bool {
+    let Some(rest) = s.strip_prefix(prefix) else {
+        return false;
+    };
+    !rest.is_empty() && rest.bytes().all(|b| b == repeat)
+}
+
+fn is_greeting_query(q: &str) -> bool {
+    if q.is_empty() {
+        return true;
+    }
+    let core = q.trim_end_matches(['!', '?', '.', ' ']);
+    if core.is_empty() {
+        return false;
+    }
+    matches!(
+        core,
+        "pagi"
+            | "selamat pagi"
+            | "siang"
+            | "selamat siang"
+            | "sore"
+            | "selamat sore"
+            | "malam"
+            | "selamat malam"
+            | "assalamualaikum"
+            | "apa kabar"
+            | "woi"
+            | "bro"
+            | "kak"
+            | "min"
+    ) || is_char_runs(core, b"halo")
+        || is_char_runs(core, b"hai")
+        || is_char_runs(core, b"hi")
+        || is_char_runs(core, b"helo")
+        || is_char_runs(core, b"hey")
+        || is_char_runs(core, b"p")
+        || is_test_run(core)
+}
+
+fn is_ack_query(q: &str) -> bool {
+    let core = q.trim_end_matches(['!', '?', '.', ' ']);
+    if core.is_empty() {
+        return false;
+    }
+    matches!(
+        core,
+        "makasih"
+            | "terima kasih"
+            | "terimakasih"
+            | "thanks"
+            | "thank you"
+            | "thx"
+            | "tq"
+            | "siap"
+            | "nice"
+            | "good"
+    ) || is_prefix_plus(core, "ok", b'e')
+        || is_prefix_plus(core, "o", b'k')
+        || is_prefix_plus(core, "si", b'p')
+        || is_prefix_plus(core, "manta", b'p')
+        || is_prefix_plus(core, "kere", b'n')
+        || is_prefix_plus(core, "bagu", b's')
+}
+
 /// Port of `generateDeterministicInsight` (`src/llm/fallback.ts:11`).
 pub fn generate_deterministic_insight(
     user_query: String,
     metrics: Value,
 ) -> Result<String, String> {
-    let q = user_query.to_lowercase();
+    let trimmed = user_query.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    let q = trimmed.to_lowercase();
+
+    // 0. Casual greetings & small talk
+    if is_greeting_query(&q) {
+        let map = require_object(
+            &metrics,
+            "profitFactor",
+            "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+        )?;
+        let pf_display = ratio_str(map, "profitFactor")?;
+        let total_trades = prop_to_string(map, "totalTrades");
+        let win_rate = prop_to_fixed_2(map, "winRate")?;
+        let net_profit = prop_to_fixed_2(map, "netProfit")?;
+        return Ok(format!(
+            "### Halo! AETHER AI Siap Membantu\n\n\
+Saya terhubung dengan **{total_trades} transaksi simulasi** yang sedang aktif (Win Rate **{win_rate}%**, Net Profit **${net_profit}**, Profit Factor **{pf_display}**).\n\n\
+Mau mulai eksplorasi dari bagian mana?\n\
+- Bandingkan performa sesi **London, New York, dan Asia**\n\
+- Cek **pair paling untung dan paling rugi** (EURUSD, XAUUSD, GBPUSD, USDJPY, BTCUSD)\n\
+- Evaluasi **Maximum Drawdown** dan batas risiko harian\n\
+- Lihat **pertumbuhan ekuitas, ROI, dan streak** konsistensi\n\n\
+Ketik pertanyaan bebas atau klik salah satu tombol cepat di bawah ini."
+        ));
+    }
+
+    // 0b. Thanks / brief acknowledgments
+    if is_ack_query(&q) {
+        let total_trades = match &metrics {
+            Value::Null => {
+                return Err(
+                    "TypeError: Cannot read properties of null (reading 'totalTrades')".into(),
+                );
+            }
+            v if js::is_undefined(v) => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'totalTrades')".into(),
+                );
+            }
+            Value::Object(map) => prop_to_string(map, "totalTrades"),
+            _ => "undefined".into(),
+        };
+        return Ok(format!(
+            "### Sama-sama!\n\n\
+Jika ingin menggali lebih dalam dari **{total_trades} data simulasi** ini, Anda bisa menanyakan perbandingan pair spesifik (misalnya XAUUSD atau EURUSD), evaluasi sesi terlemah, rasio payoff, atau aktifkan model **WebLLM** di kanan atas untuk diskusi naratif bebas."
+        ));
+    }
 
     // 1. Safety Guardrail
     if q.contains("sinyal")
@@ -266,6 +410,8 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
         || q.contains("fitur aether")
         || q.contains("bisa kamu analisis")
         || q.contains("cara pakai")
+        || q.contains("bantuan")
+        || q.contains("help")
     {
         let total_trades = match &metrics {
             Value::Null => {

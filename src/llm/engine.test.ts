@@ -54,6 +54,13 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
 
     const idInsight = generateDeterministicInsight('Siapa kamu?', metrics);
     expect(idInsight).toContain('Tentang AETHER AI V3');
+
+    const greeting = generateDeterministicInsight('haloo', metrics);
+    expect(greeting).toContain('Halo! AETHER AI Siap Membantu');
+    expect(greeting).not.toContain('Ringkasan Evaluasi Kinerja Trading');
+
+    const thanks = generateDeterministicInsight('makasih', metrics);
+    expect(thanks).toContain('Sama-sama!');
   });
 
   it('explicitly refuses live trading signals, price predictions, and broker execution', () => {

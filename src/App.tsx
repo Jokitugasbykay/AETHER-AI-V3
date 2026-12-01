@@ -22,6 +22,7 @@ import {
   clearStoredChatHistory,
 } from './storage/localStorage';
 import type { ChatMessage, EngineStatus, LoadingProgress, WebGPUCapability } from './types/llm';
+import type { TradingSession } from './types/trade';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'analytics'>('chat');
@@ -32,15 +33,38 @@ export function App() {
   const [hasConsented, setHasConsented] = useState<boolean>(getUserConsent());
   const [messages, setMessages] = useState<ChatMessage[]>(() => getStoredChatHistory());
 
+  // Interactive dataset filters shared between Dashboard and Chat context
+  const [selectedSession, setSelectedSession] = useState<'ALL' | TradingSession>('ALL');
+  const [selectedPair, setSelectedPair] = useState<'ALL' | string>('ALL');
+
   // Modals state
   const [isConsentOpen, setIsConsentOpen] = useState(false);
   const [isTradeListOpen, setIsTradeListOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Precomputed deterministic metrics from synthetic trades
-  const metrics = useMemo(() => {
-    return calculateTradeMetrics(SYNTHETIC_TRADES, 10000);
+  const availablePairs = useMemo(() => {
+    return Array.from(new Set(SYNTHETIC_TRADES.map((t) => t.pair)));
   }, []);
+
+  const filteredTrades = useMemo(() => {
+    return SYNTHETIC_TRADES.filter((t) => {
+      if (selectedSession !== 'ALL' && t.session !== selectedSession) return false;
+      if (selectedPair !== 'ALL' && t.pair !== selectedPair) return false;
+      return true;
+    });
+  }, [selectedSession, selectedPair]);
+
+  const activeFilterLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedSession !== 'ALL') parts.push(`Sesi ${selectedSession}`);
+    if (selectedPair !== 'ALL') parts.push(selectedPair);
+    return parts.length > 0 ? parts.join(' + ') : null;
+  }, [selectedSession, selectedPair]);
+
+  // Precomputed deterministic metrics from active (filtered or full) synthetic trades
+  const metrics = useMemo(() => {
+    return calculateTradeMetrics(filteredTrades, 10000);
+  }, [filteredTrades]);
 
   // Check WebGPU hardware capabilities on mount
   useEffect(() => {
@@ -77,7 +101,6 @@ export function App() {
       console.error('Gagal menginisialisasi model WebLLM:', err);
       setEngineStatus('error');
       setLoadingProgress(null);
-      // Fallback message notification
       setMessages((prev) => [
         ...prev,
         {
@@ -91,13 +114,11 @@ export function App() {
     }
   }, []);
 
-  // Persist model choice whenever user switches model
   const handleSelectModelId = (modelId: string) => {
     setSelectedModelId(modelId);
     setStoredModelId(modelId);
   };
 
-  // User confirmed model consent
   const handleConfirmConsent = (modelId: string) => {
     setUserConsent(true);
     setHasConsented(true);
@@ -106,14 +127,12 @@ export function App() {
     loadModel(modelId);
   };
 
-  // Revoke consent
   const handleRevokeConsent = () => {
     setUserConsent(false);
     setHasConsented(false);
     setEngineStatus(webgpu?.supported ? 'uninitialized' : 'unsupported');
   };
 
-  // Send message
   const handleSendMessage = async (text: string) => {
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -125,7 +144,6 @@ export function App() {
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
 
-    // If WebLLM engine is ready, stream response
     if (engineStatus === 'ready' && aetherEngine.isReady()) {
       setEngineStatus('generating');
 
@@ -171,7 +189,6 @@ export function App() {
         }
       );
     } else {
-      // Deterministic instant fallback analysis
       const insight = generateDeterministicInsight(text, metrics);
       const botMsg: ChatMessage = {
         id: `a-${Date.now()}`,
@@ -184,28 +201,48 @@ export function App() {
     }
   };
 
-  // Stop generation
   const handleStopGeneration = async () => {
     await aetherEngine.interrupt();
     setEngineStatus('ready');
   };
 
-  // Clear chat
   const handleClearChat = () => {
     clearStoredChatHistory();
     setMessages([]);
   };
 
+  const handleAskAboutFilter = () => {
+    setActiveTab('chat');
+    if (selectedPair !== 'ALL') {
+      handleSendMessage(`Analisis performa pair ${selectedPair} pada filter aktif`);
+    } else if (selectedSession !== 'ALL') {
+      handleSendMessage(`Analisis performa sesi ${selectedSession} pada filter aktif`);
+    } else {
+      handleSendMessage('Berapa profit factor, win rate, dan drawdown dari data ini?');
+    }
+  };
+
   const loadedModel = SUPPORTED_MODELS.find((m) => m.id === selectedModelId);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      style={{
+        height: activeTab === 'chat' ? '100vh' : 'auto',
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: activeTab === 'chat' ? 'hidden' : 'visible',
+      }}
+    >
       <Header
         webgpu={webgpu}
         engineStatus={engineStatus}
         loadedModelName={engineStatus === 'ready' ? loadedModel?.name || selectedModelId : null}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenTradeList={() => setIsTradeListOpen(true)}
+        onClickModelBadge={() =>
+          hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true)
+        }
         activeTab={activeTab}
         setActiveTab={setActiveTab}
       />
@@ -218,22 +255,48 @@ export function App() {
         engineStatus={engineStatus}
       />
 
-      <main style={{ flex: 1, padding: '16px 24px', maxWidth: '1440px', margin: '0 auto', width: '100%' }}>
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '12px 16px',
+          maxWidth: '1440px',
+          margin: '0 auto',
+          width: '100%',
+        }}
+      >
         {activeTab === 'chat' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px' }}>
-            <ChatInterface
-              messages={messages}
-              onSendMessage={handleSendMessage}
-              onStopGeneration={handleStopGeneration}
-              engineStatus={engineStatus}
-              loadingProgress={loadingProgress}
-              onOpenConsentModal={() => (hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true))}
-              hasConsented={hasConsented}
-              webgpuSupported={Boolean(webgpu?.supported)}
-            />
-          </div>
+          <ChatInterface
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            onStopGeneration={handleStopGeneration}
+            onClearChat={handleClearChat}
+            engineStatus={engineStatus}
+            loadingProgress={loadingProgress}
+            onOpenConsentModal={() =>
+              hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true)
+            }
+            hasConsented={hasConsented}
+            webgpuSupported={Boolean(webgpu?.supported)}
+            activeFilterLabel={activeFilterLabel}
+            activeTradeCount={filteredTrades.length}
+            onResetFilters={() => {
+              setSelectedSession('ALL');
+              setSelectedPair('ALL');
+            }}
+          />
         ) : (
-          <AnalyticsOverview metrics={metrics} />
+          <AnalyticsOverview
+            metrics={metrics}
+            availablePairs={availablePairs}
+            selectedSession={selectedSession}
+            selectedPair={selectedPair}
+            onSelectSession={setSelectedSession}
+            onSelectPair={setSelectedPair}
+            onAskAboutFilter={handleAskAboutFilter}
+          />
         )}
       </main>
 
@@ -250,7 +313,7 @@ export function App() {
       <TradeListModal
         isOpen={isTradeListOpen}
         onClose={() => setIsTradeListOpen(false)}
-        trades={SYNTHETIC_TRADES}
+        trades={filteredTrades}
       />
 
       <SettingsModal
