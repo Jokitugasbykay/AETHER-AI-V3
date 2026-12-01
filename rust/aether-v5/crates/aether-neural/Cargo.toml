@@ -20,5 +20,9 @@ path = "src/bin/train_v5.rs"
 name = "train_v51"
 path = "src/bin/train_v51.rs"
 
+[[bin]]
+name = "train_v52"
+path = "src/bin/train_v52.rs"
+
 [lints]
 workspace = true

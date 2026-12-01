@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    ClausePolarity, CognitiveIntent, ConstraintSpec, DialogueAct, DiscourseSignal, EntityKind,
-    EntityRef, SemanticFrame, SyntacticClause, TemporalRef, UserStyle,
+    ClausePolarity, CognitiveIntent, ConstraintSpec, DialogueAct, DiscourseSignal, EmotionalTone,
+    EntityKind, EntityRef, ReferenceTarget, SemanticFrame, SyntacticClause, TemporalRef, UserStyle,
 };
 
 fn collapse_repeated(w: &str) -> String {
@@ -125,6 +125,31 @@ pub fn map_slang_token(tok: &str) -> &'static str {
         "msh" => "masih",
         "cape" | "cpk" => "capek",
         "joki.in" | "joki-in" => "jokiin",
+        // Compact cross-lingual English-Indonesian domain alignments (code-switching support)
+        "pricing" | "price" | "cost" => "harga",
+        "cheapest" => "murah",
+        "warranty" => "garansi",
+        "revision" | "revisions" => "revisi",
+        "compare" | "compared" => "bandingkan",
+        "summarize" | "summary" => "ringkasan",
+        "weakest" | "worst" | "weak" => "terburuk",
+        "strongest" | "best" | "profitable" => "terbaik",
+        "private" => "privasi",
+        "published" => "disebar",
+        "guest" => "tamu",
+        "installment" => "cicilan",
+        "days" | "day" => "hari",
+        "weeks" | "week" => "minggu",
+        "months" | "month" => "bulan",
+        "ago" => "lalu",
+        "service" | "services" => "layanan",
+        "session" | "sessions" => "sesi",
+        "pairs" => "pair",
+        "track" => "lacak",
+        "progress" => "progres",
+        "half" => "setengah",
+        "upfront" => "dp",
+        "statistics" | "stats" => "statistik",
         _ => "",
     }
 }
@@ -434,6 +459,79 @@ fn detect_user_style(raw: &str, tokens: &[String]) -> UserStyle {
     }
 }
 
+fn detect_emotional_tone(raw: &str, norm: &str, tokens: &[String]) -> EmotionalTone {
+    let low = raw.trim().to_lowercase();
+    if low.contains(":)") || low.contains(":d") || low.contains("^^")
+        || tokens.iter().any(|t| matches!(t.as_str(), "hehe" | "haha" | "wkwk" | "wkwkwk" | "makasih" | "keren" | "bagus" | "mantap"))
+    {
+        return EmotionalTone::Positive;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "mahal" | "kemahalan" | "kurangin" | "nego"))
+        || norm.contains("bisa kurang")
+        || norm.contains("budget terbatas")
+        || norm.contains("dana terbatas")
+        || norm.contains("dana mepet")
+        || norm.contains("uang terbatas")
+    {
+        return EmotionalTone::PriceSensitive;
+    }
+    if norm.contains("ngerti tidak sih")
+        || low.contains("ngerti gak sih")
+        || norm.contains("kok gitu")
+        || norm.contains("tidak nyambung")
+        || norm.contains("salah terus")
+        || norm.contains("kecewa")
+        || norm.contains("lama banget")
+        || norm.contains("marah")
+        || norm.contains("kesal")
+    {
+        return EmotionalTone::Frustrated;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "mendadak" | "mepet" | "urgent" | "kilat" | "darurat"))
+        || norm.contains("besok pagi")
+        || norm.contains("malam ini")
+    {
+        return EmotionalTone::Urgent;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "hmm" | "hmmm" | "ee" | "anu" | "bingung" | "ragu"))
+        || norm.contains("sebentar")
+    {
+        return EmotionalTone::Hesitant;
+    }
+    EmotionalTone::Neutral
+}
+
+fn detect_reference_target(norm: &str, tokens: &[String]) -> Option<ReferenceTarget> {
+    if norm.contains("yang pertama") || tokens.iter().any(|t| t == "pertama") {
+        Some(ReferenceTarget::FirstEntity)
+    } else if norm.contains("yang kedua") || tokens.iter().any(|t| t == "kedua" || t == "satunya") {
+        Some(ReferenceTarget::SecondEntity)
+    } else if norm.contains("yang murah") || norm.contains("yang paling murah") || norm.contains("yang termurah") {
+        Some(ReferenceTarget::CheapestEntity)
+    } else if tokens.iter().any(|t| matches!(t.as_str(), "semuanya" | "keduanya" | "totalnya")) {
+        Some(ReferenceTarget::AllMentioned)
+    } else if norm.contains("yang sebelumnya") || norm.contains("yang tadi") {
+        Some(ReferenceTarget::PreviousTopic)
+    } else if tokens.iter().any(|t| matches!(t.as_str(), "itu" | "tadi" | "tersebut" | "barusan" | "dia")) {
+        Some(ReferenceTarget::LastEntity)
+    } else {
+        None
+    }
+}
+
+fn detect_english_dominant(raw: &str) -> bool {
+    let low = raw.to_lowercase();
+    let en_markers = [
+        "how", "what", "can", "does", "please", "which", "where", "why", "who",
+        "my", "your", "the", "this", "is", "are", "without", "with", "show", "give",
+    ];
+    let hits = low
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|w| en_markers.contains(w))
+        .count();
+    hits >= 2
+}
+
 fn detect_dialogue_act_hint(
     raw: &str,
     norm: &str,
@@ -446,6 +544,12 @@ fn detect_dialogue_act_hint(
     let low = raw.trim().to_lowercase();
     let len = tokens.len();
 
+    // Emoticon / friendly laugh reaction (e.g. ":)", ":D", "hehe")
+    if (low == ":)" || low == ":d" || low == ":-)" || low == "^^")
+        || (tokens.iter().any(|t| matches!(t.as_str(), "wkwk" | "wkwkwk" | "haha" | "hahaha" | "hehe" | "ngakak" | "lucu" | "becanda")) && !has_entities)
+    {
+        return Some(DialogueAct::Humor);
+    }
     if is_topic_switch {
         return Some(DialogueAct::TopicTransition);
     }
@@ -467,8 +571,27 @@ fn detect_dialogue_act_hint(
     {
         return Some(DialogueAct::Complaint);
     }
-    if tokens.iter().any(|t| matches!(t.as_str(), "wkwk" | "wkwkwk" | "haha" | "hahaha" | "hehe" | "ngakak" | "lucu" | "becanda")) && !has_entities {
-        return Some(DialogueAct::Humor);
+    // Continuation / reaction follow-up cues ("iya terus?", "terus?", "kok gitu?", "yang tadi itu")
+    if !has_entities
+        && len <= 5
+        && (norm.contains("iya terus")
+            || norm == "terus"
+            || norm.contains("lanjut gimana")
+            || norm.contains("yang tadi")
+            || norm.contains("kok gitu")
+            || norm.contains("kenapa begitu"))
+    {
+        return Some(if norm.contains("kok gitu") || norm.contains("kenapa begitu") {
+            DialogueAct::Clarification
+        } else {
+            DialogueAct::FollowUpQuestion
+        });
+    }
+    // Price sensitivity / negotiation ("mahal juga ya", "bisa kurang?")
+    if tokens.iter().any(|t| matches!(t.as_str(), "mahal" | "kemahalan" | "kurangin" | "nego"))
+        || norm.contains("bisa kurang")
+    {
+        return Some(DialogueAct::InformationRequest);
     }
     if (tokens.iter().any(|t| matches!(t.as_str(), "makasih" | "thanks" | "makasi" | "terimakasih"))
         || norm.contains("terima kasih"))
@@ -840,6 +963,11 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
     );
     let style = Some(detect_user_style(raw, &all_tokens));
 
+    let emotional_tone = Some(detect_emotional_tone(raw, &normalized_text, &all_tokens));
+    let reference_target = detect_reference_target(&normalized_text, &all_tokens);
+    let is_english_dominant = detect_english_dominant(raw);
+    let refers_to_prior_turn = refers_to_prior_turn || reference_target.is_some();
+
     let discourse = DiscourseSignal {
         is_topic_switch,
         is_self_correction,
@@ -849,7 +977,10 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         suppress_escalation: all_tokens.iter().any(|t| t == "cuma" || t == "hanya")
             && (affirmative_text.contains("tanya") || affirmative_text.contains("nanya")),
         is_hypothetical,
+        is_english_dominant,
         style,
+        emotional_tone,
+        reference_target,
         hint_dialogue_act,
     };
 

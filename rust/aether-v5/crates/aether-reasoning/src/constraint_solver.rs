@@ -56,11 +56,16 @@ pub fn solve_constraints(
         return sol;
     }
 
+    let active_joki_svc_count = frame
+        .entities
+        .iter()
+        .filter(|e| !e.negated && e.kind == EntityKind::JokiService)
+        .count();
     let has_makalah = frame
         .entities
         .iter()
         .any(|e| !e.negated && e.kind == EntityKind::JokiService && e.value == "makalah")
-        || session.active_service.as_deref() == Some("makalah");
+        || (active_joki_svc_count == 0 && session.active_service.as_deref() == Some("makalah"));
 
     let mut unit_price = frame.constraints.iter().find_map(|c| match c {
         ConstraintSpec::UnitPriceIdr(v) => Some(*v),
@@ -98,8 +103,8 @@ pub fn solve_constraints(
     if min_vol.is_none() {
         min_vol = session.working.active_min_volume;
     }
-    // Retrieve verified catalog defaults for Makalah if unit price / minimum were omitted
-    if has_makalah && unit_price.is_none() && (req_vol.is_some() || budget_idr.is_some()) {
+    // Retrieve verified catalog defaults for Makalah ONLY when Makalah is the sole service requested
+    if has_makalah && active_joki_svc_count <= 1 && unit_price.is_none() && (req_vol.is_some() || budget_idr.is_some()) {
         unit_price = Some(2_000);
         if min_vol.is_none() {
             min_vol = Some(10);

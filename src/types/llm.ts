@@ -27,6 +27,20 @@ export interface LoadingProgress {
   currentStep: string;
 }
 
+export interface AetherRuntimeMeta {
+  engineVersion: string;
+  modelChecksum: number;
+  runtimeProfile: string;
+  activeDomain: 'jokiin' | 'trading' | 'general';
+  neuralStatus: 'active' | 'error';
+  thinkingBudget: string;
+  reasoningSteps: number;
+  verifiedPassed: boolean;
+  fallbackStatus: 'none' | 'error_blocked';
+  dialogueAct?: string;
+  resolvedReferences?: string[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
@@ -41,6 +55,7 @@ export interface ChatMessage {
     state?: ConversationState;
     confidence?: number;
     escalation?: EscalationSummary | null;
+    runtimeMeta?: AetherRuntimeMeta;
   };
 }
 

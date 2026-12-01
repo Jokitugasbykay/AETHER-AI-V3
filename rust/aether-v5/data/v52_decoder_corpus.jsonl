@@ -1,0 +1,1087 @@
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Ya, saya masih aktif dan siap membantu!","source":"qwen_validated_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Selamat pagi!","source":"qwen_validated_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Baik sekali!","source":"qwen_validated_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Ya, benar yang itu.","source":"qwen_validated_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Tentu saja!","source":"qwen_validated_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Tentu, itu yang biasa dilakukan setelah belajar sambil mengejar tugas.","source":"qwen_validated_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"oke, silahkan menikmati makanan Anda.","source":"qwen_validated_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, saya akan menemani Anda sekarang.","source":"qwen_validated_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"terima kasih telah menggunakan layanan kami!","source":"qwen_validated_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Presiden pertama Amerika Serikat adalah George Washington.","source":"qwen_validated_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo! Ada yang bisa dibantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo! Mau cek layanan atau analisis jurnal?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo! Silakan sampaikan saja yang ingin ditanyakan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo! Saya asisten AI AETHER, siap bantu.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo! Langsung tulis saja pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai! Ada yang bisa dibantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai! Mau cek layanan atau analisis jurnal?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai! Silakan sampaikan saja yang ingin ditanyakan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai! Saya asisten AI AETHER, siap bantu.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai! Langsung tulis saja pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini. Ada yang bisa dibantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini. Mau cek layanan atau analisis jurnal?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini. Silakan sampaikan saja yang ingin ditanyakan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini. Saya asisten AI AETHER, siap bantu.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini. Langsung tulis saja pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, selamat datang. Ada yang bisa dibantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, selamat datang. Mau cek layanan atau analisis jurnal?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, selamat datang. Silakan sampaikan saja yang ingin ditanyakan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, selamat datang. Saya asisten AI AETHER, siap bantu.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, selamat datang. Langsung tulis saja pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, lagi butuh bantuan apa? Ada yang bisa dibantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, lagi butuh bantuan apa? Mau cek layanan atau analisis jurnal?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, lagi butuh bantuan apa? Silakan sampaikan saja yang ingin ditanyakan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, lagi butuh bantuan apa? Saya asisten AI AETHER, siap bantu.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, lagi butuh bantuan apa? Langsung tulis saja pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo. Saya asisten AI, ada yang bisa saya bantu?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo. Silakan sampaikan pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo. Ada topik yang ingin dibahas hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo. Saya siap membantu informasi JOKI.IN maupun jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang. Saya asisten AI, ada yang bisa saya bantu?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang. Silakan sampaikan pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang. Ada topik yang ingin dibahas hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang. Saya siap membantu informasi JOKI.IN maupun jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, saya AETHER. Saya asisten AI, ada yang bisa saya bantu?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, saya AETHER. Silakan sampaikan pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, saya AETHER. Ada topik yang ingin dibahas hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, saya AETHER. Saya siap membantu informasi JOKI.IN maupun jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Selamat datang. Ada yang dapat saya bantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Selamat datang. Silakan sampaikan kebutuhan atau pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Selamat datang. Saya siap membantu informasi resmi yang Anda perlukan.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Halo, saya AETHER, asisten AI. Ada yang dapat saya bantu hari ini?","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Halo, saya AETHER, asisten AI. Silakan sampaikan kebutuhan atau pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"formal","reply":"Halo, saya AETHER, asisten AI. Saya siap membantu informasi resmi yang Anda perlukan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap. Kabari saja kalau nanti butuh cek hal lain.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap. Saya standby di sini kalau perlu bantuan lagi.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap. Semoga infonya cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap. Tidak perlu sungkan chat lagi nanti.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap. Diterima, selamat melanjutkan aktivitas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke. Kabari saja kalau nanti butuh cek hal lain.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke. Saya standby di sini kalau perlu bantuan lagi.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke. Semoga infonya cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke. Tidak perlu sungkan chat lagi nanti.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke. Diterima, selamat melanjutkan aktivitas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip. Kabari saja kalau nanti butuh cek hal lain.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip. Saya standby di sini kalau perlu bantuan lagi.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip. Semoga infonya cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip. Tidak perlu sungkan chat lagi nanti.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip. Diterima, selamat melanjutkan aktivitas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap. Kabari saja kalau nanti butuh cek hal lain.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap. Saya standby di sini kalau perlu bantuan lagi.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap. Semoga infonya cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap. Tidak perlu sungkan chat lagi nanti.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap. Diterima, selamat melanjutkan aktivitas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik. Kabari saja kalau nanti butuh cek hal lain.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik. Saya standby di sini kalau perlu bantuan lagi.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik. Semoga infonya cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik. Tidak perlu sungkan chat lagi nanti.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik. Diterima, selamat melanjutkan aktivitas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik. Senang bisa membantu.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik. Silakan kabari kapan pun butuh informasi tambahan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik. Saya siap membantu jika ada pertanyaan lanjutan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik. Semoga penjelasan tadi bermanfaat.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Senang bisa membantu.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Silakan kabari kapan pun butuh informasi tambahan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Saya siap membantu jika ada pertanyaan lanjutan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Semoga penjelasan tadi bermanfaat.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, jelas. Senang bisa membantu.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, jelas. Silakan kabari kapan pun butuh informasi tambahan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, jelas. Saya siap membantu jika ada pertanyaan lanjutan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, jelas. Semoga penjelasan tadi bermanfaat.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik. Silakan hubungi kembali apabila memerlukan informasi lanjutan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik. Senang dapat membantu Anda.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik. Informasi tersebut semoga membantu kebutuhan Anda.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik, saya catat.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik, saya catat. Silakan hubungi kembali apabila memerlukan informasi lanjutan.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik, saya catat. Senang dapat membantu Anda.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"formal","reply":"Baik, saya catat. Informasi tersebut semoga membantu kebutuhan Anda.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama!","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama! Senang bisa bantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama! Semoga membantu ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama! Kabari saja kalau butuh apa-apa lagi.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama! Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama! Kapan pun perlu bantuan, tinggal sapa.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama. Senang bisa bantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama. Semoga membantu ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama. Kabari saja kalau butuh apa-apa lagi.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama. Kapan pun perlu bantuan, tinggal sapa.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati. Senang bisa bantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati. Semoga membantu ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati. Kabari saja kalau butuh apa-apa lagi.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati. Kapan pun perlu bantuan, tinggal sapa.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama. Senang bisa bantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama. Semoga membantu ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama. Kabari saja kalau butuh apa-apa lagi.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama. Kapan pun perlu bantuan, tinggal sapa.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama. Senang bisa membantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama. Semoga informasinya berguna.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama. Saya siap membantu kapan pun diperlukan.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih kembali.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih kembali. Senang bisa membantu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih kembali. Semoga informasinya berguna.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih kembali. Saya siap membantu kapan pun diperlukan.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih kembali.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih kembali. Senang dapat membantu Anda.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih kembali. Semoga informasi yang diberikan bermanfaat.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih kembali. Saya selalu siap membantu apabila dibutuhkan kembali.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Dengan senang hati.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Dengan senang hati. Senang dapat membantu Anda.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Dengan senang hati. Semoga informasi yang diberikan bermanfaat.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"formal","reply":"Dengan senang hati. Saya selalu siap membantu apabila dibutuhkan kembali.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, sip. Lanjut ke bagian berikutnya saja.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, sip. Silakan sampaikan detail lanjutannya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, sip. Kita lanjutkan dari poin itu ya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat. Lanjut ke bagian berikutnya saja.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat. Silakan sampaikan detail lanjutannya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat. Kita lanjutkan dari poin itu ya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, dikonfirmasi. Lanjut ke bagian berikutnya saja.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, dikonfirmasi. Silakan sampaikan detail lanjutannya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, dikonfirmasi. Kita lanjutkan dari poin itu ya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, dikonfirmasi. Silakan lanjutkan detail berikutnya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, dikonfirmasi. Kita lanjutkan pembahasan dari poin tersebut.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Silakan lanjutkan detail berikutnya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Diterima. Kita lanjutkan pembahasan dari poin tersebut.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"formal","reply":"Baik, konfirmasi Anda saya catat. Silakan sampaikan langkah atau informasi selanjutnya.","source":"v52_curated"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"formal","reply":"Baik, konfirmasi Anda saya catat. Kita dapat melanjutkan ke tahap berikutnya.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah. Konteks tadi sudah saya tutup.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah. Beri tahu saja kalau ingin bahas hal lain.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah. Tidak apa-apa, santai saja.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan. Konteks tadi sudah saya tutup.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan. Beri tahu saja kalau ingin bahas hal lain.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan. Tidak apa-apa, santai saja.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi. Konteks tadi sudah saya tutup.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi. Beri tahu saja kalau ingin bahas hal lain.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi. Tidak apa-apa, santai saja.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi dilanjutkan. Silakan beri tahu jika ada topik lain yang ingin dibahas.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi dilanjutkan. Konteks sebelumnya telah ditutup.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Permintaan sebelumnya dibatalkan. Silakan beri tahu jika ada topik lain yang ingin dibahas.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Permintaan sebelumnya dibatalkan. Konteks sebelumnya telah ditutup.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"formal","reply":"Baik, permintaan tersebut dibatalkan. Apabila ada keperluan lain, silakan sampaikan kapan saja.","source":"v52_curated"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"formal","reply":"Baik, permintaan tersebut dibatalkan. Konteks pembahasan sebelumnya telah diakhiri.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap. Konteks barusan sudah saya reset, boleh sebutkan maksud tepatnya?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap. Interpretasi tadi sudah dibatalkan, silakan tulis ulang intinya.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap. Saya perbaiki dulu pemahamannya, bagian mana yang sebenarnya dimaksud?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru memahami tadi. Konteks barusan sudah saya reset, boleh sebutkan maksud tepatnya?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru memahami tadi. Interpretasi tadi sudah dibatalkan, silakan tulis ulang intinya.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru memahami tadi. Saya perbaiki dulu pemahamannya, bagian mana yang sebenarnya dimaksud?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, maaf ya soal kekeliruannya. Konteks barusan sudah saya reset, boleh sebutkan maksud tepatnya?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, maaf ya soal kekeliruannya. Interpretasi tadi sudah dibatalkan, silakan tulis ulang intinya.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, maaf ya soal kekeliruannya. Saya perbaiki dulu pemahamannya, bagian mana yang sebenarnya dimaksud?","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya. Interpretasi sebelumnya saya batalkan, mohon perjelas maksud Anda.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya. Konteks lama sudah direset agar jawaban berikutnya lebih tepat.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kesalahpahaman saya. Interpretasi sebelumnya saya batalkan, mohon perjelas maksud Anda.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kesalahpahaman saya. Konteks lama sudah direset agar jawaban berikutnya lebih tepat.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"formal","reply":"Mohon maaf atas kekeliruan interpretasi saya. Konteks sebelumnya telah direset; silakan jelaskan kembali maksud Anda agar saya membantu dengan akurat.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja. Ketik lagi saja kapan pun sudah siap.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja. Silakan dipikirkan dulu pelan-pelan.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja. Saya standby di sini sampai siap lanjut.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja. Ambil waktu seperlunya saja.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu buru-buru.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu buru-buru. Ketik lagi saja kapan pun sudah siap.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu buru-buru. Silakan dipikirkan dulu pelan-pelan.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu buru-buru. Saya standby di sini sampai siap lanjut.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu buru-buru. Ambil waktu seperlunya saja.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu. Ketik lagi saja kapan pun sudah siap.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu. Silakan dipikirkan dulu pelan-pelan.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu. Saya standby di sini sampai siap lanjut.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu. Ambil waktu seperlunya saja.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Silakan dipikirkan dulu.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Silakan dipikirkan dulu. Tidak perlu terburu-buru, saya siap menunggu.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Silakan dipikirkan dulu. Lanjutkan kapan pun Anda sudah siap.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya tunggu.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya tunggu. Tidak perlu terburu-buru, saya siap menunggu.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya tunggu. Lanjutkan kapan pun Anda sudah siap.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"formal","reply":"Silakan luangkan waktu Anda.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"formal","reply":"Silakan luangkan waktu Anda. Saya siap menunggu kapan pun Anda ingin melanjutkan.","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit? Bagian mana yang masih terasa membingungkan?","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit? Maksud spesifik atau layanan yang dicari yang mana?","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit? Tulis singkat saja intinya biar saya urai lebih sederhana.","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Coba bantu saya pastikan ya. Bagian mana yang masih terasa membingungkan?","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Coba bantu saya pastikan ya. Maksud spesifik atau layanan yang dicari yang mana?","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Coba bantu saya pastikan ya. Tulis singkat saja intinya biar saya urai lebih sederhana.","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon diperjelas sedikit. Sebutkan istilah atau poin yang dimaksud agar penjelasan lebih akurat.","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon diperjelas sedikit. Bagian mana dari penjelasan sebelumnya yang ingin diperdalam?","source":"v52_curated"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"formal","reply":"Mohon perjelas informasi yang dimaksud. Silakan sebutkan bagian spesifik yang ingin Anda tanyakan agar saya menjawab tepat sasaran.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar lagi. Saya tetap standby di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar lagi. Nanti kalau butuh bantuan tinggal chat lagi.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar lagi. Jangan lupa jaga kondisi badan juga.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar lagi. Kapan pun siap ngobrol lagi, saya di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga. Saya tetap standby di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga. Nanti kalau butuh bantuan tinggal chat lagi.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga. Jangan lupa jaga kondisi badan juga.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga. Kapan pun siap ngobrol lagi, saya di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya lancar ya. Saya tetap standby di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya lancar ya. Nanti kalau butuh bantuan tinggal chat lagi.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya lancar ya. Jangan lupa jaga kondisi badan juga.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya lancar ya. Kapan pun siap ngobrol lagi, saya di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai dulu saja sebentar. Saya tetap standby di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai dulu saja sebentar. Nanti kalau butuh bantuan tinggal chat lagi.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai dulu saja sebentar. Jangan lupa jaga kondisi badan juga.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai dulu saja sebentar. Kapan pun siap ngobrol lagi, saya di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga hari Anda berjalan lancar. Saya siap membantu kapan pun dibutuhkan.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga hari Anda berjalan lancar. Silakan istirahat sejenak, saya tetap tersedia di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih sudah menyapa. Saya siap membantu kapan pun dibutuhkan.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Terima kasih sudah menyapa. Silakan istirahat sejenak, saya tetap tersedia di sini.","source":"v52_curated"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih sudah menyapa. Saya selalu siap membantu ketika Anda memerlukan informasi.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, santai saja.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, santai saja. Walau saya AI, tetap enak kok diajak ngobrol santai.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, santai saja. Saya standby terus di sini.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, santai saja. Lanjut santai saja obrolannya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, santai saja. Ada hal yang mau dicek atau lagi santai saja?","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, siap.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, siap. Walau saya AI, tetap enak kok diajak ngobrol santai.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, siap. Saya standby terus di sini.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, siap. Lanjut santai saja obrolannya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, siap. Ada hal yang mau dicek atau lagi santai saja?","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang suasananya tetap santai.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang suasananya tetap santai. Walau saya AI, tetap enak kok diajak ngobrol santai.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang suasananya tetap santai. Saya standby terus di sini.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang suasananya tetap santai. Lanjut santai saja obrolannya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang suasananya tetap santai. Ada hal yang mau dicek atau lagi santai saja?","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, boleh juga.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, boleh juga. Walau saya AI, tetap enak kok diajak ngobrol santai.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, boleh juga. Saya standby terus di sini.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, boleh juga. Lanjut santai saja obrolannya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, boleh juga. Ada hal yang mau dicek atau lagi santai saja?","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, santai saja.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, santai saja. Saya siap membantu kapan pun diperlukan.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, santai saja. Tetap santai, kabari saja kalau ada yang ingin dibahas.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Senang percakapannya terasa ringan.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Senang percakapannya terasa ringan. Saya siap membantu kapan pun diperlukan.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Senang percakapannya terasa ringan. Tetap santai, kabari saja kalau ada yang ingin dibahas.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"formal","reply":"Senang suasana percakapan tetap nyaman.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"formal","reply":"Senang suasana percakapan tetap nyaman. Silakan beri tahu apabila ada hal yang dapat saya bantu.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik. Mau bahas hal apa sekarang?","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik. Silakan sampaikan pertanyaan barunya.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik. Konteks lama sudah bersih, lanjut ke topik baru.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi saya tutup dulu. Mau bahas hal apa sekarang?","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi saya tutup dulu. Silakan sampaikan pertanyaan barunya.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi saya tutup dulu. Konteks lama sudah bersih, lanjut ke topik baru.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan. Mau bahas hal apa sekarang?","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan. Silakan sampaikan pertanyaan barunya.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan. Konteks lama sudah bersih, lanjut ke topik baru.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Baik, kita beralih ke topik baru. Konteks sebelumnya sudah ditutup, silakan sampaikan pertanyaan Anda.","source":"v52_curated"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"formal","reply":"Baik, pembahasan sebelumnya telah ditutup. Silakan sampaikan topik baru yang ingin didiskusikan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai ketemu lagi.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai ketemu lagi. Kapan pun butuh bantuan, tinggal sapa lagi.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai ketemu lagi. Semoga harinya menyenangkan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai ketemu lagi. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah mampir.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah mampir. Kapan pun butuh bantuan, tinggal sapa lagi.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah mampir. Semoga harinya menyenangkan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah mampir. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai jumpa lagi ya.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai jumpa lagi ya. Kapan pun butuh bantuan, tinggal sapa lagi.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai jumpa lagi ya. Semoga harinya menyenangkan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai jumpa lagi ya. Sukses selalu untuk kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih. Hubungi kembali kapan pun Anda membutuhkan bantuan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih. Semoga informasi hari ini membantu.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai jumpa kembali.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai jumpa kembali. Hubungi kembali kapan pun Anda membutuhkan bantuan.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai jumpa kembali. Semoga informasi hari ini membantu.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih atas waktu Anda.","source":"v52_curated"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"formal","reply":"Terima kasih atas waktu Anda. Sampai jumpa kembali pada sesi berikutnya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf banget kalau jawabanku tadi melenceng. Coba tulis ulang intinya dalam satu kalimat singkat biar aku perbaiki.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf banget kalau jawabanku tadi melenceng. Konteks salah tadi sudah saya reset, bantu sebutkan inti kebutuhannya ya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf banget kalau jawabanku tadi melenceng. Saya ingin membantu dengan benar, bagian mana yang paling penting sekarang?","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya kalau responku belum pas. Coba tulis ulang intinya dalam satu kalimat singkat biar aku perbaiki.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya kalau responku belum pas. Konteks salah tadi sudah saya reset, bantu sebutkan inti kebutuhannya ya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya kalau responku belum pas. Saya ingin membantu dengan benar, bagian mana yang paling penting sekarang?","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, maaf soal jawaban tadi. Coba tulis ulang intinya dalam satu kalimat singkat biar aku perbaiki.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, maaf soal jawaban tadi. Konteks salah tadi sudah saya reset, bantu sebutkan inti kebutuhannya ya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, maaf soal jawaban tadi. Saya ingin membantu dengan benar, bagian mana yang paling penting sekarang?","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf jika jawaban saya belum sesuai harapan. Silakan tuliskan ulang inti kebutuhan Anda agar saya bisa memperbaikinya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf jika jawaban saya belum sesuai harapan. Konteks sebelumnya saya reset agar jawaban berikutnya lebih tepat.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf atas ketidaknyamanannya. Silakan tuliskan ulang inti kebutuhan Anda agar saya bisa memperbaikinya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf atas ketidaknyamanannya. Konteks sebelumnya saya reset agar jawaban berikutnya lebih tepat.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"formal","reply":"Mohon maaf atas ketidaknyamanan yang terjadi. Silakan sampaikan kembali inti pertanyaan Anda agar saya dapat memberikan jawaban yang akurat.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"casual","reply":"Maaf, topik itu di luar cakupan saya. Saya fokus membantu informasi layanan JOKI.IN dan analisis jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"casual","reply":"Maaf, topik itu di luar cakupan saya. Untuk saat ini AETHER hanya mendukung domain JOKI.IN dan jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"casual","reply":"Wah, itu di luar bidang yang saya kuasai. Saya fokus membantu informasi layanan JOKI.IN dan analisis jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"casual","reply":"Wah, itu di luar bidang yang saya kuasai. Untuk saat ini AETHER hanya mendukung domain JOKI.IN dan jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, pertanyaan tersebut di luar cakupan basis pengetahuan saya. AETHER mendukung informasi layanan JOKI.IN serta analisis jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Mohon maaf, topik tersebut berada di luar cakupan basis pengetahuan AETHER. Saya hanya dapat membantu informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"casual","reply":"Lanjutannya tergantung layanan yang sedang dipilih; mau cek estimasi waktu, revisi, atau cara checkout?","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"casual","reply":"Dari poin tadi, bagian mana yang paling ingin dipastikan lebih dulu?","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"casual","reply":"Boleh sebutkan detail lanjutannya supaya saya cekkan dengan tepat.","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"casual","reply":"Kalau mau lanjut dari bahasan tadi, kita bisa cek harga, estimasi, atau syarat pemesanannya.","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"neutral","reply":"Silakan sebutkan bagian lanjutan yang ingin dipastikan dari topik sebelumnya.","source":"v52_curated"}
+{"dialogue_act":"follow_up_question","intent":"clarify_ambiguous","style":"neutral","reply":"Untuk melanjutkan pembahasan tadi, detail apa yang ingin Anda cek lebih jauh?","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, dicatat.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, paham ya.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, santai saja.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, lanjut saja kapan perlu.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, senang bisa bantu.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Mantap, semoga cukup jelas.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, saya tetap di sini.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, terima infonya.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak masalah.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, sukses terus ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, sukses terus ya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, lancar selalu kegiatannya.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, semoga beres cepat.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, kabari lagi kalau perlu cek sesuatu.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa membantu hari ini.","source":"v52_curated"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, santai saja.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya paham itu bikin frustrasi, maaf soal jawaban sebelumnya. Tulis ulang satu kalimat intinya biar saya bantu luruskan.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya kurang teliti menangkap maksud tadi. Saya reset konteksnya dulu, silakan ulangi inti pertanyaannya.","source":"v52_curated"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf banget respon tadi meleset. Sebutkan saja fokus utamanya sekarang supaya saya jawab langsung ke intinya.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya saya catat. Konteks sebelumnya sudah dibersihkan, silakan jelaskan yang dimaksud.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, maaf salah tangkap tadi. Tolong sebutkan topik atau layanan yang sebenarnya dimaksud.","source":"v52_curated"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Siap, saya batalkan asumsi sebelumnya. Lanjut saja ke maksud sebenarnya.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, tidak perlu buru-buru.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, cek catatan dulu saja. Saya tunggu di sini.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai, ketik lagi saja nanti kalau sudah ketemu yang dicari.","source":"v52_curated"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, saya tidak ke mana-mana.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, siap terus pokoknya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, tetap santai saja ngobrolnya.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bikin suasana lebih rileks.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, walau AI, saya tetap berusaha nyambung kok.","source":"v52_curated"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, santai saja di sini.","source":"v52_curated"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Oke, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Oke, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Siap, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Siap, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Sip, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Sip, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Baik, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Baik, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Noted, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Noted, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Diterima, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Diterima, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, semoga infonya membantu.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, kabari saja kalau nanti butuh cek lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, selamat melanjutkan aktivitas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, saya standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, tidak perlu sungkan tanya lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, semoga lancar kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, tinggal chat lagi kalau ada yang kurang jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, siap membantu kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, semoga cukup jelas ya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"casual","reply":"Paham, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"acknowledgement","intent":"casual_smalltalk","style":"neutral","reply":"Paham, silakan lanjutkan aktivitasnya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Dengan senang hati, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Dengan senang hati, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Siap, sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Siap, sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Senang bisa bantu, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Senang bisa bantu, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, semoga bermanfaat.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, semoga urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, kabari lagi kalau butuh bantuan lain.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, sukses selalu ya.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, semoga cepat selesai.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, silakan sapa lagi kapan pun butuh.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, senang informasinya berguna.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"casual","reply":"Tentu, sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"gratitude","intent":"casual_smalltalk","style":"neutral","reply":"Tentu, sama-sama, semoga hari ini lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Santai saja, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Santai saja, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Tidak perlu terburu-buru, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Tidak perlu terburu-buru, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Pelan-pelan saja, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Pelan-pelan saja, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Oke, saya tunggu, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, saya tunggu, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, saya siap menunggu di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, ketik lagi saja saat sudah siap.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, silakan cek dulu kebutuhannya.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, dipikirkan dulu saja dengan tenang.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, saya tetap standby sampai siap lanjut.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"casual","reply":"Ambil waktu dulu, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"hesitation","intent":"clarify_ambiguous","style":"neutral","reply":"Ambil waktu dulu, tidak ada batas waktu, lanjut kapan saja.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau salah tangkap, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau salah tangkap, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau salah tangkap, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau salah tangkap, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau salah tangkap, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau salah tangkap, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru tadi, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf, saya keliru tadi, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru tadi, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf, saya keliru tadi, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru tadi, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf, saya keliru tadi, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru tadi, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf, saya keliru tadi, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf, saya keliru tadi, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf, saya keliru tadi, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya diterima, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, koreksinya diterima, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya diterima, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, koreksinya diterima, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya diterima, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, koreksinya diterima, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya diterima, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, koreksinya diterima, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Oke, koreksinya diterima, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Oke, koreksinya diterima, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, saya perbaiki pemahamannya, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya perbaiki pemahamannya, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, saya perbaiki pemahamannya, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya perbaiki pemahamannya, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, saya perbaiki pemahamannya, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya perbaiki pemahamannya, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, saya perbaiki pemahamannya, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya perbaiki pemahamannya, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Baik, saya perbaiki pemahamannya, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Baik, saya perbaiki pemahamannya, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf atas kekeliruannya, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya, konteks tadi sudah direset, boleh jelaskan maksud tepatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf atas kekeliruannya, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya, asumsi sebelumnya saya batalkan, silakan sebutkan fokusnya.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf atas kekeliruannya, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya, silakan tulis ulang intinya agar jawabannya tepat.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf atas kekeliruannya, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya, bagian mana yang sebenarnya sedang dicari?","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"casual","reply":"Maaf atas kekeliruannya, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"correction","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf atas kekeliruannya, saya mulai ulang dari maksud yang benar sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau jawabanku tadi melenceng, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau jawabanku tadi melenceng, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau jawabanku tadi melenceng, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau jawabanku tadi melenceng, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau jawabanku tadi melenceng, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau jawabanku tadi melenceng, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau jawabanku tadi melenceng, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau jawabanku tadi melenceng, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf kalau jawabanku tadi melenceng, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf kalau jawabanku tadi melenceng, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya respon tadi belum pas, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf ya respon tadi belum pas, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya respon tadi belum pas, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf ya respon tadi belum pas, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya respon tadi belum pas, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf ya respon tadi belum pas, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya respon tadi belum pas, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf ya respon tadi belum pas, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf ya respon tadi belum pas, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf ya respon tadi belum pas, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Saya mengerti itu bikin kesal, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Saya mengerti itu bikin kesal, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Saya mengerti itu bikin kesal, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Saya mengerti itu bikin kesal, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Saya mengerti itu bikin kesal, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Saya mengerti itu bikin kesal, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf saya kurang tepat menangkapnya, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf saya kurang tepat menangkapnya, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf saya kurang tepat menangkapnya, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf saya kurang tepat menangkapnya, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf saya kurang tepat menangkapnya, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf saya kurang tepat menangkapnya, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf saya kurang tepat menangkapnya, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf saya kurang tepat menangkapnya, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Maaf saya kurang tepat menangkapnya, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Maaf saya kurang tepat menangkapnya, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Mohon maaf jawabannya belum membantu, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf jawabannya belum membantu, coba tulis satu kalimat intinya biar saya perbaiki.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Mohon maaf jawabannya belum membantu, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf jawabannya belum membantu, konteks salahnya sudah saya hapus, sebutkan kebutuhan utamanya sekarang.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Mohon maaf jawabannya belum membantu, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf jawabannya belum membantu, saya bantu luruskan langsung ke intinya ya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Mohon maaf jawabannya belum membantu, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf jawabannya belum membantu, tolong sebutkan poin paling penting yang ingin dicek.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"casual","reply":"Mohon maaf jawabannya belum membantu, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"complaint","intent":"clarify_ambiguous","style":"neutral","reply":"Mohon maaf jawabannya belum membantu, saya fokus perbaiki jawaban sesuai maksud sebenarnya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Haha, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Haha, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Hehe, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Hehe, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Sip, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Sip, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Santai saja, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Santai saja, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, senang suasananya tetap rileks.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, walau saya AI, tetap nyaman kok diajak ngobrol.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, saya selalu standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, lanjut santai saja obrolannya.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, semoga harinya tetap seru.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"casual","reply":"Asik, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"humor","intent":"casual_smalltalk","style":"neutral","reply":"Asik, kalau nanti butuh cek sesuatu tinggal bilang.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai jumpa lagi, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, sampai jumpa lagi, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai jumpa lagi, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, sampai jumpa lagi, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai jumpa lagi, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, sampai jumpa lagi, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai jumpa lagi, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, sampai jumpa lagi, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, sampai jumpa lagi, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, sampai jumpa lagi, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah ngobrol, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Siap, terima kasih sudah ngobrol, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah ngobrol, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Siap, terima kasih sudah ngobrol, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah ngobrol, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Siap, terima kasih sudah ngobrol, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah ngobrol, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Siap, terima kasih sudah ngobrol, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Siap, terima kasih sudah ngobrol, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Siap, terima kasih sudah ngobrol, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai ketemu lagi nanti, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai ketemu lagi nanti, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai ketemu lagi nanti, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai ketemu lagi nanti, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai ketemu lagi nanti, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai ketemu lagi nanti, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai ketemu lagi nanti, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai ketemu lagi nanti, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Sampai ketemu lagi nanti, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Sampai ketemu lagi nanti, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Baik, terima kasih waktunya, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih waktunya, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Baik, terima kasih waktunya, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih waktunya, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Baik, terima kasih waktunya, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih waktunya, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Baik, terima kasih waktunya, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih waktunya, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Baik, terima kasih waktunya, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Baik, terima kasih waktunya, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, pamit juga, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, pamit juga, semoga harinya menyenangkan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, pamit juga, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, pamit juga, sukses terus kegiatannya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, pamit juga, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, pamit juga, kabari lagi kapan pun butuh bantuan.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, pamit juga, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, pamit juga, saya siap membantu di sesi berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"casual","reply":"Oke, pamit juga, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"conversation_closure","intent":"casual_smalltalk","style":"neutral","reply":"Oke, pamit juga, semoga semua urusannya lancar.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Siap, kita pindah topik, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Siap, kita pindah topik, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Siap, kita pindah topik, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Siap, kita pindah topik, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Siap, kita pindah topik, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi ditutup dulu, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Oke, topik tadi ditutup dulu, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi ditutup dulu, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Oke, topik tadi ditutup dulu, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi ditutup dulu, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Oke, topik tadi ditutup dulu, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Oke, topik tadi ditutup dulu, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Oke, topik tadi ditutup dulu, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Baik, kita ganti bahasan, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Baik, kita ganti bahasan, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Baik, kita ganti bahasan, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Baik, kita ganti bahasan, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Baik, kita ganti bahasan, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Konteks lama sudah bersih, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Konteks lama sudah bersih, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Konteks lama sudah bersih, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Konteks lama sudah bersih, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Konteks lama sudah bersih, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Konteks lama sudah bersih, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Konteks lama sudah bersih, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Konteks lama sudah bersih, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Lanjut ke topik baru, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Lanjut ke topik baru, mau bahas hal apa sekarang?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Lanjut ke topik baru, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Lanjut ke topik baru, silakan sampaikan pertanyaan barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Lanjut ke topik baru, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Lanjut ke topik baru, topik apa yang ingin dicek berikutnya?","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"casual","reply":"Lanjut ke topik baru, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"topic_transition","intent":"topic_switch","style":"neutral","reply":"Lanjut ke topik baru, langsung tulis saja hal barunya.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Istirahat dulu saja biar segar, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Istirahat dulu saja biar segar, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Istirahat dulu saja biar segar, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Istirahat dulu saja biar segar, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Istirahat dulu saja biar segar, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Makan dulu saja biar bertenaga, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Makan dulu saja biar bertenaga, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Makan dulu saja biar bertenaga, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Makan dulu saja biar bertenaga, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Makan dulu saja biar bertenaga, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai sebentar juga penting, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Santai sebentar juga penting, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai sebentar juga penting, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Santai sebentar juga penting, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai sebentar juga penting, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Santai sebentar juga penting, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Santai sebentar juga penting, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Santai sebentar juga penting, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya tetap lancar, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga harinya tetap lancar, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya tetap lancar, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga harinya tetap lancar, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya tetap lancar, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga harinya tetap lancar, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Semoga harinya tetap lancar, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Semoga harinya tetap lancar, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Jaga kondisi badan ya, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Jaga kondisi badan ya, saya tetap standby di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Jaga kondisi badan ya, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Jaga kondisi badan ya, nanti kalau sudah segar tinggal chat lagi.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Jaga kondisi badan ya, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Jaga kondisi badan ya, jangan terlalu dipaksakan.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"casual","reply":"Jaga kondisi badan ya, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"small_talk","intent":"casual_smalltalk","style":"neutral","reply":"Jaga kondisi badan ya, kapan pun siap lanjut, saya di sini.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Selamat datang, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Selamat datang, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Selamat datang, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Selamat datang, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Selamat datang, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Selamat datang, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, AETHER di sini, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, AETHER di sini, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, AETHER di sini, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, AETHER di sini, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Halo, AETHER di sini, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Halo, AETHER di sini, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya asisten AI AETHER, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya asisten AI AETHER, ada yang bisa dibantu hari ini?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya asisten AI AETHER, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya asisten AI AETHER, mau cek layanan JOKI.IN atau analisis jurnal trading?","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya asisten AI AETHER, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya asisten AI AETHER, langsung sampaikan saja pertanyaannya.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya asisten AI AETHER, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya asisten AI AETHER, silakan tulis apa yang sedang dicari.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"casual","reply":"Hai, saya asisten AI AETHER, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"greeting","intent":"joki_greeting","style":"neutral","reply":"Hai, saya asisten AI AETHER, saya siap bantu menjawab dengan ringkas dan jelas.","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Boleh diperjelas sedikit, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Boleh diperjelas sedikit, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Boleh diperjelas sedikit, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Boleh diperjelas sedikit, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Boleh diperjelas sedikit, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Bantu saya pastikan dulu, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Bantu saya pastikan dulu, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Bantu saya pastikan dulu, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Bantu saya pastikan dulu, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Bantu saya pastikan dulu, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Bantu saya pastikan dulu, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Bantu saya pastikan dulu, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Bantu saya pastikan dulu, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Supaya jawabannya pas, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Supaya jawabannya pas, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Supaya jawabannya pas, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Supaya jawabannya pas, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Supaya jawabannya pas, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Supaya jawabannya pas, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Supaya jawabannya pas, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Supaya jawabannya pas, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Agar tidak salah paham, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Agar tidak salah paham, bagian mana yang masih kurang jelas?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Agar tidak salah paham, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Agar tidak salah paham, layanan atau topik apa yang dimaksud?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Agar tidak salah paham, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Agar tidak salah paham, bisa sebutkan detail singkatnya?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"casual","reply":"Agar tidak salah paham, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"clarification","intent":"clarify_ambiguous","style":"neutral","reply":"Agar tidak salah paham, poin mana yang ingin saya urai lebih sederhana?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, dikonfirmasi, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Oke, dikonfirmasi, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, dikonfirmasi, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Oke, dikonfirmasi, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, dikonfirmasi, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Oke, dikonfirmasi, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Oke, dikonfirmasi, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Oke, dikonfirmasi, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tercatat, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tercatat, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tercatat, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Siap, tercatat, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Siap, tercatat, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, cocok, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, cocok, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, cocok, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, cocok, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, cocok, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, cocok, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Baik, cocok, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Baik, cocok, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Sip, lanjut, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Sip, lanjut, silakan sampaikan langkah berikutnya.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Sip, lanjut, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Sip, lanjut, kita teruskan dari poin ini.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Sip, lanjut, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Sip, lanjut, detail apa lagi yang ingin dicek?","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"casual","reply":"Sip, lanjut, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"confirmation","intent":"casual_smalltalk","style":"neutral","reply":"Sip, lanjut, lanjut ke bagian selanjutnya saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tidak masalah, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tidak masalah, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tidak masalah, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Oke, tidak masalah, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Oke, tidak masalah, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Siap, dibatalkan, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Siap, dibatalkan, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Siap, dibatalkan, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Siap, dibatalkan, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Siap, dibatalkan, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Baik, tidak jadi, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Baik, tidak jadi, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Dimengerti, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Dimengerti, konteks sebelumnya sudah saya tutup.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Dimengerti, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Dimengerti, beri tahu saja kalau ada topik lain.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Dimengerti, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Dimengerti, tidak apa-apa, lanjut kapan perlu saja.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"casual","reply":"Dimengerti, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"rejection","intent":"casual_smalltalk","style":"neutral","reply":"Dimengerti, permintaan tadi sudah dibersihkan.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, topik tersebut di luar cakupan saya, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, topik tersebut di luar cakupan saya, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, topik tersebut di luar cakupan saya, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, topik tersebut di luar cakupan saya, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, topik tersebut di luar cakupan saya, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, topik tersebut di luar cakupan saya, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Pertanyaan ini berada di luar domain AETHER, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Pertanyaan ini berada di luar domain AETHER, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Pertanyaan ini berada di luar domain AETHER, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Pertanyaan ini berada di luar domain AETHER, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Pertanyaan ini berada di luar domain AETHER, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Pertanyaan ini berada di luar domain AETHER, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, saya belum mendukung topik itu, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, saya belum mendukung topik itu, saya fokus pada informasi resmi JOKI.IN dan analisis jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, saya belum mendukung topik itu, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, saya belum mendukung topik itu, AETHER hanya membahas layanan JOKI.IN serta evaluasi jurnal trading.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"neutral","reply":"Maaf, saya belum mendukung topik itu, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}
+{"dialogue_act":"information_request","intent":"out_of_domain","style":"formal","reply":"Maaf, saya belum mendukung topik itu, untuk topik umum di luar itu, saya tidak ingin mengarang jawaban.","source":"v52_expanded_id"}

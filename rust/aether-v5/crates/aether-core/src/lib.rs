@@ -180,6 +180,28 @@ pub enum UserStyle {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum EmotionalTone {
+    Neutral,
+    Positive,
+    Hesitant,
+    Frustrated,
+    PriceSensitive,
+    Urgent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReferenceTarget {
+    LastEntity,
+    FirstEntity,
+    SecondEntity,
+    CheapestEntity,
+    PreviousTopic,
+    AllMentioned,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum NlgStrategy {
     Compositional,
     NeuralDecoder,
@@ -321,7 +343,10 @@ pub struct DiscourseSignal {
     pub is_question: bool,
     pub suppress_escalation: bool,
     pub is_hypothetical: bool,
+    pub is_english_dominant: bool,
     pub style: Option<UserStyle>,
+    pub emotional_tone: Option<EmotionalTone>,
+    pub reference_target: Option<ReferenceTarget>,
     pub hint_dialogue_act: Option<DialogueAct>,
 }
 

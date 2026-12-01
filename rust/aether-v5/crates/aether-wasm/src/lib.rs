@@ -106,7 +106,39 @@ pub extern "C" fn v5_provenance_json() -> u64 {
     })
 }
 
-/// Runs V5.1 cognitive inference, returning packed `(ptr << 32) | len` into static response buffer.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WasmResetRequest {
+    domain: DomainId,
+    user_id: String,
+    session_id: String,
+}
+
+/// Resets an isolated `(domain, user_id, session_id)` session inside WASM memory (`0` = ok, `-1` = bad input).
+///
+/// # Safety
+/// Caller must ensure `ptr` is null or points to `len` readable UTF-8 JSON bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn v5_reset_session(ptr: *const u8, len: usize) -> i32 {
+    if ptr.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let Ok(req) = serde_json::from_slice::<WasmResetRequest>(slice) else {
+        return -1;
+    };
+    ENGINE.with(|cell| {
+        let mut guard = cell.borrow_mut();
+        if let Some(engine) = guard.as_mut() {
+            engine.reset_session(req.domain, &req.user_id, &req.session_id);
+            0
+        } else {
+            -1
+        }
+    })
+}
+
+/// Runs V5.2 cognitive inference, returning packed `(ptr << 32) | len` into static response buffer.
 ///
 /// # Safety
 /// Caller must ensure `ptr` is null or points to `len` readable UTF-8 JSON bytes.

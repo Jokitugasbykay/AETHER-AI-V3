@@ -190,7 +190,7 @@ pub fn train_and_quantize_v51(
 ) -> (QuantMicroClauseEncoder, f32, f32, f32) {
     let mut feat_train = Vec::with_capacity(train_rows.len());
     for (idx, row) in train_rows.iter().enumerate() {
-        if !include_qwen && row.source == "qwen_teacher" {
+        if !include_qwen && (row.source == "qwen_teacher" || row.source == "qwen_selective") {
             continue;
         }
         let f = parse_semantic_frame(&row.text);

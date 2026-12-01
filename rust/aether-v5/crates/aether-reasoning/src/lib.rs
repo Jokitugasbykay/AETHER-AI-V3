@@ -3,11 +3,13 @@
 pub mod constraint_solver;
 pub mod graph;
 pub mod probabilistic;
+pub mod qualitative_planner;
 pub mod symbolic;
 
 pub use constraint_solver::{ConstraintSolution, solve_constraints};
 pub use graph::{KnowledgeEdge, KnowledgeGraph, RelationType};
 pub use probabilistic::rank_hypotheses;
+pub use qualitative_planner::{QualitativePlanResult, plan_qualitative_reasoning};
 pub use symbolic::{SymbolicEvaluation, evaluate_symbolic};
 
 #[cfg(test)]

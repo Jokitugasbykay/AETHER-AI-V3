@@ -1,12 +1,12 @@
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
-use aether_core::{CognitiveIntent, DialogueAct, DomainId, Hypothesis};
+use aether_core::{CognitiveIntent, DialogueAct, DomainId, Hypothesis, ReferenceTarget};
 use serde::{Deserialize, Serialize};
 
-pub const MAX_EPISODIC_TURNS: usize = 16;
-pub const MAX_SEMANTIC_SLOTS: usize = 24;
-pub const STALE_TURN_DECAY_LIMIT: usize = 4;
+pub const MAX_EPISODIC_TURNS: usize = 20;
+pub const MAX_SEMANTIC_SLOTS: usize = 28;
+pub const STALE_TURN_DECAY_LIMIT: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -37,6 +37,7 @@ pub struct EpisodicTurn {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkingMemory {
     pub active_goal: Option<CognitiveIntent>,
+    pub previous_goal: Option<CognitiveIntent>,
     pub last_dialogue_act: Option<DialogueAct>,
     pub pending_slots: Vec<String>,
     pub hypotheses_count: usize,
@@ -60,6 +61,8 @@ pub struct CognitiveSessionState {
     pub session_id: String,
     pub turn_count: usize,
     pub active_service: Option<String>,
+    /// Ordered history of distinct services discussed in this session (enables "yang pertama", "yang kedua", "yang murah", "semuanya").
+    pub mentioned_services: Vec<String>,
     pub active_product: Option<String>,
     pub active_order_code: Option<String>,
     pub purchase_days_ago: Option<u32>,
@@ -82,6 +85,7 @@ impl CognitiveSessionState {
             session_id: session_id.to_string(),
             turn_count: 0,
             active_service: None,
+            mentioned_services: Vec::new(),
             active_product: None,
             active_order_code: None,
             purchase_days_ago: None,
@@ -92,6 +96,7 @@ impl CognitiveSessionState {
             recent_reply_hashes: Vec::new(),
             working: WorkingMemory {
                 active_goal: None,
+                previous_goal: None,
                 last_dialogue_act: None,
                 pending_slots: Vec::new(),
                 hypotheses_count: 0,
@@ -107,8 +112,72 @@ impl CognitiveSessionState {
         }
     }
 
+    pub fn record_mentioned_service(&mut self, svc_id: &str) {
+        self.active_service = Some(svc_id.to_string());
+        if !self.mentioned_services.iter().any(|s| s == svc_id) {
+            if self.mentioned_services.len() >= 8 {
+                self.mentioned_services.remove(0);
+            }
+            self.mentioned_services.push(svc_id.to_string());
+        }
+    }
+
+    /// Context-relevance reference resolution for demonstratives & ordinals:
+    /// "itu", "tadi", "yang pertama", "yang kedua", "yang murah", "satunya", "semuanya", "yang sebelumnya".
+    pub fn resolve_service_references(&self, target: ReferenceTarget) -> Vec<String> {
+        let price_rank = |id: &str| -> u64 {
+            match id {
+                "makalah" => 2_000,
+                "artikel" => 8_000,
+                "turnitin" | "pembuatan-cv" => 10_000,
+                "ppt" => 13_000,
+                "poster" => 45_000,
+                "gemini-pro-18-bulan" => 50_000,
+                "editing" => 60_000,
+                "jurnal" => 80_000,
+                "skripsi" => 16_000_000,
+                _ => 999_999,
+            }
+        };
+        match target {
+            ReferenceTarget::FirstEntity => self.mentioned_services.first().cloned().into_iter().collect(),
+            ReferenceTarget::SecondEntity => self
+                .mentioned_services
+                .get(1)
+                .cloned()
+                .or_else(|| self.mentioned_services.last().cloned())
+                .into_iter()
+                .collect(),
+            ReferenceTarget::CheapestEntity => {
+                if self.mentioned_services.is_empty() {
+                    return self.active_service.clone().into_iter().collect();
+                }
+                self.mentioned_services
+                    .iter()
+                    .min_by_key(|id| price_rank(id.as_str()))
+                    .cloned()
+                    .into_iter()
+                    .collect()
+            }
+            ReferenceTarget::AllMentioned => {
+                if !self.mentioned_services.is_empty() {
+                    self.mentioned_services.clone()
+                } else {
+                    self.active_service.clone().into_iter().collect()
+                }
+            }
+            ReferenceTarget::LastEntity | ReferenceTarget::PreviousTopic => self
+                .active_service
+                .clone()
+                .or_else(|| self.mentioned_services.last().cloned())
+                .into_iter()
+                .collect(),
+        }
+    }
+
     /// Clears stale task context on explicit TopicSwitch without erasing user identity.
     pub fn invalidate_stale_context(&mut self) {
+        self.working.previous_goal = self.working.active_goal;
         self.active_service = None;
         self.active_product = None;
         self.purchase_days_ago = None;
@@ -126,9 +195,9 @@ impl CognitiveSessionState {
         }
     }
 
-    /// Explicitly marks the immediately preceding interpretation & active slots as Corrected
-    /// when the user says e.g. "bukan itu maksudku".
-    pub fn correct_previous_interpretation(&mut self) {
+    /// Selectively corrects the immediately preceding interpretation without destroying
+    /// unrelated facts (such as order code or prior mentioned services) unless explicitly replaced.
+    pub fn correct_previous_interpretation(&mut self, keep_budget: bool) {
         if let Some(last) = self.episodic.last_mut() {
             last.invalidated = true;
         }
@@ -137,7 +206,9 @@ impl CognitiveSessionState {
         self.working.active_unit_price = None;
         self.working.active_min_volume = None;
         self.working.active_requested_volume = None;
-        self.working.active_budget_idr = None;
+        if !keep_budget {
+            self.working.active_budget_idr = None;
+        }
         self.active_service = None;
         self.active_product = None;
         for slot in &mut self.semantic_slots {
@@ -147,7 +218,6 @@ impl CognitiveSessionState {
         }
     }
 
-    /// Decays active task context when the user talks about unrelated turns for > STALE_TURN_DECAY_LIMIT.
     pub fn decay_if_stale(&mut self, domain_entity_mentioned: bool, refers_to_prior: bool) {
         if domain_entity_mentioned || refers_to_prior {
             self.working.stale_turns_without_mention = 0;
@@ -200,17 +270,18 @@ impl CognitiveSessionState {
         reply_hash: u64,
     ) {
         self.turn_count += 1;
-        if self.recent_intents.len() >= 8 {
+        if self.recent_intents.len() >= 10 {
             self.recent_intents.remove(0);
         }
         self.recent_intents.push(hyp.intent);
 
-        if self.recent_reply_hashes.len() >= 6 {
+        if self.recent_reply_hashes.len() >= 8 {
             self.recent_reply_hashes.remove(0);
         }
         self.recent_reply_hashes.push(reply_hash);
 
         if !hyp.dialogue_act.is_social_or_discourse() {
+            self.working.previous_goal = self.working.active_goal;
             self.working.active_goal = Some(hyp.intent);
         }
         self.working.last_dialogue_act = Some(hyp.dialogue_act);
@@ -269,6 +340,11 @@ impl NamespacedMemoryStore {
             .get(&(domain, user_id.to_string(), session_id.to_string()))
     }
 
+    pub fn reset(&mut self, domain: DomainId, user_id: &str, session_id: &str) {
+        self.sessions
+            .remove(&(domain, user_id.to_string(), session_id.to_string()));
+    }
+
     pub fn session_count(&self) -> usize {
         self.sessions.len()
     }
@@ -291,8 +367,21 @@ mod tests {
     }
 
     #[test]
-    fn correction_invalidates_prior_episode_and_marks_slots_corrected() {
+    fn resolves_ordinal_and_cheapest_references_from_history() {
         let mut sess = CognitiveSessionState::new(DomainId::Jokiin, "u1", "s1");
+        sess.record_mentioned_service("poster");
+        sess.record_mentioned_service("ppt");
+        sess.record_mentioned_service("turnitin");
+        assert_eq!(sess.resolve_service_references(ReferenceTarget::FirstEntity), vec!["poster"]);
+        assert_eq!(sess.resolve_service_references(ReferenceTarget::SecondEntity), vec!["ppt"]);
+        assert_eq!(sess.resolve_service_references(ReferenceTarget::CheapestEntity), vec!["turnitin"]);
+        assert_eq!(sess.resolve_service_references(ReferenceTarget::AllMentioned).len(), 3);
+    }
+
+    #[test]
+    fn correction_invalidates_prior_episode_and_preserves_unrelated_order_code() {
+        let mut sess = CognitiveSessionState::new(DomainId::Jokiin, "u1", "s1");
+        sess.active_order_code = Some("NUG12345".into());
         sess.upsert_semantic_slot("service", "poster", FactValidity::Active);
         let hyp = Hypothesis {
             intent: CognitiveIntent::JokiServiceDetail,
@@ -309,8 +398,9 @@ mod tests {
             clarification_needed: false,
         };
         sess.update_after_decision(&hyp, None, "Poster info", 12345);
-        sess.correct_previous_interpretation();
+        sess.correct_previous_interpretation(false);
         assert!(sess.episodic[0].invalidated);
         assert_eq!(sess.semantic_slots[0].validity, FactValidity::Corrected);
+        assert_eq!(sess.active_order_code.as_deref(), Some("NUG12345"));
     }
 }

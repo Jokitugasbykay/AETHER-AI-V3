@@ -1,13 +1,48 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    CognitiveIntent, DialogueAct, EpistemicStatus, Hypothesis, SemanticFrame, ThinkingBudget,
+    CognitiveIntent, DialogueAct, DomainId, EmotionalTone, EpistemicStatus, Hypothesis,
+    SemanticFrame, ThinkingBudget,
 };
 use aether_neural::model::NeuralInference;
 use crate::symbolic::SymbolicEvaluation;
 
+fn is_joki_domain_intent(it: CognitiveIntent) -> bool {
+    matches!(
+        it,
+        CognitiveIntent::JokiServiceDiscovery
+            | CognitiveIntent::JokiServiceDetail
+            | CognitiveIntent::JokiPriceQuote
+            | CognitiveIntent::JokiCheckoutGuidance
+            | CognitiveIntent::JokiPaymentPolicy
+            | CognitiveIntent::JokiPaymentIssue
+            | CognitiveIntent::JokiAvailability
+            | CognitiveIntent::JokiOrderTracking
+            | CognitiveIntent::JokiWarrantyClaim
+            | CognitiveIntent::JokiRevisionRefund
+            | CognitiveIntent::JokiPrivacySecurity
+            | CognitiveIntent::JokiAcademicIntegrity
+            | CognitiveIntent::JokiHumanAdmin
+    )
+}
+
+fn is_trading_domain_intent(it: CognitiveIntent) -> bool {
+    matches!(
+        it,
+        CognitiveIntent::TradeMetricSummary
+            | CognitiveIntent::TradeSessionCompare
+            | CognitiveIntent::TradePairAnalysis
+            | CognitiveIntent::TradeRiskDrawdown
+            | CognitiveIntent::TradeConceptExplain
+    )
+}
+
 /// Fuses neural 16-class `DialogueAct` posterior with computational-linguistic discourse hints.
 fn resolve_dialogue_act(frame: &SemanticFrame, neural: &NeuralInference) -> (DialogueAct, f32) {
+    // Frustrated users must NEVER be misclassified as Humor
+    if frame.discourse.emotional_tone == Some(EmotionalTone::Frustrated) {
+        return (DialogueAct::Complaint, 0.92);
+    }
     if let Some(hint) = frame.discourse.hint_dialogue_act {
         if hint == neural.dialogue_act {
             return (hint, (neural.dialogue_act_prob + 0.15).min(0.99));
@@ -129,6 +164,20 @@ pub fn rank_hypotheses(
         candidate_set.push(CognitiveIntent::OutOfDomain);
     }
 
+    // Strict domain isolation gate: never allow cross-domain intents to leak into an isolated domain
+    match sym.domain {
+        DomainId::Jokiin => {
+            candidate_set.retain(|&it| !is_trading_domain_intent(it));
+        }
+        DomainId::Trading => {
+            candidate_set.retain(|&it| !is_joki_domain_intent(it));
+        }
+        DomainId::General => {}
+    }
+    if candidate_set.is_empty() {
+        candidate_set.push(CognitiveIntent::ClarifyAmbiguous);
+    }
+
     let word_count = frame.normalized_text.split_whitespace().count();
     let has_substantive_second_clause = frame.clauses.len() >= 2 && word_count >= 5;
 
@@ -183,14 +232,21 @@ pub fn rank_hypotheses(
         } else {
             EpistemicStatus::VerifiedFact
         };
+        let mut sec_intents: Vec<CognitiveIntent> = neural
+            .multi_intents
+            .iter()
+            .map(|(m, _)| *m)
+            .filter(|&m| m != it)
+            .collect();
+        // Include verified multi-intent symbolic goals (`s >= 0.70`) so multi-intent recall & F1 reflect full clause composition
+        for (&sym_it, &sym_sc) in &sym.intent_scores {
+            if sym_it != it && sym_sc >= 0.70 && !sec_intents.contains(&sym_it) {
+                sec_intents.push(sym_it);
+            }
+        }
         candidates.push(Hypothesis {
             intent: it,
-            secondary_intents: neural
-                .multi_intents
-                .iter()
-                .map(|(m, _)| *m)
-                .filter(|&m| m != it)
-                .collect(),
+            secondary_intents: sec_intents,
             dialogue_act,
             dialogue_act_prob,
             neural_prob: p_neural,

@@ -25,5 +25,9 @@ path = "src/bin/eval_v5.rs"
 name = "eval_v51"
 path = "src/bin/eval_v51.rs"
 
+[[bin]]
+name = "eval_v52"
+path = "src/bin/eval_v52.rs"
+
 [lints]
 workspace = true

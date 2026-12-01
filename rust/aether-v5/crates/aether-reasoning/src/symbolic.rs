@@ -2,19 +2,22 @@
 
 use std::collections::HashMap;
 use aether_core::{
-    CognitiveIntent, ConstraintSpec, DerivedConclusion, DialogueAct, EntityKind, EpistemicStatus,
-    SemanticFrame, TemporalRef, ThinkingBudget,
+    CognitiveIntent, ConstraintSpec, DerivedConclusion, DialogueAct, DomainId, EntityKind,
+    EpistemicStatus, SemanticFrame, TemporalRef, ThinkingBudget,
 };
 use aether_domains::{DeterministicTradeReport, OFFICIAL_SERVICES, lookup_service};
 use aether_memory::CognitiveSessionState;
 use crate::constraint_solver::solve_constraints;
 use crate::graph::{KnowledgeGraph, RelationType};
+use crate::qualitative_planner::plan_qualitative_reasoning;
 
 #[derive(Debug, Clone)]
 pub struct SymbolicEvaluation {
+    pub domain: DomainId,
     /// Additive rule compatibility score per `CognitiveIntent::index()` (`0.0 .. 1.0`).
     pub intent_scores: HashMap<CognitiveIntent, f32>,
     pub conclusions: Vec<DerivedConclusion>,
+    pub resolved_references: Vec<String>,
     pub inference_steps: usize,
     pub tool_calls: usize,
     pub goals_decomposed: usize,
@@ -120,8 +123,10 @@ pub fn evaluate_symbolic(
 
     if blocked_by_safety {
         return SymbolicEvaluation {
+            domain: session.domain,
             intent_scores: scores,
             conclusions,
+            resolved_references: vec![],
             inference_steps: steps,
             tool_calls,
             goals_decomposed: 1,
@@ -143,11 +148,101 @@ pub fn evaluate_symbolic(
         };
     }
 
+    // Rule 0-Domain: Strict Cross-Domain Isolation between JOKI.IN and Trading Journal
+    let has_trading_domain_terms = has_token(
+        frame,
+        &[
+            "trade", "trading", "winrate", "pnl", "drawdown", "sesi", "pair", "ekuitas",
+            "simulasi", "forex", "xauusd", "eurusd", "gbpusd", "usdjpy", "expectancy",
+            "multiple", "lot", "london", "asia",
+        ],
+    ) || has_aff(frame, &["profit factor", "jurnal trading", "akun trading", "new york", "r multiple", "risk reward"]);
+
+    let has_joki_domain_terms = has_token(
+        frame,
+        &[
+            "jokiin", "joki", "makalah", "turnitin", "skripsi", "ppt", "poster",
+            "proofreading", "checkout", "mayar", "qris", "spcl", "nug",
+        ],
+    ) || has_aff(frame, &["pembuatan cv", "gemini pro", "jasa makalah", "bikin cv"]);
+
+    if session.domain == DomainId::Trading && has_joki_domain_terms && !has_trading_domain_terms {
+        steps += 1;
+        bump(CognitiveIntent::OutOfDomain, 0.99);
+        conclusions.push(DerivedConclusion {
+            statement: "Sesi ini berada pada domain Jurnal Trading yang terisolasi dari data layanan JOKI.IN. Silakan beralih ke mode CS Jokiin untuk menanyakan katalog, harga, atau pemesanan JOKI.IN.".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R0_DOMAIN_ISOLATION_TRADING".into()],
+            evidence_fact_ids: vec!["policy_domain_isolation".into()],
+            confidence: 0.99,
+        });
+        return SymbolicEvaluation {
+            domain: session.domain,
+            intent_scores: scores,
+            conclusions,
+            resolved_references: vec![],
+            inference_steps: steps,
+            tool_calls,
+            goals_decomposed: 1,
+            constraints_solved: 0,
+            contradictions_found: 0,
+            requires_deeper_budget: false,
+            derived_final_cost: None,
+            derived_budget_sufficient: None,
+            derived_unit_price: None,
+            derived_min_vol: None,
+            derived_req_vol: None,
+            derived_budget: None,
+            social_act: frame.discourse.hint_dialogue_act,
+            has_verified_domain_grounding: true,
+            blocked_by_safety: false,
+            escalation_needed: false,
+            escalation_key: None,
+            dominant_status: EpistemicStatus::VerifiedFact,
+        };
+    }
+
+    if session.domain == DomainId::Jokiin && has_trading_domain_terms && !has_joki_domain_terms {
+        steps += 1;
+        bump(CognitiveIntent::OutOfDomain, 0.99);
+        conclusions.push(DerivedConclusion {
+            statement: "Sesi ini berada pada domain CS JOKI.IN yang terisolasi dari data Jurnal Trading. Silakan beralih ke mode Jurnal Trading untuk menganalisis winrate, drawdown, atau performa transaksi.".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R0_DOMAIN_ISOLATION_JOKIIN".into()],
+            evidence_fact_ids: vec!["policy_domain_isolation".into()],
+            confidence: 0.99,
+        });
+        return SymbolicEvaluation {
+            domain: session.domain,
+            intent_scores: scores,
+            conclusions,
+            resolved_references: vec![],
+            inference_steps: steps,
+            tool_calls,
+            goals_decomposed: 1,
+            constraints_solved: 0,
+            contradictions_found: 0,
+            requires_deeper_budget: false,
+            derived_final_cost: None,
+            derived_budget_sufficient: None,
+            derived_unit_price: None,
+            derived_min_vol: None,
+            derived_req_vol: None,
+            derived_budget: None,
+            social_act: frame.discourse.hint_dialogue_act,
+            has_verified_domain_grounding: true,
+            blocked_by_safety: false,
+            escalation_needed: false,
+            escalation_key: None,
+            dominant_status: EpistemicStatus::VerifiedFact,
+        };
+    }
+
     // Rule 0c: Multi-Hop Constraint Propagation & Contradiction Solver (Reasoning Beyond Classification)
     let c_sol = solve_constraints(frame, session, budget);
     let mut constraints_solved = c_sol.constraints_solved;
     let mut contradictions_found = c_sol.contradictions_found;
-    let requires_deeper_budget = c_sol.requires_deeper_budget;
+    let mut requires_deeper_budget = c_sol.requires_deeper_budget;
     if !c_sol.conclusions.is_empty() {
         steps += c_sol.steps_executed;
         tool_calls += 1;
@@ -157,14 +252,36 @@ pub fn evaluate_symbolic(
             .any(|c| c.rule_ids.iter().any(|r| r.starts_with("CS_TRADE_")));
         if is_trade_calc {
             bump(CognitiveIntent::TradeRiskDrawdown, 0.98);
-        } else {
+        } else if session.domain != DomainId::Trading {
             bump(CognitiveIntent::JokiPriceQuote, 0.96);
             if c_sol.derived_min_vol.is_some() {
                 bump(CognitiveIntent::JokiAvailability, 0.72);
             }
         }
-        dominant_status = c_sol.conclusions[0].status;
-        conclusions.extend(c_sol.conclusions.clone());
+        if is_trade_calc || session.domain != DomainId::Trading {
+            dominant_status = c_sol.conclusions[0].status;
+            conclusions.extend(c_sol.conclusions.clone());
+        }
+    }
+
+    // Rule 0c-2: Qualitative Multi-Intent Planner, Reference Resolution, & Budget-Urgency Tradeoffs (Thinking V3)
+    let q_plan = if session.domain == DomainId::Trading {
+        crate::qualitative_planner::QualitativePlanResult::default()
+    } else {
+        plan_qualitative_reasoning(frame, session, budget, !c_sol.conclusions.is_empty())
+    };
+    let resolved_references = q_plan.resolved_references.clone();
+    if q_plan.requires_deeper_budget {
+        requires_deeper_budget = true;
+    }
+    contradictions_found += q_plan.contradictions_found;
+    steps += q_plan.steps_executed;
+    for &(it, sc) in &q_plan.extra_intents {
+        bump(it, sc);
+    }
+    if !q_plan.conclusions.is_empty() {
+        dominant_status = q_plan.conclusions[0].status;
+        conclusions.extend(q_plan.conclusions.clone());
     }
 
     // Rule 0d: Conversational Cognition Social Dialogue Acts (never conflate social turns with OOD)
@@ -212,7 +329,7 @@ pub fn evaluate_symbolic(
         } else {
             bump(CognitiveIntent::TopicSwitch, 0.96);
             conclusions.push(DerivedConclusion {
-                statement: "Siap Kak, konteks topik sebelumnya sudah ditutup. Silakan lanjutkan topik baru yang ingin ditanyakan.".into(),
+                statement: "Siap, konteks topik sebelumnya sudah ditutup. Silakan lanjutkan topik baru yang ingin ditanyakan.".into(),
                 status: EpistemicStatus::DerivedConclusion,
                 rule_ids: vec!["R1_TOPIC_SWITCH".into()],
                 evidence_fact_ids: vec![],
@@ -299,17 +416,26 @@ pub fn evaluate_symbolic(
     }
 
     // Rule 5: Trading Domain Deterministic Reasoning (Scenario C + Pairs + Risk Calc)
-    let has_trade_sess = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingSession);
-    let has_trade_pair = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingPair);
-    let has_trade_metric = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingMetric);
-    let pair_extremum = frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "pair"));
-    let sess_compare = frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::CompareTargets(_)));
+    let allow_trading_rules = session.domain != DomainId::Jokiin;
+    let has_trade_sess = allow_trading_rules
+        && frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingSession);
+    let has_trade_pair = allow_trading_rules
+        && frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingPair);
+    let has_trade_metric = allow_trading_rules
+        && (frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingMetric)
+            || has_token(frame, &["pnl", "multiple", "simulasi"])
+            || has_aff(frame, &["total trade", "jurnal simulasi", "rata rata r", "r multiple"]));
+    let pair_extremum = allow_trading_rules
+        && frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "pair"));
+    let sess_compare = allow_trading_rules
+        && frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::CompareTargets(_)));
 
-    let has_sess_extremum = frame
+    let has_sess_extremum = allow_trading_rules
+        && frame
         .constraints
         .iter()
         .any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "session"));
-    if has_trade_sess || sess_compare || (has_token(frame, &["sesi", "session"]) && (frame.discourse.is_comparative || has_sess_extremum)) {
+    if allow_trading_rules && (has_trade_sess || sess_compare || (has_token(frame, &["sesi", "session"]) && (frame.discourse.is_comparative || has_sess_extremum))) {
         steps += 1;
         bump(CognitiveIntent::TradeSessionCompare, 0.95);
         if let Some(rep) = trade_report {
@@ -351,7 +477,7 @@ pub fn evaluate_symbolic(
         }
     }
 
-    if has_trade_pair || pair_extremum || has_token(frame, &["pair", "aset", "instrumen"]) {
+    if allow_trading_rules && (has_trade_pair || pair_extremum || has_token(frame, &["pair", "aset", "instrumen"])) {
         steps += 1;
         bump(CognitiveIntent::TradePairAnalysis, 0.94);
         if let Some(rep) = trade_report
@@ -447,19 +573,29 @@ pub fn evaluate_symbolic(
     }
 
     // Rule 6: JOKI.IN Pricing, Service Details, Warranty Expiry Arithmetic & Order Tracking
-    let active_joki_svcs: Vec<&str> = frame
-        .entities
-        .iter()
-        .filter(|e| !e.negated && e.kind == EntityKind::JokiService)
-        .map(|e| e.value.as_str())
-        .collect();
-    let has_unlisted = frame
-        .entities
-        .iter()
-        .find(|e| !e.negated && e.kind == EntityKind::JokiUnlistedService)
-        .map(|e| e.value.as_str());
-    let has_gemini = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::JokiDigitalProduct)
-        || session.active_product.is_some();
+    let allow_joki_rules = session.domain != DomainId::Trading;
+    let active_joki_svcs: Vec<&str> = if allow_joki_rules {
+        frame
+            .entities
+            .iter()
+            .filter(|e| !e.negated && e.kind == EntityKind::JokiService)
+            .map(|e| e.value.as_str())
+            .collect()
+    } else {
+        vec![]
+    };
+    let has_unlisted = if allow_joki_rules {
+        frame
+            .entities
+            .iter()
+            .find(|e| !e.negated && e.kind == EntityKind::JokiUnlistedService)
+            .map(|e| e.value.as_str())
+    } else {
+        None
+    };
+    let has_gemini = allow_joki_rules
+        && (frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::JokiDigitalProduct)
+            || session.active_product.is_some());
 
     if has_gemini && (has_aff(frame, &["garansi", "hilang", "error", "login", " Klaim"]) || matches!(frame.temporal, Some(TemporalRef::DaysAgo(_)))) && active_joki_svcs.is_empty() {
         steps += 1;
@@ -519,7 +655,7 @@ pub fn evaluate_symbolic(
                 evidence_fact_ids: vec![],
                 confidence: 0.93,
             });
-        } else if !active_joki_svcs.is_empty() {
+        } else if !active_joki_svcs.is_empty() && q_plan.conclusions.is_empty() && c_sol.conclusions.is_empty() {
             let desc: Vec<String> = active_joki_svcs
                 .iter()
                 .filter_map(|id| lookup_service(id))
@@ -662,8 +798,10 @@ pub fn evaluate_symbolic(
     }
 
     SymbolicEvaluation {
+        domain: session.domain,
         intent_scores: scores,
         conclusions,
+        resolved_references,
         inference_steps: steps.max(1),
         tool_calls,
         goals_decomposed,
