@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { AetherLLMEngine } from './engine';
 import { generateDeterministicInsight } from './fallback';
+import { runAetherCore } from './aetherCore';
 import { calculateTradeMetrics } from '../analytics/engine';
 import { SYNTHETIC_TRADES } from '../data/syntheticTrades';
+import type { ChatMessage } from '../types/llm';
 
 describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
   it('builds system prompt with exact deterministic metrics and strict safety guardrails', () => {
@@ -85,7 +87,7 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
 
     const openReply = generateDeterministicInsight('ceritain sejarah antariksa', metrics);
     expect(openReply).toContain('ceritain sejarah antariksa');
-    expect(openReply).toContain('Aktifkan AI Penuh (Qwen 2.5)');
+    expect(openReply).toContain('AETHER Pribadi');
 
     const moodReply = generateDeterministicInsight('lagi capek banget hari ini', metrics);
     expect(moodReply).toContain('istirahat');
@@ -122,5 +124,53 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
 
     const pfWarning = generateDeterministicInsight('Cek profit factor', stressed);
     expect(pfWarning).toContain('belum melampaui 1.0');
+  });
+
+  it('AETHER Core Pribadi supports multi-turn memory, slang/typo tolerance, calculators, and CS Jokiin mode', () => {
+    const metrics = calculateTradeMetrics(SYNTHETIC_TRADES, 10000);
+
+    // 1. Multi-turn food memory ("ak mau makan" -> "nasi goreng")
+    const turn1 = runAetherCore('ak mau makan', [], metrics, 'trading');
+    expect(turn1.reply).toContain('Selamat makan');
+    const historyFood: ChatMessage[] = [
+      { id: '1', role: 'user', content: 'ak mau makan', timestamp: 1 },
+      { id: '2', role: 'assistant', content: turn1.reply, timestamp: 2 },
+    ];
+    const turn2 = runAetherCore('nasi goreng', historyFood, metrics, 'trading');
+    expect(turn2.intent).toBe('food_followup');
+    expect(turn2.reply).toContain('nasi goreng');
+
+    // 2. Name memory
+    const intro = runAetherCore('panggil aku Kayla', [], metrics, 'trading');
+    expect(intro.reply).toContain('Kayla');
+    const historyName: ChatMessage[] = [
+      { id: '1', role: 'user', content: 'panggil aku Kayla', timestamp: 1 },
+      { id: '2', role: 'assistant', content: intro.reply, timestamp: 2 },
+    ];
+    const greetNamed = runAetherCore('halo', historyName, metrics, 'trading');
+    expect(greetNamed.reply).toContain('Kayla');
+
+    // 3. Specific pair deep-dive & safe risk/discount/expression calculators
+    const xau = runAetherCore('gimana performa xauusd?', [], metrics, 'trading');
+    expect(xau.reply).toContain('Detail Pair XAUUSD');
+    const riskCalc = runAetherCore('risiko 1% dari modal 10000', [], metrics, 'trading');
+    expect(riskCalc.reply).toContain('100');
+    const discCalc = runAetherCore('diskon 20% dari 150000', [], metrics, 'cs_jokiin');
+    expect(discCalc.reply).toContain('120000');
+    const exprCalc = runAetherCore('(10000 * 0.02) / 50', [], metrics, 'trading');
+    expect(exprCalc.reply).toContain('4');
+
+    // 4. CS Jokiin Prototype mode: multi-intent greeting + slang/typo + order intake
+    const csPrice = runAetherCore('halo kak, hrga joki ppt brp?', [], metrics, 'cs_jokiin');
+    expect(csPrice.reply).toContain('Halo Kak!');
+    expect(csPrice.reply).toContain('PowerPoint');
+
+    const csOrder = runAetherCore('mau joki makalah 5 halaman deadline besok', [], metrics, 'cs_jokiin');
+    expect(csOrder.intent).toBe('cs_order_intake');
+    expect(csOrder.reply).toContain('Makalah');
+    expect(csOrder.reply).toContain('Simulasi');
+
+    const csRev = runAetherCore('bs revisi gk kak?', [], metrics, 'cs_jokiin');
+    expect(csRev.reply).toContain('Garansi Revisi');
   });
 });

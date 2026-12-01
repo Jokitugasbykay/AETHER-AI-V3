@@ -1,3 +1,5 @@
+export type AetherPersonaMode = 'trading' | 'cs_jokiin';
+
 export type EngineStatus =
   | 'unsupported'
   | 'uninitialized'

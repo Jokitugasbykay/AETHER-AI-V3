@@ -1,10 +1,12 @@
 import React from 'react';
-import { X, Trash2, Shield, RefreshCw, Cpu, DownloadCloud } from 'lucide-react';
-import type { EngineStatus, ModelInfo, WebGPUCapability } from '../types/llm';
+import { X, Trash2, Smartphone, RefreshCw, Cpu, DownloadCloud } from 'lucide-react';
+import type { AetherPersonaMode, EngineStatus, ModelInfo, WebGPUCapability } from '../types/llm';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  personaMode: AetherPersonaMode;
+  onChangePersonaMode: (mode: AetherPersonaMode) => void;
   models: ModelInfo[];
   selectedModelId: string;
   onSelectModelId: (id: string) => void;
@@ -20,6 +22,8 @@ interface Props {
 export const SettingsModal: React.FC<Props> = ({
   isOpen,
   onClose,
+  personaMode,
+  onChangePersonaMode,
   models,
   selectedModelId,
   onSelectModelId,
@@ -44,7 +48,7 @@ export const SettingsModal: React.FC<Props> = ({
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 50,
-        padding: '20px',
+        padding: '16px',
       }}
     >
       <div
@@ -53,8 +57,10 @@ export const SettingsModal: React.FC<Props> = ({
           border: '1px solid var(--border-subtle)',
           borderRadius: '14px',
           width: '100%',
-          maxWidth: '520px',
-          padding: '24px',
+          maxWidth: '500px',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+          padding: '20px',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
         }}
       >
@@ -63,12 +69,12 @@ export const SettingsModal: React.FC<Props> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '18px',
+            marginBottom: '16px',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Cpu size={18} color="var(--accent-cyan)" />
-            <h2 style={{ fontSize: '16px', fontWeight: 700 }}>Pengaturan AETHER AI</h2>
+            <h2 style={{ fontSize: '16px', fontWeight: 700 }}>Pengaturan AETHER Pribadi</h2>
           </div>
           <button
             type="button"
@@ -85,38 +91,28 @@ export const SettingsModal: React.FC<Props> = ({
           </button>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '13px' }}>
-          {/* Hardware & WebGPU diagnostic */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
+          {/* Primary Engine Status */}
           <div
             style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '8px',
+              background: 'rgba(16, 185, 129, 0.08)',
+              border: '1px solid rgba(16, 185, 129, 0.3)',
+              borderRadius: '10px',
               padding: '12px',
             }}
           >
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Status Hardware Browser
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#34d399' }}>
+              <Smartphone size={16} />
+              AETHER Core Pribadi (Aktif · 0 MB Download)
             </div>
-            <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div
-                style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  background: webgpu?.supported ? 'var(--accent-emerald)' : 'var(--accent-amber)',
-                }}
-              />
-              <span style={{ fontWeight: 600 }}>
-                {webgpu?.supported ? 'WebGPU Siap' : 'WebGPU Tidak Aktif'}
-              </span>
-            </div>
-            <p style={{ marginTop: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
-              {webgpu?.adapterName || webgpu?.reason || 'Deteksi otomatis oleh browser'}
+            <p style={{ marginTop: '6px', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Berjalan instan di semua HP (Android/iOS) dan Desktop tanpa mengunduh model besar dan tanpa
+              WebGPU. Dilengkapi normalisasi singkatan/typo Bahasa Indonesia, memori percakapan, kalkulator,
+              dan dual mode prototype (Journaling Trade & CS Jokiin).
             </p>
           </div>
 
-          {/* Model selection */}
+          {/* Persona Mode Selector */}
           <div
             style={{
               background: 'var(--bg-card)',
@@ -125,76 +121,60 @@ export const SettingsModal: React.FC<Props> = ({
               padding: '12px',
             }}
           >
-            <label
-              htmlFor="settings-model"
+            <div
               style={{
-                display: 'block',
                 fontSize: '11px',
                 fontWeight: 600,
                 color: 'var(--text-muted)',
                 textTransform: 'uppercase',
-                marginBottom: '6px',
+                marginBottom: '8px',
               }}
             >
-              Model Inferensi Lokal
-            </label>
-            <select
-              id="settings-model"
-              value={selectedModelId}
-              onChange={(e) => onSelectModelId(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px',
-                background: 'var(--bg-primary)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '6px',
-                color: 'var(--text-primary)',
-                fontSize: '13px',
-              }}
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.sizeLabel})
-                </option>
-              ))}
-            </select>
-
-            {webgpu?.supported && (
+              Mode Prototype Aktif
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               <button
                 type="button"
-                disabled={engineStatus === 'downloading' || engineStatus === 'generating'}
-                onClick={() => {
-                  onClose();
-                  if (hasConsented) {
-                    onLoadModel();
-                  } else {
-                    onOpenConsent();
-                  }
-                }}
+                onClick={() => onChangePersonaMode('trading')}
                 style={{
-                  marginTop: '10px',
-                  width: '100%',
-                  padding: '8px 12px',
-                  background: '#0284c7',
-                  border: 'none',
+                  padding: '8px 10px',
                   borderRadius: '6px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#ffffff',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  opacity: engineStatus === 'downloading' || engineStatus === 'generating' ? 0.6 : 1,
+                  border:
+                    personaMode === 'trading'
+                      ? '1px solid rgba(56, 189, 248, 0.6)'
+                      : '1px solid var(--border-subtle)',
+                  background:
+                    personaMode === 'trading' ? 'rgba(56, 189, 248, 0.16)' : 'var(--bg-primary)',
+                  color: personaMode === 'trading' ? '#7dd3fc' : 'var(--text-secondary)',
                 }}
               >
-                <DownloadCloud size={14} />
-                {engineStatus === 'ready' ? 'Muat / Terapkan Model Terpilih' : 'Muat Model AI Sekarang'}
+                Jurnal Trading
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => onChangePersonaMode('cs_jokiin')}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  border:
+                    personaMode === 'cs_jokiin'
+                      ? '1px solid rgba(16, 185, 129, 0.6)'
+                      : '1px solid var(--border-subtle)',
+                  background:
+                    personaMode === 'cs_jokiin' ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg-primary)',
+                  color: personaMode === 'cs_jokiin' ? '#34d399' : 'var(--text-secondary)',
+                }}
+              >
+                CS Jokiin
+              </button>
+            </div>
           </div>
 
-          {/* Local storage & consent management */}
+          {/* Chat Data */}
           <div
             style={{
               background: 'var(--bg-card)',
@@ -207,46 +187,13 @@ export const SettingsModal: React.FC<Props> = ({
             }}
           >
             <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Data & Penyimpanan Lokal
+              Data & Riwayat Lokal
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Shield size={16} color="var(--accent-emerald)" />
-                <span>Izin Download Model</span>
-              </div>
-              <span style={{ fontSize: '12px', color: hasConsented ? 'var(--accent-emerald)' : 'var(--text-muted)' }}>
-                {hasConsented ? 'Diberikan' : 'Belum Diberikan'}
-              </span>
-            </div>
-
-            {hasConsented && (
-              <button
-                type="button"
-                onClick={onRevokeConsent}
-                style={{
-                  padding: '6px 12px',
-                  background: 'transparent',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  color: 'var(--accent-amber)',
-                  textAlign: 'left',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <RefreshCw size={13} />
-                Cabut Izin Model (Kembali ke Mode Deterministik)
-              </button>
-            )}
-
             <button
               type="button"
               onClick={onClearChat}
               style={{
-                padding: '6px 12px',
+                padding: '7px 12px',
                 background: 'transparent',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '6px',
@@ -262,9 +209,100 @@ export const SettingsModal: React.FC<Props> = ({
               Hapus Riwayat Percakapan
             </button>
           </div>
+
+          {/* Optional Experimental Desktop WebGPU tucked away */}
+          <details
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+              padding: '10px 12px',
+              fontSize: '12px',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Opsi Lanjutan Desktop (WebGPU Eksperimental, Tidak untuk Mobile)
+            </summary>
+            <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <p style={{ fontSize: '11px', lineHeight: 1.45 }}>
+                Status WebGPU: <strong>{webgpu?.supported ? `Tersedia (${webgpu.adapterName})` : 'Tidak Aktif'}</strong>.
+                Model eksternal membutuhkan download 230 MB sampai 2.5 GB, sehingga tidak dipakai di mode utama
+                agar pengguna HP tetap lancar.
+              </p>
+              <select
+                aria-label="Pilih model eksperimental"
+                value={selectedModelId}
+                onChange={(e) => onSelectModelId(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '7px',
+                  background: 'var(--bg-primary)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '6px',
+                  color: 'var(--text-primary)',
+                  fontSize: '12px',
+                }}
+              >
+                {models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.sizeLabel})
+                  </option>
+                ))}
+              </select>
+
+              {webgpu?.supported && (
+                <button
+                  type="button"
+                  disabled={engineStatus === 'downloading' || engineStatus === 'generating'}
+                  onClick={() => {
+                    onClose();
+                    if (hasConsented) onLoadModel();
+                    else onOpenConsent();
+                  }}
+                  style={{
+                    padding: '7px 10px',
+                    background: 'var(--bg-primary)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    color: 'var(--text-secondary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <DownloadCloud size={13} />
+                  Muat Model Eksperimental (Desktop Only)
+                </button>
+              )}
+
+              {hasConsented && (
+                <button
+                  type="button"
+                  onClick={onRevokeConsent}
+                  style={{
+                    padding: '6px 10px',
+                    background: 'transparent',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    color: 'var(--accent-amber)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <RefreshCw size={12} />
+                  Kembali ke AETHER Core Pribadi (0 MB)
+                </button>
+              )}
+            </div>
+          </details>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '18px' }}>
           <button
             type="button"
             onClick={onClose}

@@ -730,8 +730,8 @@ Lagi ngerjain bagian apa sekarang?"
         || q.contains("gak nyambung")
     {
         return Ok(
-            "Semua jawaban saya sudah dikunci ke **Bahasa Indonesia** ya!\n\n\
-Supaya penalaran saya jauh lebih luas dan bisa menjawab **semua pertanyaan bebas sehari-hari** (bukan hanya pola cepat Mode Deterministik), klik tombol **Aktifkan AI Penuh (Qwen 2.5)** di bagian atas jendela chat ini. Setelah model **Qwen 2.5 (1.5B atau 3B)** aktif di GPU perangkatmu, kita bisa berdiskusi bebas topik apa pun secara cerdas!"
+            "Semua jawaban **AETHER Pribadi** sudah dikunci ke **Bahasa Indonesia** dan berjalan super ringan (0 MB, ramah mobile) ya!\n\n\
+Coba ceritakan topik yang sedang kamu bahas dengan kalimat santai, hitung cepat/persen, tanya konsep trading, atau pilih mode **Jurnal Trading / CS Jokiin** di atas supaya responnya makin pas dengan kebutuhan kamu."
                 .into(),
         );
     }
@@ -849,7 +849,7 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
             "### Tentang AETHER AI V3 (Deterministik)\n\n\
 Saya adalah **AETHER AI V3**, asisten AI lokal berbahasa Indonesia yang berjalan sepenuhnya di peramban Anda tanpa server cloud atau API key.\n\n\
 **Yang Bisa Saya Lakukan Saat Ini ({total_trades} Transaksi Simulasi):**\n\
-- **Obrolan Sehari-hari & Hitung Cepat:** Ngobrol santai, bahas aktivitas harian, hitung matematika/persen (aktifkan **AI Penuh Qwen 2.5** untuk penalaran bebas penuh di GPU).\n\
+- **Obrolan Sehari-hari & Hitung Cepat:** Ngobrol santai, bahas aktivitas harian, dan hitung matematika/persen secara instan (0 MB, ramah mobile).\n\
 - **Edukasi Konsep Trading:** Tanya *\"apa itu drawdown\"*, *\"apa itu profit factor\"*, *\"apa itu expectancy\"*, dll.\n\
 - **Analisis Sesi & Pair:** Perbandingan London/New York/Asia serta peringkat instrumen terbaik dan terlemah.\n\
 - **Manajemen Risiko & Ekuitas:** Drawdown, Payoff Ratio, Profit Factor, ROI, dan disiplin streak."
@@ -1312,8 +1312,8 @@ Berikut ringkasan statistik dari dataset simulasi:\n\n\
     // 11. Smart open-ended fallback referencing the user's message naturally
     let total_trades = read_total_trades(&metrics)?;
     Ok(format!(
-        "Saya tangkap kamu membahas soal \"{raw_trimmed}\". Karena sekarang masih di **Mode Deterministik** (tanpa bobot model AI), saya belum bisa melakukan penalaran bebas di luar topik obrolan dasar dan statistik trading ({total_trades} trade).\n\n\
-Klik tombol **Aktifkan AI Penuh (Qwen 2.5)** di bagian atas chat untuk menyalakan otak AI lokal di GPU kamu agar kita bisa ngobrol dan berdiskusi bebas tentang topik apa saja dalam Bahasa Indonesia!"
+        "Saya tangkap kamu membahas soal \"{raw_trimmed}\". Boleh jelaskan sedikit lebih detail apa yang sedang kamu cari?\n\n\
+Sebagai **AETHER Pribadi** (mode ringan 0 MB, ramah mobile), saya siap membantu **obrolan sehari-hari**, **hitung cepat/persen**, **edukasi konsep**, serta **analisis data simulasi** ({total_trades} transaksi aktif)."
     ))
 }
 

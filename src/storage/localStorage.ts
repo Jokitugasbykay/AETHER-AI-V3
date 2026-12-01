@@ -1,11 +1,29 @@
-import type { ChatMessage } from '../types/llm';
+import type { AetherPersonaMode, ChatMessage } from '../types/llm';
 import { DEFAULT_MODEL_ID } from '../llm/models';
 
 const STORAGE_KEYS = {
   CONSENT: 'aether_v3_user_consent',
   MODEL_ID: 'aether_v3_selected_model',
   CHAT_HISTORY: 'aether_v3_chat_history',
+  PERSONA_MODE: 'aether_v3_persona_mode',
 } as const;
+
+export function getStoredPersonaMode(): AetherPersonaMode {
+  try {
+    const val = localStorage.getItem(STORAGE_KEYS.PERSONA_MODE);
+    return val === 'cs_jokiin' ? 'cs_jokiin' : 'trading';
+  } catch {
+    return 'trading';
+  }
+}
+
+export function setStoredPersonaMode(mode: AetherPersonaMode): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PERSONA_MODE, mode);
+  } catch (err) {
+    console.warn('Gagal menyimpan mode persona ke localStorage:', err);
+  }
+}
 
 export function getUserConsent(): boolean {
   try {

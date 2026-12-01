@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Header } from './components/Header';
-import { WebGPUStatusBanner } from './components/WebGPUStatusBanner';
 import { ChatInterface } from './components/ChatInterface';
 import { AnalyticsOverview } from './components/AnalyticsOverview';
 import { ModelConsentModal } from './components/ModelConsentModal';
@@ -11,7 +10,7 @@ import { SYNTHETIC_TRADES } from './data/syntheticTrades';
 import { detectWebGPU } from './llm/webgpu';
 import { SUPPORTED_MODELS, DEFAULT_MODEL_ID } from './llm/models';
 import { aetherEngine } from './llm/engine';
-import { generateDeterministicInsight } from './llm/fallback';
+import { runAetherCore } from './llm/aetherCore';
 import {
   getUserConsent,
   setUserConsent,
@@ -20,18 +19,28 @@ import {
   getStoredChatHistory,
   setStoredChatHistory,
   clearStoredChatHistory,
+  getStoredPersonaMode,
+  setStoredPersonaMode,
 } from './storage/localStorage';
-import type { ChatMessage, EngineStatus, LoadingProgress, WebGPUCapability } from './types/llm';
+import type {
+  AetherPersonaMode,
+  ChatMessage,
+  EngineStatus,
+  LoadingProgress,
+  WebGPUCapability,
+} from './types/llm';
 import type { TradingSession } from './types/trade';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'analytics'>('chat');
+  const [personaMode, setPersonaMode] = useState<AetherPersonaMode>(() => getStoredPersonaMode());
   const [webgpu, setWebgpu] = useState<WebGPUCapability | null>(null);
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>(getStoredModelId() || DEFAULT_MODEL_ID);
   const [hasConsented, setHasConsented] = useState<boolean>(getUserConsent());
   const [messages, setMessages] = useState<ChatMessage[]>(() => getStoredChatHistory());
+  const [followUps, setFollowUps] = useState<string[]>([]);
 
   // Interactive dataset filters shared between Dashboard and Chat context
   const [selectedSession, setSelectedSession] = useState<'ALL' | TradingSession>('ALL');
@@ -133,6 +142,12 @@ export function App() {
     setEngineStatus(webgpu?.supported ? 'uninitialized' : 'unsupported');
   };
 
+  const handleChangePersonaMode = (mode: AetherPersonaMode) => {
+    setPersonaMode(mode);
+    setStoredPersonaMode(mode);
+    setFollowUps([]);
+  };
+
   const handleSendMessage = async (text: string) => {
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -172,6 +187,8 @@ export function App() {
         (error) => {
           console.error('Streaming error:', error);
           setEngineStatus('ready');
+          const coreRes = runAetherCore(text, messages, metrics, personaMode);
+          setFollowUps(coreRes.followUps);
           setMessages((prev) =>
             prev.map((m) =>
               m.id === botMsgId
@@ -179,8 +196,8 @@ export function App() {
                     ...m,
                     content:
                       m.content +
-                      `\n\n*(Koneksi inferensi terputus: ${error.message}. Beralih ke ringkasan deterministik)*\n\n` +
-                      generateDeterministicInsight(text, metrics),
+                      `\n\n*(Beralih ke AETHER Core Pribadi: ${error.message})*\n\n` +
+                      coreRes.reply,
                     isFallback: true,
                   }
                 : m
@@ -189,13 +206,20 @@ export function App() {
         }
       );
     } else {
-      const insight = generateDeterministicInsight(text, metrics);
+      const start = performance.now();
+      const coreRes = runAetherCore(text, messages, metrics, personaMode);
+      const durationMs = Math.max(1, Math.round(performance.now() - start));
+      setFollowUps(coreRes.followUps);
       const botMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: insight,
+        content: coreRes.reply,
         timestamp: Date.now(),
         isFallback: true,
+        meta: {
+          durationMs,
+          modelId: `aether-core-${personaMode}`,
+        },
       };
       setMessages([...newMessages, botMsg]);
     }
@@ -209,10 +233,14 @@ export function App() {
   const handleClearChat = () => {
     clearStoredChatHistory();
     setMessages([]);
+    setFollowUps([]);
   };
 
   const handleAskAboutFilter = () => {
     setActiveTab('chat');
+    if (personaMode !== 'trading') {
+      handleChangePersonaMode('trading');
+    }
     if (selectedPair !== 'ALL') {
       handleSendMessage(`Analisis performa pair ${selectedPair} pada filter aktif`);
     } else if (selectedSession !== 'ALL') {
@@ -227,32 +255,21 @@ export function App() {
   return (
     <div
       style={{
-        height: activeTab === 'chat' ? '100vh' : 'auto',
-        minHeight: '100vh',
+        height: activeTab === 'chat' ? '100dvh' : 'auto',
+        minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
         overflow: activeTab === 'chat' ? 'hidden' : 'visible',
       }}
     >
       <Header
-        webgpu={webgpu}
         engineStatus={engineStatus}
+        personaMode={personaMode}
         loadedModelName={engineStatus === 'ready' ? loadedModel?.name || selectedModelId : null}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenTradeList={() => setIsTradeListOpen(true)}
-        onClickModelBadge={() =>
-          hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true)
-        }
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-      />
-
-      <WebGPUStatusBanner
-        capability={webgpu}
-        onOpenConsent={() => setIsConsentOpen(true)}
-        onLoadModel={() => loadModel(selectedModelId)}
-        hasConsented={hasConsented}
-        engineStatus={engineStatus}
       />
 
       <main
@@ -261,7 +278,7 @@ export function App() {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          padding: '12px 16px',
+          padding: '10px 12px',
           maxWidth: '1440px',
           margin: '0 auto',
           width: '100%',
@@ -270,16 +287,14 @@ export function App() {
         {activeTab === 'chat' ? (
           <ChatInterface
             messages={messages}
+            followUps={followUps}
+            personaMode={personaMode}
+            onChangePersonaMode={handleChangePersonaMode}
             onSendMessage={handleSendMessage}
             onStopGeneration={handleStopGeneration}
             onClearChat={handleClearChat}
             engineStatus={engineStatus}
             loadingProgress={loadingProgress}
-            onOpenConsentModal={() =>
-              hasConsented ? loadModel(selectedModelId) : setIsConsentOpen(true)
-            }
-            hasConsented={hasConsented}
-            webgpuSupported={Boolean(webgpu?.supported)}
             activeFilterLabel={activeFilterLabel}
             activeTradeCount={filteredTrades.length}
             onResetFilters={() => {
@@ -319,6 +334,8 @@ export function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        personaMode={personaMode}
+        onChangePersonaMode={handleChangePersonaMode}
         models={SUPPORTED_MODELS}
         selectedModelId={selectedModelId}
         onSelectModelId={handleSelectModelId}

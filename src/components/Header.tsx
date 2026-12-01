@@ -1,51 +1,27 @@
 import React from 'react';
-import { Cpu, Database, Settings, ShieldCheck, Sparkles } from 'lucide-react';
-import type { EngineStatus, WebGPUCapability } from '../types/llm';
+import { Cpu, Database, Settings, Smartphone, Sparkles } from 'lucide-react';
+import type { AetherPersonaMode, EngineStatus } from '../types/llm';
 
 interface HeaderProps {
-  webgpu: WebGPUCapability | null;
   engineStatus: EngineStatus;
+  personaMode: AetherPersonaMode;
   loadedModelName: string | null;
   onOpenSettings: () => void;
   onOpenTradeList: () => void;
-  onClickModelBadge: () => void;
   activeTab: 'chat' | 'analytics';
   setActiveTab: (tab: 'chat' | 'analytics') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  webgpu,
   engineStatus,
+  personaMode,
   loadedModelName,
   onOpenSettings,
   onOpenTradeList,
-  onClickModelBadge,
   activeTab,
   setActiveTab,
 }) => {
   const getStatusBadge = () => {
-    if (webgpu && !webgpu.supported) {
-      return (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            fontSize: '12px',
-            fontWeight: 500,
-            background: 'rgba(245, 158, 11, 0.15)',
-            color: '#fbbf24',
-            border: '1px solid rgba(245, 158, 11, 0.3)',
-          }}
-        >
-          <Cpu size={14} />
-          Mode Deterministik (No WebGPU)
-        </span>
-      );
-    }
-
     if (engineStatus === 'generating') {
       return (
         <span
@@ -55,41 +31,16 @@ export const Header: React.FC<HeaderProps> = ({
             gap: '6px',
             padding: '4px 10px',
             borderRadius: '9999px',
-            fontSize: '12px',
+            fontSize: '11px',
             fontWeight: 500,
             background: 'rgba(56, 189, 248, 0.18)',
             color: '#7dd3fc',
             border: '1px solid rgba(56, 189, 248, 0.4)',
           }}
         >
-          <Sparkles size={14} />
+          <Sparkles size={13} />
           Menghasilkan respons...
         </span>
-      );
-    }
-
-    if (engineStatus === 'ready') {
-      return (
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          title="Kelola model WebLLM aktif"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            fontSize: '12px',
-            fontWeight: 500,
-            background: 'rgba(16, 185, 129, 0.15)',
-            color: '#34d399',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-          }}
-        >
-          <Sparkles size={14} />
-          {loadedModelName || 'WebLLM On-Device Siap'}
-        </button>
       );
     }
 
@@ -102,40 +53,63 @@ export const Header: React.FC<HeaderProps> = ({
             gap: '6px',
             padding: '4px 10px',
             borderRadius: '9999px',
-            fontSize: '12px',
+            fontSize: '11px',
             fontWeight: 500,
             background: 'rgba(56, 189, 248, 0.15)',
             color: '#38bdf8',
             border: '1px solid rgba(56, 189, 248, 0.3)',
           }}
         >
-          <Cpu size={14} />
-          Mengunduh Model...
+          <Cpu size={13} />
+          Memuat Engine...
         </span>
       );
     }
 
+    if (engineStatus === 'ready' && loadedModelName) {
+      return (
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Engine WebLLM Opsional Aktif"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            fontSize: '11px',
+            fontWeight: 500,
+            background: 'rgba(16, 185, 129, 0.15)',
+            color: '#34d399',
+            border: '1px solid rgba(16, 185, 129, 0.3)',
+          }}
+        >
+          <Sparkles size={13} />
+          {loadedModelName}
+        </button>
+      );
+    }
+
     return (
-      <button
-        type="button"
-        onClick={onClickModelBadge}
-        title="Klik untuk memuat model AI lokal (WebLLM)"
+      <span
+        title="Engine pribadi ringan tanpa download model besar, berjalan instan di HP maupun Desktop"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
           padding: '4px 10px',
           borderRadius: '9999px',
-          fontSize: '12px',
-          fontWeight: 500,
-          background: 'rgba(56, 189, 248, 0.12)',
-          color: '#7dd3fc',
-          border: '1px solid rgba(56, 189, 248, 0.35)',
+          fontSize: '11px',
+          fontWeight: 600,
+          background: 'rgba(16, 185, 129, 0.14)',
+          color: '#34d399',
+          border: '1px solid rgba(16, 185, 129, 0.32)',
         }}
       >
-        <ShieldCheck size={14} />
-        Siaga (Klik Muat AI)
-      </button>
+        <Smartphone size={13} />
+        AETHER Core · 0 MB (Mobile-Ready)
+      </span>
     );
   };
 
@@ -147,19 +121,19 @@ export const Header: React.FC<HeaderProps> = ({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '10px',
-        padding: '12px 20px',
+        padding: '10px 16px',
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-secondary)',
         flexShrink: 0,
         zIndex: 20,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
-                fontSize: '17px',
+                fontSize: '16px',
                 fontWeight: 700,
                 letterSpacing: '0.05em',
                 background: 'linear-gradient(135deg, #38bdf8 0%, #10b981 100%)',
@@ -179,11 +153,13 @@ export const Header: React.FC<HeaderProps> = ({
                 borderRadius: '4px',
               }}
             >
-              V3 STANDALONE
+              PRIBADI V3
             </span>
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Quantitative Trading Journal Intelligence
+            {personaMode === 'cs_jokiin'
+              ? 'Prototype CS Jokiin · Ringan & Mobile-First'
+              : 'Prototype Journaling Trade · Ringan & Mobile-First'}
           </span>
         </div>
 
@@ -205,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setActiveTab('chat')}
             style={{
-              padding: '5px 12px',
+              padding: '5px 11px',
               fontSize: '12px',
               fontWeight: 500,
               borderRadius: '6px',
@@ -215,13 +191,13 @@ export const Header: React.FC<HeaderProps> = ({
               transition: 'all 0.15s ease',
             }}
           >
-            Chat Intelligence
+            Chat AETHER
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('analytics')}
             style={{
-              padding: '5px 12px',
+              padding: '5px 11px',
               fontSize: '12px',
               fontWeight: 500,
               borderRadius: '6px',
@@ -242,7 +218,7 @@ export const Header: React.FC<HeaderProps> = ({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: '5px',
             padding: '6px 10px',
             fontSize: '12px',
             color: 'var(--text-secondary)',
@@ -253,7 +229,7 @@ export const Header: React.FC<HeaderProps> = ({
           title="Lihat Data Simulasi Fiktif"
         >
           <Database size={14} />
-          Dataset Simulasi
+          Dataset
         </button>
 
         <button
@@ -262,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: '5px',
             padding: '6px 10px',
             fontSize: '12px',
             color: 'var(--text-secondary)',
@@ -270,10 +246,10 @@ export const Header: React.FC<HeaderProps> = ({
             border: '1px solid var(--border-subtle)',
             borderRadius: '8px',
           }}
-          title="Pengaturan Model & Consent"
+          title="Pengaturan AETHER Pribadi"
         >
           <Settings size={14} />
-          Konfigurasi
+          Pengaturan
         </button>
       </div>
     </header>

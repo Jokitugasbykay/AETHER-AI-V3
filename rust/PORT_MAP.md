@@ -15,11 +15,11 @@ In the order `analyze` suggests.
 
 | Unit | Lines | Exports | Readiness |
 | --- | ---: | ---: | ---: |
-| `src/storage/` | 58 | 7 | 98 |
+| `src/storage/` | 74 | 9 | 97 |
 | `src/data/` | 332 | 0 | 100 |
-| `src/types/` | 107 | 0 | 98 |
-| `src/App.tsx` | 306 | 0 | 84 |
+| `src/types/` | 108 | 0 | 98 |
+| `src/App.tsx` | 323 | 0 | 83 |
 | `src/main.tsx` | 9 | 0 | 100 |
-| `src/components/` | 2559 | 0 | 2 |
+| `src/components/` | 2563 | 0 | 5 |
 
 Regenerate with `rust-anything map --write`. Commit this file: when the original changes upstream, the next map marks every port whose recording it outdated.

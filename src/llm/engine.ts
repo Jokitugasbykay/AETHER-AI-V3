@@ -1,4 +1,4 @@
-import { CreateMLCEngine, type MLCEngineInterface, type InitProgressReport } from '@mlc-ai/web-llm';
+import type { MLCEngineInterface, InitProgressReport } from '@mlc-ai/web-llm';
 import type { LoadingProgress, ChatMessage } from '../types/llm';
 import type { TradeMetrics } from '../types/trade';
 
@@ -16,6 +16,7 @@ export class AetherLLMEngine {
     }
 
     this.currentModelId = modelId;
+    const { CreateMLCEngine } = await import('@mlc-ai/web-llm');
 
     this.engine = await CreateMLCEngine(modelId, {
       initProgressCallback: (report: InitProgressReport) => {
