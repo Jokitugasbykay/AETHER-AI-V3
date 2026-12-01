@@ -17,7 +17,8 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     expect(prompt).toContain(`Profit Factor: ${metrics.profitFactor}`);
     expect(prompt).toContain(`Max Drawdown: $${metrics.maxDrawdown}`);
 
-    // Verify strict privacy, safety, and no-hallucination rules
+    // Verify strict privacy, safety, language lock, and no-hallucination rules
+    expect(prompt).toContain('LOCK BAHASA INDONESIA');
     expect(prompt).toContain('DILARANG membuat-buat (halusinasi) angka atau metrik baru');
     expect(prompt).toContain('DILARANG memberikan sinyal transaksi langsung');
     expect(prompt).not.toContain('undefined');
@@ -56,8 +57,18 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     expect(idInsight).toContain('Tentang AETHER AI V3');
 
     const greeting = generateDeterministicInsight('haloo', metrics);
-    expect(greeting).toContain('Halo! AETHER AI Siap Membantu');
+    expect(greeting).toContain('Halo!');
     expect(greeting).not.toContain('Ringkasan Evaluasi Kinerja Trading');
+
+    const opener = generateDeterministicInsight('aku mau tanya', metrics);
+    expect(opener).toContain('Silakan');
+    expect(opener).not.toContain('Ringkasan Evaluasi Kinerja Trading');
+
+    const mathReply = generateDeterministicInsight('15 * 4', metrics);
+    expect(mathReply).toContain('60');
+
+    const moodReply = generateDeterministicInsight('lagi capek banget hari ini', metrics);
+    expect(moodReply).toContain('istirahat');
 
     const thanks = generateDeterministicInsight('makasih', metrics);
     expect(thanks).toContain('Sama-sama!');

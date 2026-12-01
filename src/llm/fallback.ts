@@ -1,9 +1,29 @@
 import type { TradeMetrics } from '../types/trade';
 
+function trySimpleMath(q: string): string | null {
+  const match = q.match(/^(?:berapa\s+|hitung\s+)?(-?\d+(?:\.\d+)?)\s*([+\-*/x×:])\s*(-?\d+(?:\.\d+)?)\s*\??$/);
+  if (!match) return null;
+  const a = Number(match[1]);
+  const op = match[2];
+  const b = Number(match[3]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+
+  let res: number;
+  if (op === '+') res = a + b;
+  else if (op === '-') res = a - b;
+  else if (op === '*' || op === 'x' || op === '×') res = a * b;
+  else {
+    if (b === 0) return 'Pembagian dengan nol tidak terdefinisi ya. Coba gunakan angka pembagi selain 0.';
+    res = a / b;
+  }
+
+  const formatted = Number.isInteger(res) ? String(res) : String(Math.round(res * 10000) / 10000);
+  return `Hasil dari **${match[1]} ${op} ${match[3]}** adalah **${formatted}**. Ada lagi yang ingin dihitung atau ditanyakan?`;
+}
+
 /**
- * Deterministic Rule-Based Fallback Engine.
- * Activated when WebGPU is unsupported or when the user prefers
- * zero-download instantaneous quantitative analysis.
+ * Deterministic Rule-Based Fallback Engine (Locked to Bahasa Indonesia).
+ * Activated when WebGPU is unsupported or before WebLLM weights are loaded.
  *
  * NOTE: This is explicitly documented and rendered as deterministic rule-based logic,
  * NOT pretending to be an LLM output.
@@ -14,37 +34,125 @@ export function generateDeterministicInsight(
 ): string {
   const q = userQuery.trim().toLowerCase();
 
-  // 0. Casual greetings & small talk (keep conversational, do not dump a static wall of stats)
+  // 0a. Simple arithmetic helper for everyday quick questions
+  const mathReply = trySimpleMath(q);
+  if (mathReply) {
+    return mathReply;
+  }
+
+  // 0b. Casual greetings
   if (
-    /^(h+a+l+o+|h+a+i+|h+i+|h+e+l+o+|h+e+y+|p+|t+e+s+t*|pagi|selamat pagi|siang|selamat siang|sore|selamat sore|malam|selamat malam|assalamualaikum|apa kabar|woi|bro|kak|min)[!?. ]*$/i.test(
+    /^(h+a+l+o+|h+a+i+|h+i+|h+e+l+o+|h+e+y+|p+|t+e+s+t*|pagi|selamat pagi|siang|selamat siang|sore|selamat sore|malam|selamat malam|assalamualaikum|woi|bro|kak|min)[!?. ]*$/i.test(
       q
     ) ||
     q === ''
   ) {
-    const pfDisplay =
-      metrics.profitFactor === Infinity ? 'Infinity' : metrics.profitFactor.toFixed(2);
-    return `### Halo! AETHER AI Siap Membantu
+    return `Halo! Ada yang bisa saya bantu hari ini?
 
-Saya terhubung dengan **${metrics.totalTrades} transaksi simulasi** yang sedang aktif (Win Rate **${metrics.winRate.toFixed(2)}%**, Net Profit **$${metrics.netProfit.toFixed(2)}**, Profit Factor **${pfDisplay}**).
-
-Mau mulai eksplorasi dari bagian mana?
-- Bandingkan performa sesi **London, New York, dan Asia**
-- Cek **pair paling untung dan paling rugi** (EURUSD, XAUUSD, GBPUSD, USDJPY, BTCUSD)
-- Evaluasi **Maximum Drawdown** dan batas risiko harian
-- Lihat **pertumbuhan ekuitas, ROI, dan streak** konsistensi
-
-Ketik pertanyaan bebas atau klik salah satu tombol cepat di bawah ini.`;
+Kamu bisa langsung ngobrol santai, tanya hal ringan, atau cek performa **${metrics.totalTrades} transaksi simulasi** yang sedang aktif (Win Rate **${metrics.winRate.toFixed(2)}%**, Net Profit **$${metrics.netProfit.toFixed(2)}**).`;
   }
 
-  // 0b. Thanks / brief acknowledgments
+  // 0c. Everyday conversational openers ("aku mau tanya", "apa kabar", "lagi apa", etc.)
   if (
-    /^(makasih|terima kasih|terimakasih|thanks|thank you|thx|tq|oke+|ok+|siap|sip+|mantap+|keren+|bagus+|nice|good)[!?. ]*$/i.test(
+    q.includes('apa kabar') ||
+    q.includes('gimana kabar') ||
+    q.includes('kabarnya') ||
+    q.includes('lagi apa') ||
+    q.includes('lagi ngapain') ||
+    q.includes('sedang apa')
+  ) {
+    return `Kabar baik, terima kasih sudah menyapa! Saya selalu siap menemani ngobrol atau membantu memeriksa statistik trading simulasi kamu. Kamu sendiri bagaimana harinya, ada yang ingin ditanyakan atau didiskusikan?`;
+  }
+
+  if (
+    q.includes('mau tanya') ||
+    q.includes('boleh tanya') ||
+    q.includes('tanya dong') ||
+    q.includes('nanya dong') ||
+    q.includes('mau nanya') ||
+    q.includes('ada pertanyaan') ||
+    q.includes('mau curhat') ||
+    q.includes('ngobrol yuk') ||
+    q.includes('temenin ngobrol')
+  ) {
+    return `Silakan, langsung tulis saja pertanyaan atau cerita kamu di sini!
+
+Kalau pertanyaannya seputar **data trading simulasi** (sesi, pair, drawdown, profit factor, ekuitas), saya bisa langsung menghitung secara instan. Kalau ingin **obrolan bebas dan penalaran sehari-hari yang lebih mendalam**, klik tombol **Muat Model AI** di kanan atas agar model **Qwen 2.5 (Bahasa Indonesia)** aktif langsung di GPU perangkatmu.`;
+  }
+
+  // 0d. Everyday mood & empathy replies
+  if (
+    q.includes('capek') ||
+    q.includes('lelah') ||
+    q.includes('stres') ||
+    q.includes('stress') ||
+    q.includes('pusing') ||
+    q.includes('ngantuk') ||
+    q.includes('burnout')
+  ) {
+    return `Kedengarannya kamu lagi butuh istirahat sebentar. Coba tarik napas pelan, minum air putih, dan jauhkan mata dari layar 10 sampai 15 menit dulu ya.
+
+Kalau sedang capek atau stres, sebaiknya jangan memaksakan diri mengambil keputusan penting atau membuka chart. Kalau sudah agak rileks, kita bisa lanjut ngobrol lagi kapan saja.`;
+  }
+
+  if (
+    q.includes('bosan') ||
+    q.includes('gabut') ||
+    q.includes('bingung mau ngapain') ||
+    q.includes('sepi')
+  ) {
+    return `Kalau lagi bosan, kita bisa ngobrol santai atau coba hal ringan! Misalnya kamu bisa eksplorasi **Dashboard Metrik** dengan klik filter sesi dan pair untuk lihat pola performanya, atau aktifkan **Muat Model AI (Qwen 2.5)** di kanan atas supaya kita bisa diskusi topik bebas apa pun dalam Bahasa Indonesia.`;
+  }
+
+  if (
+    q.includes('sedih') ||
+    q.includes('galau') ||
+    q.includes('kecewa') ||
+    q.includes('badmood')
+  ) {
+    return `Wajar kok sesekali merasa seperti itu, tidak perlu dipendam sendirian. Pelan-pelan saja, fokus ke satu hal kecil yang bisa bikin perasaanmu lebih tenang hari ini. Kalau mau cerita atau sekadar mengalihkan pikiran, saya siap mendengarkan di sini.`;
+  }
+
+  if (
+    q.includes('lapar') ||
+    q.includes('laper') ||
+    q.includes('makan apa') ||
+    q.includes('rekomendasi makan') ||
+    q.includes('minum kopi')
+  ) {
+    return `Jangan sampai telat makan ya! Kalau bingung pilih menu, makanan hangat seperti nasi goreng, soto ayam, mie kuah, atau ayam bakar biasanya aman dan bikin energi cepat balik. Jangan lupa minum air putih juga supaya tetap fokus.`;
+  }
+
+  if (
+    q.includes('senang') ||
+    q.includes('bahagia') ||
+    q.includes('semangat') ||
+    q.includes('alhamdulillah')
+  ) {
+    return `Ikut senang mendengarnya! Semoga energi positifnya bertahan seharian. Ada rencana seru atau hal menarik apa yang ingin kamu bahas sekarang?`;
+  }
+
+  // 0e. Thanks / brief acknowledgments
+  if (
+    /^(makasih|terima kasih|terimakasih|thanks|thank you|thx|tq|oke+|ok+|siap|sip+|mantap+|keren+|bagus+|nice|good|iya+|ya+)[!?. ]*$/i.test(
       q
     )
   ) {
-    return `### Sama-sama!
+    return `Sama-sama! Kalau ada pertanyaan lain atau mau lanjut ngobrol, langsung ketik saja ya.`;
+  }
 
-Jika ingin menggali lebih dalam dari **${metrics.totalTrades} data simulasi** ini, Anda bisa menanyakan perbandingan pair spesifik (misalnya XAUUSD atau EURUSD), evaluasi sesi terlemah, rasio payoff, atau aktifkan model **WebLLM** di kanan atas untuk diskusi naratif bebas.`;
+  // 0f. Language / feedback meta-questions
+  if (
+    q.includes('bahasa indonesia') ||
+    q.includes('pakai bahasa') ||
+    q.includes('kok gini') ||
+    q.includes('kok jawabnya') ||
+    q.includes('nggak nyambung') ||
+    q.includes('gak nyambung')
+  ) {
+    return `Saya sudah dikunci untuk selalu menjawab dalam **Bahasa Indonesia**.
+
+Saat ini saya masih berjalan di **Mode Deterministik** (mode ringan tanpa bobot model AI, sehingga baru menangani obrolan sehari-hari dasar, hitungan cepat, dan seluruh kalkulasi statistik trading). Supaya saya bisa berpikir dan menjawab **pertanyaan bebas sehari-hari seperti AI penuh**, silakan klik tombol **Muat Model AI** di kanan atas dan pilih **Qwen 2.5 (1.5B Balanced)**.`;
   }
 
   // 1. Safety Guardrail: refuse live trading signals, price predictions, or broker execution
@@ -81,18 +189,21 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
   // 2. Identity & Help query
   if (
     q.includes('siapa kamu') ||
+    q.includes('kamu siapa') ||
     q.includes('apa itu aether') ||
     q.includes('fitur aether') ||
     q.includes('bisa kamu analisis') ||
+    q.includes('kamu bisa apa') ||
     q.includes('cara pakai') ||
     q.includes('bantuan') ||
     q.includes('help')
   ) {
     return `### Tentang AETHER AI V3 (Deterministik)
 
-Saya adalah **AETHER AI V3**, asisten inteligensi kuantitatif lokal untuk analisis performa trading journal yang berjalan sepenuhnya di peramban Anda tanpa backend cloud atau API key.
+Saya adalah **AETHER AI V3**, asisten AI lokal berbahasa Indonesia yang berjalan sepenuhnya di peramban Anda tanpa server cloud atau API key.
 
-**Kemampuan Saat Ini (${metrics.totalTrades} Transaksi Simulasi):**
+**Yang Bisa Saya Lakukan Saat Ini (${metrics.totalTrades} Transaksi Simulasi):**
+- **Obrolan Sehari-hari:** Menyapa, berdiskusi ringan, dan menghitung operasi matematika dasar (aktifkan **Muat Model AI** untuk penalaran bebas penuh dengan Qwen 2.5).
 - **Analisis Sesi:** Perbandingan performa sesi London, New York, dan Asia.
 - **Analisis Pair/Aset:** Peringkat instrumen terbaik dan terburuk berdasarkan Win Rate dan Net Profit.
 - **Manajemen Risiko:** Evaluasi Maximum Drawdown, Average Loss, dan Payoff Ratio.
@@ -309,8 +420,23 @@ Statistik konsistensi dari ${metrics.totalTrades} transaksi simulasi:
 - Pertahankan risiko tetap per transaksi agar euforia setelah ${metrics.maxConsecutiveWins} kemenangan beruntun tidak memicu overtrading.`;
   }
 
-  // 9. General Performance summary
-  return `### Ringkasan Evaluasi Kinerja Trading (Deterministik)
+  // 9. Explicit Trading Summary request
+  if (
+    q.includes('ringkas') ||
+    q.includes('rangkum') ||
+    q.includes('evaluasi') ||
+    q.includes('performa') ||
+    q.includes('statistik') ||
+    q.includes('kinerja') ||
+    q.includes('laporan') ||
+    q.includes('report') ||
+    q.includes('trading') ||
+    q.includes('trade') ||
+    q.includes('jurnal') ||
+    q.includes('profit') ||
+    q.includes('hasil')
+  ) {
+    return `### Ringkasan Evaluasi Kinerja Trading (Deterministik)
 
 Berikut ringkasan statistik dari dataset simulasi:
 
@@ -324,4 +450,10 @@ Berikut ringkasan statistik dari dataset simulasi:
 - **Max Loss Streak:** ${metrics.maxConsecutiveLosses} trade berturut-turut.
 
 *Catatan: Jawaban ini diproses langsung oleh engine deterministik bawaan tanpa memerlukan koneksi model WebLLM.*`;
+  }
+
+  // 10. Conversational fallback for open-ended everyday questions before WebLLM is loaded
+  return `Pertanyaan yang menarik! Saat ini AETHER masih berada di **Mode Deterministik** (mode ringan tanpa bobot LLM, sehingga baru bisa menjawab obrolan dasar, hitungan cepat, dan analisis statistik dari ${metrics.totalTrades} transaksi simulasi).
+
+Untuk **ngobrol bebas dan menjawab pertanyaan sehari-hari dengan penalaran AI penuh dalam Bahasa Indonesia**, klik tombol **Muat Model AI** di banner atas lalu pilih **Qwen 2.5 (1.5B Balanced)** atau **Qwen 2.5 (3B Smart)**. Atau kalau mau langsung cek statistik trading simulasi, klik salah satu topik cepat di bawah ini!`;
 }

@@ -67,10 +67,10 @@ export const WebGPUStatusBanner: React.FC<Props> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <CheckCircle2 size={16} color="#38bdf8" />
           <span>
-            <strong>WebGPU Aktif:</strong> Perangkat Anda mendukung akselerasi lokal ({capability.adapterName || 'GPU Terdeteksi'}).{' '}
+            <strong>WebGPU Aktif ({capability.adapterName || 'GPU Terdeteksi'}):</strong>{' '}
             {hasConsented
-              ? 'Izin model sudah aktif. Klik untuk memuat model ke memori GPU sesi ini.'
-              : 'Model AI lokal belum diunduh ke browser.'}
+              ? 'Klik Muat Ulang Model AI untuk mengaktifkan Qwen 2.5 (obrolan bebas & penalaran Bahasa Indonesia).'
+              : 'Saat ini di Mode Deterministik (statistik & obrolan dasar). Klik Muat Model AI agar bisa ngobrol bebas & reasoning sehari-hari dalam Bahasa Indonesia.'}
           </span>
         </div>
         <button

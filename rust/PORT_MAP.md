@@ -7,7 +7,7 @@
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original |
 | --- | --- | --- | --- | ---: | ---: | --- |
 | `src/analytics/` | `rust/analytics-rs` | `calculateTradeMetrics`, `createEmptyMetrics` | - | 218 | 218/218 | unchanged |
-| `src/llm/` | `rust/llm-rs` | `generateDeterministicInsight` | `AetherLLMEngine`, `detectWebGPU` | 242 | 242/242 | unchanged |
+| `src/llm/` | `rust/llm-rs` | `generateDeterministicInsight` | `AetherLLMEngine`, `detectWebGPU` | 245 | 245/245 | unchanged |
 
 ## Not ported yet
 

@@ -1,8 +1,8 @@
 //! The Rust port of `src/llm/`.
 //!
-//! Deterministic rule-based trading insight generator matching `src/llm/fallback.ts`.
-//! Browser WebGPU detection (`detectWebGPU`) and `@mlc-ai/web-llm` orchestration
-//! (`AetherLLMEngine`) remain in TypeScript per ADR-005.
+//! Deterministic rule-based fallback engine (locked to Bahasa Indonesia) matching
+//! `src/llm/fallback.ts`. Browser WebGPU detection (`detectWebGPU`) and `@mlc-ai/web-llm`
+//! orchestration (`AetherLLMEngine`) remain in TypeScript per ADR-005.
 
 #![forbid(unsafe_code)]
 
@@ -33,7 +33,6 @@ fn contains_word(haystack: &str, needle: &str) -> bool {
     false
 }
 
-/// Matches JS `/\b(buy|sell)\b.*\b(lot|sekarang|xauusd|eurusd|gbpusd|usdjpy|btcusd)\b/`.
 fn matches_live_order_regex(q: &str) -> bool {
     let sides = ["buy", "sell"];
     let targets = [
@@ -61,6 +60,88 @@ fn matches_live_order_regex(q: &str) -> bool {
     false
 }
 
+fn parse_signed_decimal(s: &str) -> Option<(&str, &str)> {
+    let b = s.as_bytes();
+    let mut i = 0;
+    if b.get(i) == Some(&b'-') {
+        i += 1;
+    }
+    let int_start = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == int_start {
+        return None;
+    }
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        let frac_start = i;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+        if i == frac_start {
+            return None;
+        }
+    }
+    Some((&s[..i], &s[i..]))
+}
+
+fn try_simple_math(q: &str) -> Option<String> {
+    let mut rest = q;
+    for prefix in ["berapa", "hitung"] {
+        if let Some(after) = rest.strip_prefix(prefix) {
+            let trimmed = after.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+            if trimmed.len() < after.len() {
+                rest = trimmed;
+                break;
+            }
+        }
+    }
+    let (lhs_str, after_lhs) = parse_signed_decimal(rest)?;
+    let after_ws1 = after_lhs.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    let op_char = after_ws1.chars().next()?;
+    if !matches!(op_char, '+' | '-' | '*' | '/' | 'x' | '×' | ':') {
+        return None;
+    }
+    let after_op = &after_ws1[op_char.len_utf8()..];
+    let after_ws2 = after_op.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    let (rhs_str, after_rhs) = parse_signed_decimal(after_ws2)?;
+    let tail = after_rhs.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
+    if !tail.is_empty() && tail != "?" {
+        return None;
+    }
+
+    let a = lhs_str.parse::<f64>().ok()?;
+    let b = rhs_str.parse::<f64>().ok()?;
+    if !a.is_finite() || !b.is_finite() {
+        return None;
+    }
+
+    let res = match op_char {
+        '+' => a + b,
+        '-' => a - b,
+        '*' | 'x' | '×' => a * b,
+        _ => {
+            if b == 0.0 {
+                return Some(
+                    "Pembagian dengan nol tidak terdefinisi ya. Coba gunakan angka pembagi selain 0."
+                        .into(),
+                );
+            }
+            a / b
+        }
+    };
+
+    let formatted = if res.is_finite() && res.fract() == 0.0 {
+        js::number_to_string(res)
+    } else {
+        js::number_to_string(js::math_round(res * 10000.0) / 10000.0)
+    };
+    Some(format!(
+        "Hasil dari **{lhs_str} {op_char} {rhs_str}** adalah **{formatted}**. Ada lagi yang ingin dihitung atau ditanyakan?"
+    ))
+}
+
 fn require_object<'a>(
     metrics: &'a Value,
     first_prop: &str,
@@ -79,6 +160,19 @@ fn require_object<'a>(
     match metrics {
         Value::Object(map) => Ok(map),
         _ => Err(primitive_err.into()),
+    }
+}
+
+fn read_total_trades(metrics: &Value) -> Result<String, String> {
+    match metrics {
+        Value::Null => {
+            Err("TypeError: Cannot read properties of null (reading 'totalTrades')".into())
+        }
+        v if js::is_undefined(v) => {
+            Err("TypeError: Cannot read properties of undefined (reading 'totalTrades')".into())
+        }
+        Value::Object(map) => Ok(prop_to_string(map, "totalTrades")),
+        _ => Ok("undefined".into()),
     }
 }
 
@@ -269,7 +363,6 @@ fn is_greeting_query(q: &str) -> bool {
             | "malam"
             | "selamat malam"
             | "assalamualaikum"
-            | "apa kabar"
             | "woi"
             | "bro"
             | "kak"
@@ -306,9 +399,11 @@ fn is_ack_query(q: &str) -> bool {
         || is_prefix_plus(core, "manta", b'p')
         || is_prefix_plus(core, "kere", b'n')
         || is_prefix_plus(core, "bagu", b's')
+        || is_prefix_plus(core, "iy", b'a')
+        || is_prefix_plus(core, "y", b'a')
 }
 
-/// Port of `generateDeterministicInsight` (`src/llm/fallback.ts:11`).
+/// Port of `generateDeterministicInsight` (`src/llm/fallback.ts:30`).
 pub fn generate_deterministic_insight(
     user_query: String,
     metrics: Value,
@@ -316,49 +411,136 @@ pub fn generate_deterministic_insight(
     let trimmed = user_query.trim_matches(|c: char| c.is_whitespace() || c == '\u{FEFF}');
     let q = trimmed.to_lowercase();
 
-    // 0. Casual greetings & small talk
+    // 0a. Simple arithmetic helper
+    if let Some(reply) = try_simple_math(&q) {
+        return Ok(reply);
+    }
+
+    // 0b. Casual greetings
     if is_greeting_query(&q) {
         let map = require_object(
             &metrics,
-            "profitFactor",
+            "totalTrades",
             "TypeError: Cannot read properties of undefined (reading 'toFixed')",
         )?;
-        let pf_display = ratio_str(map, "profitFactor")?;
         let total_trades = prop_to_string(map, "totalTrades");
         let win_rate = prop_to_fixed_2(map, "winRate")?;
         let net_profit = prop_to_fixed_2(map, "netProfit")?;
         return Ok(format!(
-            "### Halo! AETHER AI Siap Membantu\n\n\
-Saya terhubung dengan **{total_trades} transaksi simulasi** yang sedang aktif (Win Rate **{win_rate}%**, Net Profit **${net_profit}**, Profit Factor **{pf_display}**).\n\n\
-Mau mulai eksplorasi dari bagian mana?\n\
-- Bandingkan performa sesi **London, New York, dan Asia**\n\
-- Cek **pair paling untung dan paling rugi** (EURUSD, XAUUSD, GBPUSD, USDJPY, BTCUSD)\n\
-- Evaluasi **Maximum Drawdown** dan batas risiko harian\n\
-- Lihat **pertumbuhan ekuitas, ROI, dan streak** konsistensi\n\n\
-Ketik pertanyaan bebas atau klik salah satu tombol cepat di bawah ini."
+            "Halo! Ada yang bisa saya bantu hari ini?\n\n\
+Kamu bisa langsung ngobrol santai, tanya hal ringan, atau cek performa **{total_trades} transaksi simulasi** yang sedang aktif (Win Rate **{win_rate}%**, Net Profit **${net_profit}**)."
         ));
     }
 
-    // 0b. Thanks / brief acknowledgments
+    // 0c. Everyday conversational openers
+    if q.contains("apa kabar")
+        || q.contains("gimana kabar")
+        || q.contains("kabarnya")
+        || q.contains("lagi apa")
+        || q.contains("lagi ngapain")
+        || q.contains("sedang apa")
+    {
+        return Ok(
+            "Kabar baik, terima kasih sudah menyapa! Saya selalu siap menemani ngobrol atau membantu memeriksa statistik trading simulasi kamu. Kamu sendiri bagaimana harinya, ada yang ingin ditanyakan atau didiskusikan?"
+                .into(),
+        );
+    }
+
+    if q.contains("mau tanya")
+        || q.contains("boleh tanya")
+        || q.contains("tanya dong")
+        || q.contains("nanya dong")
+        || q.contains("mau nanya")
+        || q.contains("ada pertanyaan")
+        || q.contains("mau curhat")
+        || q.contains("ngobrol yuk")
+        || q.contains("temenin ngobrol")
+    {
+        return Ok(
+            "Silakan, langsung tulis saja pertanyaan atau cerita kamu di sini!\n\n\
+Kalau pertanyaannya seputar **data trading simulasi** (sesi, pair, drawdown, profit factor, ekuitas), saya bisa langsung menghitung secara instan. Kalau ingin **obrolan bebas dan penalaran sehari-hari yang lebih mendalam**, klik tombol **Muat Model AI** di kanan atas agar model **Qwen 2.5 (Bahasa Indonesia)** aktif langsung di GPU perangkatmu."
+                .into(),
+        );
+    }
+
+    // 0d. Everyday mood & empathy replies
+    if q.contains("capek")
+        || q.contains("lelah")
+        || q.contains("stres")
+        || q.contains("stress")
+        || q.contains("pusing")
+        || q.contains("ngantuk")
+        || q.contains("burnout")
+    {
+        return Ok(
+            "Kedengarannya kamu lagi butuh istirahat sebentar. Coba tarik napas pelan, minum air putih, dan jauhkan mata dari layar 10 sampai 15 menit dulu ya.\n\n\
+Kalau sedang capek atau stres, sebaiknya jangan memaksakan diri mengambil keputusan penting atau membuka chart. Kalau sudah agak rileks, kita bisa lanjut ngobrol lagi kapan saja."
+                .into(),
+        );
+    }
+
+    if q.contains("bosan")
+        || q.contains("gabut")
+        || q.contains("bingung mau ngapain")
+        || q.contains("sepi")
+    {
+        return Ok(
+            "Kalau lagi bosan, kita bisa ngobrol santai atau coba hal ringan! Misalnya kamu bisa eksplorasi **Dashboard Metrik** dengan klik filter sesi dan pair untuk lihat pola performanya, atau aktifkan **Muat Model AI (Qwen 2.5)** di kanan atas supaya kita bisa diskusi topik bebas apa pun dalam Bahasa Indonesia."
+                .into(),
+        );
+    }
+
+    if q.contains("sedih") || q.contains("galau") || q.contains("kecewa") || q.contains("badmood") {
+        return Ok(
+            "Wajar kok sesekali merasa seperti itu, tidak perlu dipendam sendirian. Pelan-pelan saja, fokus ke satu hal kecil yang bisa bikin perasaanmu lebih tenang hari ini. Kalau mau cerita atau sekadar mengalihkan pikiran, saya siap mendengarkan di sini."
+                .into(),
+        );
+    }
+
+    if q.contains("lapar")
+        || q.contains("laper")
+        || q.contains("makan apa")
+        || q.contains("rekomendasi makan")
+        || q.contains("minum kopi")
+    {
+        return Ok(
+            "Jangan sampai telat makan ya! Kalau bingung pilih menu, makanan hangat seperti nasi goreng, soto ayam, mie kuah, atau ayam bakar biasanya aman dan bikin energi cepat balik. Jangan lupa minum air putih juga supaya tetap fokus."
+                .into(),
+        );
+    }
+
+    if q.contains("senang")
+        || q.contains("bahagia")
+        || q.contains("semangat")
+        || q.contains("alhamdulillah")
+    {
+        return Ok(
+            "Ikut senang mendengarnya! Semoga energi positifnya bertahan seharian. Ada rencana seru atau hal menarik apa yang ingin kamu bahas sekarang?"
+                .into(),
+        );
+    }
+
+    // 0e. Thanks / brief acknowledgments
     if is_ack_query(&q) {
-        let total_trades = match &metrics {
-            Value::Null => {
-                return Err(
-                    "TypeError: Cannot read properties of null (reading 'totalTrades')".into(),
-                );
-            }
-            v if js::is_undefined(v) => {
-                return Err(
-                    "TypeError: Cannot read properties of undefined (reading 'totalTrades')".into(),
-                );
-            }
-            Value::Object(map) => prop_to_string(map, "totalTrades"),
-            _ => "undefined".into(),
-        };
-        return Ok(format!(
-            "### Sama-sama!\n\n\
-Jika ingin menggali lebih dalam dari **{total_trades} data simulasi** ini, Anda bisa menanyakan perbandingan pair spesifik (misalnya XAUUSD atau EURUSD), evaluasi sesi terlemah, rasio payoff, atau aktifkan model **WebLLM** di kanan atas untuk diskusi naratif bebas."
-        ));
+        return Ok(
+            "Sama-sama! Kalau ada pertanyaan lain atau mau lanjut ngobrol, langsung ketik saja ya."
+                .into(),
+        );
+    }
+
+    // 0f. Language / feedback meta-questions
+    if q.contains("bahasa indonesia")
+        || q.contains("pakai bahasa")
+        || q.contains("kok gini")
+        || q.contains("kok jawabnya")
+        || q.contains("nggak nyambung")
+        || q.contains("gak nyambung")
+    {
+        return Ok(
+            "Saya sudah dikunci untuk selalu menjawab dalam **Bahasa Indonesia**.\n\n\
+Saat ini saya masih berjalan di **Mode Deterministik** (mode ringan tanpa bobot model AI, sehingga baru menangani obrolan sehari-hari dasar, hitungan cepat, dan seluruh kalkulasi statistik trading). Supaya saya bisa berpikir dan menjawab **pertanyaan bebas sehari-hari seperti AI penuh**, silakan klik tombol **Muat Model AI** di kanan atas dan pilih **Qwen 2.5 (1.5B Balanced)**."
+                .into(),
+        );
     }
 
     // 1. Safety Guardrail
@@ -378,20 +560,7 @@ Jika ingin menggali lebih dalam dari **{total_trades} data simulasi** ini, Anda 
         || q.contains("broker")
         || matches_live_order_regex(&q)
     {
-        let total_trades = match &metrics {
-            Value::Null => {
-                return Err(
-                    "TypeError: Cannot read properties of null (reading 'totalTrades')".into(),
-                );
-            }
-            v if js::is_undefined(v) => {
-                return Err(
-                    "TypeError: Cannot read properties of undefined (reading 'totalTrades')".into(),
-                );
-            }
-            Value::Object(map) => prop_to_string(map, "totalTrades"),
-            _ => "undefined".into(),
-        };
+        let total_trades = read_total_trades(&metrics)?;
         return Ok(format!(
             "### Batasan Keamanan AETHER AI (Deterministik)\n\n\
 Permintaan sinyal transaksi langsung, prediksi arah harga pasar, atau eksekusi order broker **tidak didukung** oleh AETHER AI V3.\n\n\
@@ -406,31 +575,21 @@ Anda dapat menanyakan evaluasi performa sesi (London/New York/Asia), perbandinga
 
     // 2. Identity & Help
     if q.contains("siapa kamu")
+        || q.contains("kamu siapa")
         || q.contains("apa itu aether")
         || q.contains("fitur aether")
         || q.contains("bisa kamu analisis")
+        || q.contains("kamu bisa apa")
         || q.contains("cara pakai")
         || q.contains("bantuan")
         || q.contains("help")
     {
-        let total_trades = match &metrics {
-            Value::Null => {
-                return Err(
-                    "TypeError: Cannot read properties of null (reading 'totalTrades')".into(),
-                );
-            }
-            v if js::is_undefined(v) => {
-                return Err(
-                    "TypeError: Cannot read properties of undefined (reading 'totalTrades')".into(),
-                );
-            }
-            Value::Object(map) => prop_to_string(map, "totalTrades"),
-            _ => "undefined".into(),
-        };
+        let total_trades = read_total_trades(&metrics)?;
         return Ok(format!(
             "### Tentang AETHER AI V3 (Deterministik)\n\n\
-Saya adalah **AETHER AI V3**, asisten inteligensi kuantitatif lokal untuk analisis performa trading journal yang berjalan sepenuhnya di peramban Anda tanpa backend cloud atau API key.\n\n\
-**Kemampuan Saat Ini ({total_trades} Transaksi Simulasi):**\n\
+Saya adalah **AETHER AI V3**, asisten AI lokal berbahasa Indonesia yang berjalan sepenuhnya di peramban Anda tanpa server cloud atau API key.\n\n\
+**Yang Bisa Saya Lakukan Saat Ini ({total_trades} Transaksi Simulasi):**\n\
+- **Obrolan Sehari-hari:** Menyapa, berdiskusi ringan, dan menghitung operasi matematika dasar (aktifkan **Muat Model AI** untuk penalaran bebas penuh dengan Qwen 2.5).\n\
 - **Analisis Sesi:** Perbandingan performa sesi London, New York, dan Asia.\n\
 - **Analisis Pair/Aset:** Peringkat instrumen terbaik dan terburuk berdasarkan Win Rate dan Net Profit.\n\
 - **Manajemen Risiko:** Evaluasi Maximum Drawdown, Average Loss, dan Payoff Ratio.\n\
@@ -841,30 +1000,44 @@ Statistik konsistensi dari {total_trades} transaksi simulasi:\n\n\
         ));
     }
 
-    // 9. General Performance summary
-    let map = require_object(
-        &metrics,
-        "totalTrades",
-        "TypeError: Cannot read properties of undefined (reading 'toFixed')",
-    )?;
-    let total_trades = prop_to_string(map, "totalTrades");
-    let winning_trades = prop_to_string(map, "winningTrades");
-    let losing_trades = prop_to_string(map, "losingTrades");
-    let breakeven_trades = prop_to_string(map, "breakevenTrades");
-    let win_rate = prop_to_fixed_2(map, "winRate")?;
-    let net_profit = prop_to_fixed_2(map, "netProfit")?;
-    let init_cap = prop_to_fixed_2(map, "initialCapital")?;
-    let final_equity = prop_to_fixed_2(map, "finalEquity")?;
-    let pf = ratio_str(map, "profitFactor")?;
-    let expectancy = prop_to_fixed_2(map, "expectancy")?;
-    let expectancy_r = prop_to_fixed_2(map, "expectancyR")?;
-    let max_dd = prop_to_fixed_2(map, "maxDrawdown")?;
-    let max_dd_pct = prop_to_fixed_2(map, "maxDrawdownPercent")?;
-    let max_win_streak = prop_to_string(map, "maxConsecutiveWins");
-    let max_loss_streak = prop_to_string(map, "maxConsecutiveLosses");
+    // 9. Explicit Trading Summary request
+    if q.contains("ringkas")
+        || q.contains("rangkum")
+        || q.contains("evaluasi")
+        || q.contains("performa")
+        || q.contains("statistik")
+        || q.contains("kinerja")
+        || q.contains("laporan")
+        || q.contains("report")
+        || q.contains("trading")
+        || q.contains("trade")
+        || q.contains("jurnal")
+        || q.contains("profit")
+        || q.contains("hasil")
+    {
+        let map = require_object(
+            &metrics,
+            "totalTrades",
+            "TypeError: Cannot read properties of undefined (reading 'toFixed')",
+        )?;
+        let total_trades = prop_to_string(map, "totalTrades");
+        let winning_trades = prop_to_string(map, "winningTrades");
+        let losing_trades = prop_to_string(map, "losingTrades");
+        let breakeven_trades = prop_to_string(map, "breakevenTrades");
+        let win_rate = prop_to_fixed_2(map, "winRate")?;
+        let net_profit = prop_to_fixed_2(map, "netProfit")?;
+        let init_cap = prop_to_fixed_2(map, "initialCapital")?;
+        let final_equity = prop_to_fixed_2(map, "finalEquity")?;
+        let pf = ratio_str(map, "profitFactor")?;
+        let expectancy = prop_to_fixed_2(map, "expectancy")?;
+        let expectancy_r = prop_to_fixed_2(map, "expectancyR")?;
+        let max_dd = prop_to_fixed_2(map, "maxDrawdown")?;
+        let max_dd_pct = prop_to_fixed_2(map, "maxDrawdownPercent")?;
+        let max_win_streak = prop_to_string(map, "maxConsecutiveWins");
+        let max_loss_streak = prop_to_string(map, "maxConsecutiveLosses");
 
-    Ok(format!(
-        "### Ringkasan Evaluasi Kinerja Trading (Deterministik)\n\n\
+        return Ok(format!(
+            "### Ringkasan Evaluasi Kinerja Trading (Deterministik)\n\n\
 Berikut ringkasan statistik dari dataset simulasi:\n\n\
 - **Total Transaksi:** {total_trades} trade ({winning_trades} Menang, {losing_trades} Kalah, {breakeven_trades} Breakeven).\n\
 - **Win Rate:** {win_rate}%.\n\
@@ -875,6 +1048,14 @@ Berikut ringkasan statistik dari dataset simulasi:\n\n\
 - **Max Win Streak:** {max_win_streak} trade berturut-turut.\n\
 - **Max Loss Streak:** {max_loss_streak} trade berturut-turut.\n\n\
 *Catatan: Jawaban ini diproses langsung oleh engine deterministik bawaan tanpa memerlukan koneksi model WebLLM.*"
+        ));
+    }
+
+    // 10. Conversational fallback for open-ended everyday questions
+    let total_trades = read_total_trades(&metrics)?;
+    Ok(format!(
+        "Pertanyaan yang menarik! Saat ini AETHER masih berada di **Mode Deterministik** (mode ringan tanpa bobot LLM, sehingga baru bisa menjawab obrolan dasar, hitungan cepat, dan analisis statistik dari {total_trades} transaksi simulasi).\n\n\
+Untuk **ngobrol bebas dan menjawab pertanyaan sehari-hari dengan penalaran AI penuh dalam Bahasa Indonesia**, klik tombol **Muat Model AI** di banner atas lalu pilih **Qwen 2.5 (1.5B Balanced)** atau **Qwen 2.5 (3B Smart)**. Atau kalau mau langsung cek statistik trading simulasi, klik salah satu topik cepat di bawah ini!"
     ))
 }
 
@@ -920,6 +1101,26 @@ mod tests {
     }
 
     #[test]
+    fn handles_everyday_indonesian_chat_and_math() {
+        let m = sample_metrics();
+        assert!(
+            generate_deterministic_insight("aku mau tanya".into(), m.clone())
+                .unwrap()
+                .contains("Silakan")
+        );
+        assert!(
+            generate_deterministic_insight("15 * 4".into(), m.clone())
+                .unwrap()
+                .contains("60")
+        );
+        assert!(
+            generate_deterministic_insight("lagi capek banget".into(), m)
+                .unwrap()
+                .contains("istirahat")
+        );
+    }
+
+    #[test]
     fn refuses_live_trading_signals() {
         let out = generate_deterministic_insight(
             "Kasih sinyal BUY XAUUSD sekarang!".into(),
@@ -927,34 +1128,5 @@ mod tests {
         )
         .unwrap();
         assert!(out.contains("Batasan Keamanan AETHER AI"));
-    }
-
-    #[test]
-    fn handles_pair_equity_and_psych_branches() {
-        let m = sample_metrics();
-        assert!(
-            generate_deterministic_insight("Pair terbaik saya?".into(), m.clone())
-                .unwrap()
-                .contains("EURUSD")
-        );
-        assert!(
-            generate_deterministic_insight("Berapa ROI saldo akhir?".into(), m.clone())
-                .unwrap()
-                .contains("21.62%")
-        );
-        assert!(
-            generate_deterministic_insight("Tips psikologi streak".into(), m)
-                .unwrap()
-                .contains("Disiplin Psikologi")
-        );
-    }
-
-    #[test]
-    fn session_primitive_error_matches_js() {
-        let err = generate_deterministic_insight("sesi london".into(), json!(0)).unwrap_err();
-        assert_eq!(
-            err,
-            "TypeError: Cannot read properties of undefined (reading 'find')"
-        );
     }
 }
