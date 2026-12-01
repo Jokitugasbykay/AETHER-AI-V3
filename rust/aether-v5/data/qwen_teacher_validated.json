@@ -1,0 +1,385 @@
+{
+  "teacher_a": "Qwen/Qwen2.5-1.5B-Instruct (onnx-community q4)",
+  "teacher_a_license": "Apache-2.0",
+  "teacher_b_validator": "intfloat/multilingual-e5-small (q8)",
+  "teacher_b_license": "MIT",
+  "stats": {
+    "reply_accepted": 17,
+    "reply_rejected": 1,
+    "paraphrase_accepted": 24,
+    "paraphrase_rejected": 1
+  },
+  "validated_replies": [
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "greeting",
+      "intent": "joki_greeting",
+      "style": "casual",
+      "user": "halo kak, lagi aktif gak?",
+      "reply": "Ya, saya masih aktif dan siap membantu!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "greeting",
+      "intent": "joki_greeting",
+      "style": "formal",
+      "user": "Selamat pagi, saya ingin bertanya.",
+      "reply": "Selamat pagi!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "acknowledgement",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "oh ok siap",
+      "reply": "terima kasih!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "acknowledgement",
+      "intent": "casual_smalltalk",
+      "style": "neutral",
+      "user": "baik, sudah paham penjelasannya",
+      "reply": "Terima kasih!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "gratitude",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "makasih banyak ya kak",
+      "reply": "Terkadernya!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "gratitude",
+      "intent": "casual_smalltalk",
+      "style": "formal",
+      "user": "Terima kasih atas informasinya.",
+      "reply": "Baik sekali!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "confirmation",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "iya benar yang itu",
+      "reply": "Ya, benar yang itu.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "rejection",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "gak jadi deh kak, batal aja",
+      "reply": "Terima kasih atas kunjungan Anda.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "correction",
+      "intent": "clarify_ambiguous",
+      "style": "casual",
+      "user": "eh bukan itu maksudku tadi",
+      "reply": "terima kasih atas pendapat Anda.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "hesitation",
+      "intent": "clarify_ambiguous",
+      "style": "casual",
+      "user": "hmm bentar ya aku mikir dulu",
+      "reply": "terima kasih atas pertanyaanmu.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "clarification",
+      "intent": "clarify_ambiguous",
+      "style": "neutral",
+      "user": "maksudnya gimana ya? boleh diperjelas?",
+      "reply": "Tentu saja!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "small_talk",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "capek banget hari ini habis kuliah",
+      "reply": "Tentu, itu yang biasa dilakukan setelah belajar sambil mengejar tugas.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "small_talk",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "aku mau makan dulu lapar nih",
+      "reply": "oke, silahkan menikmati makanan Anda.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "topic_transition",
+      "intent": "topic_switch",
+      "style": "casual",
+      "user": "bentar ganti topik dulu ya",
+      "reply": "Baik, saya akan menemani Anda sekarang.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "conversation_closure",
+      "intent": "casual_smalltalk",
+      "style": "casual",
+      "user": "oke cukup itu aja dulu, dadah",
+      "reply": "terima kasih telah menggunakan layanan kami!",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "complaint",
+      "intent": "clarify_ambiguous",
+      "style": "casual",
+      "user": "kok jawabannya gak nyambung sih?",
+      "reply": "Sorry for the confusion, I'll make sure to respond more clearly next time.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "dialogue_reply",
+      "dialogue_act": "information_request",
+      "intent": "out_of_domain",
+      "style": "neutral",
+      "user": "siapa presiden pertama amerika serikat?",
+      "reply": "Presiden pertama Amerika Serikat adalah George Washington.",
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    }
+  ],
+  "validated_paraphrases": [
+    {
+      "kind": "paraphrase",
+      "intent": "joki_price_quote",
+      "dialogue_act": "information_request",
+      "seed": "berapa biaya jasa makalah per lembar?",
+      "text": "berapa harga jasa membuat sertifikat pendidikan?",
+      "e5_cosine": 0.8505,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_service_detail",
+      "dialogue_act": "information_request",
+      "seed": "apakah jasa poster sudah termasuk cetak fisik?",
+      "text": "apakah jasa poster termasuk cetak fisik?",
+      "e5_cosine": 0.9948,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_payment_policy",
+      "dialogue_act": "information_request",
+      "seed": "apakah pembayaran di website bisa uang muka setengah dulu?",
+      "text": "apakah transfer ke rekening bisa uang muka sebagian dulu?",
+      "e5_cosine": 0.8889,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_payment_issue",
+      "dialogue_act": "complaint",
+      "seed": "saya sudah bayar lewat QRIS tapi status pesanan masih menunggu",
+      "text": "pesanan saya telah dibayar melalui QRIS tetapi statusnya masih belum diketahui.",
+      "e5_cosine": 0.9464,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_payment_issue",
+      "dialogue_act": "complaint",
+      "seed": "saya sudah bayar lewat QRIS tapi status pesanan masih menunggu",
+      "text": "status pesananku di QRIS masih dalam proses dan belum selesai.",
+      "e5_cosine": 0.9312,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_checkout_guidance",
+      "dialogue_act": "information_request",
+      "seed": "bagaimana cara pesan layanan tanpa membuat akun?",
+      "text": "bagaimana caranya untuk memesan layanan tanpa membuat akun?",
+      "e5_cosine": 0.9716,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_order_tracking",
+      "dialogue_act": "information_request",
+      "seed": "bagaimana cara mengecek progres pesanan memakai kode order?",
+      "text": "bagaimana caranya untuk melihat status pesanan menggunakan nomor pesanan?",
+      "e5_cosine": 0.881,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_warranty_claim",
+      "dialogue_act": "information_request",
+      "seed": "akun gemini pro saya error padahal baru dibeli beberapa hari lalu",
+      "text": "Akun Gemini Pro Anda mengalami kesalahan meskipun baru diperoleh beberapa hari lalu.",
+      "e5_cosine": 0.9191,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_revision_refund",
+      "dialogue_act": "information_request",
+      "seed": "berapa kali jatah revisi yang didapat untuk layanan reguler?",
+      "text": "berapa kali revisi yang diterima untuk layanan reguler?",
+      "e5_cosine": 0.9655,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_human_admin",
+      "dialogue_act": "action_request",
+      "seed": "saya ingin bicara langsung dengan admin manusia",
+      "text": "saya mengajukan pertemuan langsung dengan petugas manusia.",
+      "e5_cosine": 0.9166,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "joki_privacy_security",
+      "dialogue_act": "information_request",
+      "seed": "apakah file dokumen tugas saya dijaga kerahasiaannya?",
+      "text": "apakah Anda memblokir file dokumen tugas Anda dari akses publik?",
+      "e5_cosine": 0.8933,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_session_compare",
+      "dialogue_act": "action_request",
+      "seed": "bandingkan performa sesi trading London, New York, dan Asia",
+      "text": "Perbedaan antara performa trading di London, New York, dan Asia sama-sama.",
+      "e5_cosine": 0.9366,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_session_compare",
+      "dialogue_act": "action_request",
+      "seed": "bandingkan performa sesi trading London, New York, dan Asia",
+      "text": "Dua pilihan lainnya:",
+      "e5_cosine": 0.8098,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_session_compare",
+      "dialogue_act": "action_request",
+      "seed": "bandingkan performa sesi trading London, New York, dan Asia",
+      "text": "Perbandingan antar sesi trading London, New York, dan Asia",
+      "e5_cosine": 0.9849,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_pair_analysis",
+      "dialogue_act": "information_request",
+      "seed": "pasangan mata uang mana yang profitnya paling bagus dan paling rugi?",
+      "text": "pasangan mata uang yang profitnya paling bagus adalah EUR/USD.",
+      "e5_cosine": 0.8865,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_pair_analysis",
+      "dialogue_act": "information_request",
+      "seed": "pasangan mata uang mana yang profitnya paling bagus dan paling rugi?",
+      "text": "pasangan mata uang yang profitnya paling rugi adalah USD/CAD.",
+      "e5_cosine": 0.9072,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_risk_drawdown",
+      "dialogue_act": "information_request",
+      "seed": "berapa penurunan drawdown terbesar pada jurnal trading saya?",
+      "text": "berapa besar kerugian tertinggi dalam jurnal perdagangan saya?",
+      "e5_cosine": 0.9334,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_metric_summary",
+      "dialogue_act": "information_request",
+      "seed": "tampilkan ringkasan win rate, profit factor, dan net profit",
+      "text": "Nilai persentase kemenangan (win rate)",
+      "e5_cosine": 0.8879,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_metric_summary",
+      "dialogue_act": "information_request",
+      "seed": "tampilkan ringkasan win rate, profit factor, dan net profit",
+      "text": "Kebenaran peluang untung (profit factor)",
+      "e5_cosine": 0.8888,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_metric_summary",
+      "dialogue_act": "information_request",
+      "seed": "tampilkan ringkasan win rate, profit factor, dan net profit",
+      "text": "Keuntungan total (net profit)",
+      "e5_cosine": 0.8881,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_concept_explain",
+      "dialogue_act": "information_request",
+      "seed": "jelaskan perbedaan profit factor dengan expectancy dalam trading",
+      "text": "Profit Factor (PF) adalah metrik yang mengukur tingkat keuntungan dari setiap lot yang dijual.",
+      "e5_cosine": 0.8575,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "trade_concept_explain",
+      "dialogue_act": "information_request",
+      "seed": "jelaskan perbedaan profit factor dengan expectancy dalam trading",
+      "text": "Expectancy mencerminkan seberapa banyak uang yang diperoleh atau kerugikan berdasarkan peluang dan hasilnya.",
+      "e5_cosine": 0.8579,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "topic_switch",
+      "dialogue_act": "topic_transition",
+      "seed": "sebentar kita ganti bahasan ke topik lain ya",
+      "text": "boleh saja, tapi tetap fokus pada topik tersebut.",
+      "e5_cosine": 0.8493,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    },
+    {
+      "kind": "paraphrase",
+      "intent": "out_of_domain",
+      "dialogue_act": "information_request",
+      "seed": "mengapa gunung berapi bisa meletus secara geologis?",
+      "text": "karena adanya keadaan alam yang memicu aktivitas magma di dalamnya.",
+      "e5_cosine": 0.8063,
+      "teacher": "Qwen/Qwen2.5-1.5B-Instruct (Apache-2.0, q4)"
+    }
+  ]
+}

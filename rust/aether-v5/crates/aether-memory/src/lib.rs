@@ -1,14 +1,56 @@
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
-use aether_core::{CognitiveIntent, DomainId, Hypothesis};
+use aether_core::{CognitiveIntent, DialogueAct, DomainId, Hypothesis};
 use serde::{Deserialize, Serialize};
+
+pub const MAX_EPISODIC_TURNS: usize = 16;
+pub const MAX_SEMANTIC_SLOTS: usize = 24;
+pub const STALE_TURN_DECAY_LIMIT: usize = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FactValidity {
+    Active,
+    Corrected,
+    Tentative,
+    Unverified,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SemanticFactSlot {
+    pub key: String,
+    pub value: String,
+    pub validity: FactValidity,
+    pub updated_turn: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EpisodicTurn {
+    pub turn_idx: usize,
+    pub intent: CognitiveIntent,
+    pub dialogue_act: DialogueAct,
+    pub reply_preview: String,
+    pub invalidated: bool,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkingMemory {
     pub active_goal: Option<CognitiveIntent>,
+    pub last_dialogue_act: Option<DialogueAct>,
     pub pending_slots: Vec<String>,
     pub hypotheses_count: usize,
+    pub active_unit_price: Option<u64>,
+    pub active_min_volume: Option<u64>,
+    pub active_requested_volume: Option<u64>,
+    pub active_budget_idr: Option<u64>,
+    pub stale_turns_without_mention: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProceduralRuleStat {
+    pub rule_id: String,
+    pub applied_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -25,7 +67,11 @@ pub struct CognitiveSessionState {
     pub active_session: Option<String>,
     pub escalated_keys: Vec<String>,
     pub recent_intents: Vec<CognitiveIntent>,
+    pub recent_reply_hashes: Vec<u64>,
     pub working: WorkingMemory,
+    pub episodic: Vec<EpisodicTurn>,
+    pub semantic_slots: Vec<SemanticFactSlot>,
+    pub procedural_stats: Vec<ProceduralRuleStat>,
 }
 
 impl CognitiveSessionState {
@@ -43,30 +89,149 @@ impl CognitiveSessionState {
             active_session: None,
             escalated_keys: Vec::new(),
             recent_intents: Vec::new(),
+            recent_reply_hashes: Vec::new(),
             working: WorkingMemory {
                 active_goal: None,
+                last_dialogue_act: None,
                 pending_slots: Vec::new(),
                 hypotheses_count: 0,
+                active_unit_price: None,
+                active_min_volume: None,
+                active_requested_volume: None,
+                active_budget_idr: None,
+                stale_turns_without_mention: 0,
             },
+            episodic: Vec::new(),
+            semantic_slots: Vec::new(),
+            procedural_stats: Vec::new(),
         }
     }
 
-    /// Clears stale task context on explicit TopicSwitch or SelfCorrection without erasing user identity.
+    /// Clears stale task context on explicit TopicSwitch without erasing user identity.
     pub fn invalidate_stale_context(&mut self) {
         self.active_service = None;
         self.active_product = None;
         self.purchase_days_ago = None;
         self.working.active_goal = None;
         self.working.pending_slots.clear();
+        self.working.active_unit_price = None;
+        self.working.active_min_volume = None;
+        self.working.active_requested_volume = None;
+        self.working.active_budget_idr = None;
+        self.working.stale_turns_without_mention = 0;
+        for slot in &mut self.semantic_slots {
+            if slot.validity == FactValidity::Active {
+                slot.validity = FactValidity::Tentative;
+            }
+        }
     }
 
-    pub fn update_after_decision(&mut self, hyp: &Hypothesis, escalation_key: Option<&str>) {
+    /// Explicitly marks the immediately preceding interpretation & active slots as Corrected
+    /// when the user says e.g. "bukan itu maksudku".
+    pub fn correct_previous_interpretation(&mut self) {
+        if let Some(last) = self.episodic.last_mut() {
+            last.invalidated = true;
+        }
+        self.working.active_goal = None;
+        self.working.pending_slots.clear();
+        self.working.active_unit_price = None;
+        self.working.active_min_volume = None;
+        self.working.active_requested_volume = None;
+        self.working.active_budget_idr = None;
+        self.active_service = None;
+        self.active_product = None;
+        for slot in &mut self.semantic_slots {
+            if slot.updated_turn + 1 >= self.turn_count && slot.validity == FactValidity::Active {
+                slot.validity = FactValidity::Corrected;
+            }
+        }
+    }
+
+    /// Decays active task context when the user talks about unrelated turns for > STALE_TURN_DECAY_LIMIT.
+    pub fn decay_if_stale(&mut self, domain_entity_mentioned: bool, refers_to_prior: bool) {
+        if domain_entity_mentioned || refers_to_prior {
+            self.working.stale_turns_without_mention = 0;
+        } else {
+            self.working.stale_turns_without_mention += 1;
+            if self.working.stale_turns_without_mention >= STALE_TURN_DECAY_LIMIT {
+                self.active_service = None;
+                self.active_product = None;
+                self.working.active_goal = None;
+            }
+        }
+    }
+
+    pub fn upsert_semantic_slot(&mut self, key: &str, value: &str, validity: FactValidity) {
+        if let Some(existing) = self.semantic_slots.iter_mut().find(|s| s.key == key) {
+            existing.value = value.to_string();
+            existing.validity = validity;
+            existing.updated_turn = self.turn_count;
+            return;
+        }
+        if self.semantic_slots.len() >= MAX_SEMANTIC_SLOTS {
+            self.semantic_slots.remove(0);
+        }
+        self.semantic_slots.push(SemanticFactSlot {
+            key: key.to_string(),
+            value: value.to_string(),
+            validity,
+            updated_turn: self.turn_count,
+        });
+    }
+
+    pub fn record_procedural_rule(&mut self, rule_id: &str) {
+        if let Some(entry) = self.procedural_stats.iter_mut().find(|r| r.rule_id == rule_id) {
+            entry.applied_count += 1;
+            return;
+        }
+        if self.procedural_stats.len() < 32 {
+            self.procedural_stats.push(ProceduralRuleStat {
+                rule_id: rule_id.to_string(),
+                applied_count: 1,
+            });
+        }
+    }
+
+    pub fn update_after_decision(
+        &mut self,
+        hyp: &Hypothesis,
+        escalation_key: Option<&str>,
+        reply_preview: &str,
+        reply_hash: u64,
+    ) {
         self.turn_count += 1;
         if self.recent_intents.len() >= 8 {
             self.recent_intents.remove(0);
         }
         self.recent_intents.push(hyp.intent);
-        self.working.active_goal = Some(hyp.intent);
+
+        if self.recent_reply_hashes.len() >= 6 {
+            self.recent_reply_hashes.remove(0);
+        }
+        self.recent_reply_hashes.push(reply_hash);
+
+        if !hyp.dialogue_act.is_social_or_discourse() {
+            self.working.active_goal = Some(hyp.intent);
+        }
+        self.working.last_dialogue_act = Some(hyp.dialogue_act);
+
+        if self.episodic.len() >= MAX_EPISODIC_TURNS {
+            self.episodic.remove(0);
+        }
+        self.episodic.push(EpisodicTurn {
+            turn_idx: self.turn_count,
+            intent: hyp.intent,
+            dialogue_act: hyp.dialogue_act,
+            reply_preview: reply_preview.chars().take(100).collect(),
+            invalidated: false,
+        });
+
+        for c in &hyp.conclusions {
+            for r in &c.rule_ids {
+                self.record_procedural_rule(r);
+            }
+        }
+
         if let Some(k) = escalation_key
             && !self.escalated_keys.iter().any(|x| x == k)
         {
@@ -82,14 +247,24 @@ pub struct NamespacedMemoryStore {
 }
 
 impl NamespacedMemoryStore {
-    pub fn get_or_create(&mut self, domain: DomainId, user_id: &str, session_id: &str) -> &mut CognitiveSessionState {
+    pub fn get_or_create(
+        &mut self,
+        domain: DomainId,
+        user_id: &str,
+        session_id: &str,
+    ) -> &mut CognitiveSessionState {
         let key = (domain, user_id.to_string(), session_id.to_string());
         self.sessions
             .entry(key)
             .or_insert_with(|| CognitiveSessionState::new(domain, user_id, session_id))
     }
 
-    pub fn get(&self, domain: DomainId, user_id: &str, session_id: &str) -> Option<&CognitiveSessionState> {
+    pub fn get(
+        &self,
+        domain: DomainId,
+        user_id: &str,
+        session_id: &str,
+    ) -> Option<&CognitiveSessionState> {
         self.sessions
             .get(&(domain, user_id.to_string(), session_id.to_string()))
     }
@@ -102,13 +277,40 @@ impl NamespacedMemoryStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aether_core::EpistemicStatus;
 
     #[test]
     fn enforces_domain_and_session_isolation() {
         let mut store = NamespacedMemoryStore::default();
-        store.get_or_create(DomainId::Jokiin, "u1", "s1").active_order_code = Some("NUG999".into());
+        store
+            .get_or_create(DomainId::Jokiin, "u1", "s1")
+            .active_order_code = Some("NUG999".into());
         let trading = store.get_or_create(DomainId::Trading, "u1", "s1");
         assert!(trading.active_order_code.is_none());
         assert_eq!(store.session_count(), 2);
+    }
+
+    #[test]
+    fn correction_invalidates_prior_episode_and_marks_slots_corrected() {
+        let mut sess = CognitiveSessionState::new(DomainId::Jokiin, "u1", "s1");
+        sess.upsert_semantic_slot("service", "poster", FactValidity::Active);
+        let hyp = Hypothesis {
+            intent: CognitiveIntent::JokiServiceDetail,
+            secondary_intents: vec![],
+            dialogue_act: DialogueAct::InformationRequest,
+            dialogue_act_prob: 0.9,
+            neural_prob: 0.9,
+            symbolic_score: 0.9,
+            semantic_cos: 0.85,
+            ood_energy: -3.0,
+            posterior: 0.9,
+            status: EpistemicStatus::VerifiedFact,
+            conclusions: vec![],
+            clarification_needed: false,
+        };
+        sess.update_after_decision(&hyp, None, "Poster info", 12345);
+        sess.correct_previous_interpretation();
+        assert!(sess.episodic[0].invalidated);
+        assert_eq!(sess.semantic_slots[0].validity, FactValidity::Corrected);
     }
 }

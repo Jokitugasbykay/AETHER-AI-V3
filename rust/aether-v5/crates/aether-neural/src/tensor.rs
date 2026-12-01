@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 
-use aether_core::{ClausePolarity, ConstraintSpec, EntityKind, SemanticFrame};
+use aether_core::{ClausePolarity, ConstraintSpec, DialogueAct, EntityKind, SemanticFrame};
 
 pub const SUBWORD_BUCKETS: usize = 8192;
 pub const D_EMB: usize = 128;
-pub const STRUCT_DIM: usize = 12;
-pub const INPUT_ENC_DIM: usize = D_EMB * 2 + STRUCT_DIM; // 268
+pub const STRUCT_DIM: usize = 16;
+pub const INPUT_ENC_DIM: usize = D_EMB * 2 + STRUCT_DIM; // 272 for baseline 128-d
 pub const HIDDEN_DIM: usize = 384;
 pub const REPR_DIM: usize = 128;
 
@@ -221,27 +221,31 @@ impl AdamBuf {
 }
 
 pub fn subword_ids_for_text(text: &str) -> Vec<usize> {
+    subword_ids_for_text_buckets(text, SUBWORD_BUCKETS)
+}
+
+pub fn subword_ids_for_text_buckets(text: &str, buckets: usize) -> Vec<usize> {
     let mut ids = Vec::new();
     let words: Vec<&str> = text.split_whitespace().collect();
     for (idx, w) in words.iter().enumerate() {
         let key = format!("w:{w}");
-        ids.push((fnv1a_64(key.as_bytes()) as usize) % SUBWORD_BUCKETS);
+        ids.push((fnv1a_64(key.as_bytes()) as usize) % buckets);
         if let Some(next_w) = words.get(idx + 1) {
             let bi = format!("b:{w}_{next_w}");
-            ids.push((fnv1a_64(bi.as_bytes()) as usize) % SUBWORD_BUCKETS);
+            ids.push((fnv1a_64(bi.as_bytes()) as usize) % buckets);
         }
         let wrapped = format!("<{w}>");
         let b = wrapped.as_bytes();
         if b.len() >= 3 {
             for tri in b.windows(3) {
                 let k = [b'c', b'3', b':', tri[0], tri[1], tri[2]];
-                ids.push((fnv1a_64(&k) as usize) % SUBWORD_BUCKETS);
+                ids.push((fnv1a_64(&k) as usize) % buckets);
             }
         }
         if b.len() >= 4 {
             for quad in b.windows(4) {
                 let k = [b'c', b'4', b':', quad[0], quad[1], quad[2], quad[3]];
-                ids.push((fnv1a_64(&k) as usize) % SUBWORD_BUCKETS);
+                ids.push((fnv1a_64(&k) as usize) % buckets);
             }
         }
     }
@@ -259,8 +263,12 @@ pub struct FrameNeuralInput {
 }
 
 pub fn featurize_semantic_frame(frame: &SemanticFrame) -> FrameNeuralInput {
-    let full_ids = subword_ids_for_text(&frame.normalized_text);
-    let aff_ids = subword_ids_for_text(&frame.affirmative_text);
+    featurize_semantic_frame_buckets(frame, SUBWORD_BUCKETS)
+}
+
+pub fn featurize_semantic_frame_buckets(frame: &SemanticFrame, buckets: usize) -> FrameNeuralInput {
+    let full_ids = subword_ids_for_text_buckets(&frame.normalized_text, buckets);
+    let aff_ids = subword_ids_for_text_buckets(&frame.affirmative_text, buckets);
     let mut sf = [0.0f32; STRUCT_DIM];
     if frame.clauses.iter().any(|c| c.polarity == ClausePolarity::Negated) {
         sf[0] = 1.0;
@@ -297,6 +305,30 @@ pub fn featurize_semantic_frame(frame: &SemanticFrame) -> FrameNeuralInput {
     }
     if frame.discourse.is_question {
         sf[11] = 1.0;
+    }
+    if frame.discourse.is_hypothetical {
+        sf[12] = 1.0;
+    }
+    if frame.constraints.iter().any(|c| {
+        matches!(
+            c,
+            ConstraintSpec::UnitPriceIdr(_)
+                | ConstraintSpec::MinimumVolume(_)
+                | ConstraintSpec::VolumeCount(_)
+                | ConstraintSpec::BudgetIdr(_)
+                | ConstraintSpec::DiscountPercent(_)
+        )
+    }) {
+        sf[13] = 1.0;
+    }
+    if frame.discourse.hint_dialogue_act.is_some_and(DialogueAct::is_social_or_discourse) {
+        sf[14] = 1.0;
+    }
+    if matches!(
+        frame.discourse.hint_dialogue_act,
+        Some(DialogueAct::Correction | DialogueAct::Complaint | DialogueAct::Rejection)
+    ) {
+        sf[15] = 1.0;
     }
     FrameNeuralInput { full_ids, aff_ids, struct_feats: sf }
 }

@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-12-01T17:03:29.516Z",
+  "seed": 20260510,
+  "leakage_verified_overlaps": 0,
+  "teachers": {
+    "teacher_a": "Qwen/Qwen2.5-1.5B-Instruct (onnx-community q4, Apache-2.0)",
+    "teacher_a_post_audit_paraphrases": 19,
+    "teacher_a_post_audit_replies": 10,
+    "teacher_b": "intfloat/multilingual-e5-small (q8, MIT)",
+    "teacher_b_anchor_vectors": 897,
+    "teacher_c": "Deterministic Symbolic Engine + Constraint Solver + Knowledge Graph (Rust)"
+  },
+  "splits": {
+    "train": {
+      "count": 20313,
+      "sha256": "943df7280b422f58d5689ad28a7329e49a5092a4692f8b2bb61d8c0894cb4932",
+      "bytes": 3465616
+    },
+    "val": {
+      "count": 163,
+      "sha256": "a656bb4f3e44d5da0704d9970f28577cce839ee5c244a4634e887a545ed582bb",
+      "bytes": 26599
+    },
+    "sealed_holdout": {
+      "count": 1016,
+      "sha256": "1271db6c241f276d72aa7de40d558b8414e4303e2f218fbbd7b4be59eb82cf77",
+      "bytes": 324477
+    },
+    "decoder_corpus": {
+      "count": 52,
+      "sha256": "2f001d97070773b0645ef0c6d4c0c709347188f986e0fa78c019afd065ec604c",
+      "bytes": 9477
+    },
+    "e5_train_anchors": {
+      "count": 897,
+      "sha256": "ab8c5b4e1a3eec978322e63c2b26547b875593b3106c95b3168fc2dfe9078923",
+      "bytes": 1381384,
+      "encode_ms": 5840
+    }
+  }
+}

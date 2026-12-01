@@ -73,6 +73,119 @@ pub const ALL_COG_INTENTS: [CognitiveIntent; NUM_COG_INTENTS] = [
     CognitiveIntent::SecurityThreat,
 ];
 
+/// 16-class Conversational Cognition Dialogue Acts (shared across all domains).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[repr(usize)]
+#[serde(rename_all = "snake_case")]
+pub enum DialogueAct {
+    Greeting = 0,
+    Acknowledgement = 1,
+    Gratitude = 2,
+    Confirmation = 3,
+    Rejection = 4,
+    Correction = 5,
+    Hesitation = 6,
+    Clarification = 7,
+    SmallTalk = 8,
+    Humor = 9,
+    TopicTransition = 10,
+    FollowUpQuestion = 11,
+    ConversationClosure = 12,
+    Complaint = 13,
+    InformationRequest = 14,
+    ActionRequest = 15,
+}
+
+pub const NUM_DIALOGUE_ACTS: usize = 16;
+
+pub const ALL_DIALOGUE_ACTS: [DialogueAct; NUM_DIALOGUE_ACTS] = [
+    DialogueAct::Greeting,
+    DialogueAct::Acknowledgement,
+    DialogueAct::Gratitude,
+    DialogueAct::Confirmation,
+    DialogueAct::Rejection,
+    DialogueAct::Correction,
+    DialogueAct::Hesitation,
+    DialogueAct::Clarification,
+    DialogueAct::SmallTalk,
+    DialogueAct::Humor,
+    DialogueAct::TopicTransition,
+    DialogueAct::FollowUpQuestion,
+    DialogueAct::ConversationClosure,
+    DialogueAct::Complaint,
+    DialogueAct::InformationRequest,
+    DialogueAct::ActionRequest,
+];
+
+impl DialogueAct {
+    pub fn from_index(idx: usize) -> Self {
+        ALL_DIALOGUE_ACTS
+            .get(idx)
+            .copied()
+            .unwrap_or(Self::InformationRequest)
+    }
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Greeting => "greeting",
+            Self::Acknowledgement => "acknowledgement",
+            Self::Gratitude => "gratitude",
+            Self::Confirmation => "confirmation",
+            Self::Rejection => "rejection",
+            Self::Correction => "correction",
+            Self::Hesitation => "hesitation",
+            Self::Clarification => "clarification",
+            Self::SmallTalk => "small_talk",
+            Self::Humor => "humor",
+            Self::TopicTransition => "topic_transition",
+            Self::FollowUpQuestion => "follow_up_question",
+            Self::ConversationClosure => "conversation_closure",
+            Self::Complaint => "complaint",
+            Self::InformationRequest => "information_request",
+            Self::ActionRequest => "action_request",
+        }
+    }
+
+    /// True when the utterance is primarily a social/conversational turn rather than OOD noise.
+    pub fn is_social_or_discourse(self) -> bool {
+        matches!(
+            self,
+            Self::Greeting
+                | Self::Acknowledgement
+                | Self::Gratitude
+                | Self::Confirmation
+                | Self::Rejection
+                | Self::Correction
+                | Self::Hesitation
+                | Self::SmallTalk
+                | Self::Humor
+                | Self::TopicTransition
+                | Self::ConversationClosure
+                | Self::Complaint
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UserStyle {
+    Casual,
+    Neutral,
+    Formal,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NlgStrategy {
+    Compositional,
+    NeuralDecoder,
+    HybridConstrained,
+}
+
 impl CognitiveIntent {
     pub fn from_index(idx: usize) -> Self {
         ALL_COG_INTENTS.get(idx).copied().unwrap_or(Self::OutOfDomain)
@@ -186,13 +299,17 @@ pub enum TemporalRef {
 pub enum ConstraintSpec {
     PaymentFraction(f32),
     BudgetIdr(u64),
+    UnitPriceIdr(u64),
+    MinimumVolume(u64),
     VolumeCount(u64),
+    DiscountPercent(f32),
     RiskPercent(f32),
     CapitalAmount(f64),
     CompareTargets(Vec<String>),
     SelectExtremum { target_kind: String, want_best: bool },
     ExcludeEntity(String),
     RequireWithoutLogin,
+    HypotheticalCondition(String),
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -203,6 +320,9 @@ pub struct DiscourseSignal {
     pub is_comparative: bool,
     pub is_question: bool,
     pub suppress_escalation: bool,
+    pub is_hypothetical: bool,
+    pub style: Option<UserStyle>,
+    pub hint_dialogue_act: Option<DialogueAct>,
 }
 
 /// Typed Semantic Intermediate Representation (IR) produced by `aether-linguistics`
@@ -258,9 +378,12 @@ pub struct DerivedConclusion {
 pub struct Hypothesis {
     pub intent: CognitiveIntent,
     pub secondary_intents: Vec<CognitiveIntent>,
+    pub dialogue_act: DialogueAct,
+    pub dialogue_act_prob: f32,
     pub neural_prob: f32,
     pub symbolic_score: f32,
     pub semantic_cos: f32,
+    pub ood_energy: f32,
     pub posterior: f32,
     pub status: EpistemicStatus,
     pub conclusions: Vec<DerivedConclusion>,
@@ -307,7 +430,12 @@ impl ThinkingBudget {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ThinkingMetrics {
+    pub budget_requested: ThinkingBudget,
     pub budget_used: ThinkingBudget,
+    pub auto_escalated: bool,
+    pub goals_decomposed: usize,
+    pub constraints_solved: usize,
+    pub contradictions_detected: usize,
     pub hypotheses_evaluated: usize,
     pub inference_steps: usize,
     pub retrieval_hits: usize,

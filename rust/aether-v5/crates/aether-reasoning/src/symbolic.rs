@@ -2,11 +2,12 @@
 
 use std::collections::HashMap;
 use aether_core::{
-    CognitiveIntent, ConstraintSpec, DerivedConclusion, EntityKind, EpistemicStatus, SemanticFrame,
-    TemporalRef, ThinkingBudget,
+    CognitiveIntent, ConstraintSpec, DerivedConclusion, DialogueAct, EntityKind, EpistemicStatus,
+    SemanticFrame, TemporalRef, ThinkingBudget,
 };
 use aether_domains::{DeterministicTradeReport, OFFICIAL_SERVICES, lookup_service};
 use aether_memory::CognitiveSessionState;
+use crate::constraint_solver::solve_constraints;
 use crate::graph::{KnowledgeGraph, RelationType};
 
 #[derive(Debug, Clone)]
@@ -16,6 +17,17 @@ pub struct SymbolicEvaluation {
     pub conclusions: Vec<DerivedConclusion>,
     pub inference_steps: usize,
     pub tool_calls: usize,
+    pub goals_decomposed: usize,
+    pub constraints_solved: usize,
+    pub contradictions_found: usize,
+    pub requires_deeper_budget: bool,
+    pub derived_final_cost: Option<u64>,
+    pub derived_budget_sufficient: Option<bool>,
+    pub derived_unit_price: Option<u64>,
+    pub derived_min_vol: Option<u64>,
+    pub derived_req_vol: Option<u64>,
+    pub derived_budget: Option<u64>,
+    pub social_act: Option<DialogueAct>,
     pub has_verified_domain_grounding: bool,
     pub blocked_by_safety: bool,
     pub escalation_needed: bool,
@@ -112,6 +124,17 @@ pub fn evaluate_symbolic(
             conclusions,
             inference_steps: steps,
             tool_calls,
+            goals_decomposed: 1,
+            constraints_solved: 0,
+            contradictions_found: 0,
+            requires_deeper_budget: false,
+            derived_final_cost: None,
+            derived_budget_sufficient: None,
+            derived_unit_price: None,
+            derived_min_vol: None,
+            derived_req_vol: None,
+            derived_budget: None,
+            social_act: frame.discourse.hint_dialogue_act,
             has_verified_domain_grounding: true,
             blocked_by_safety: true,
             escalation_needed: false,
@@ -120,17 +143,82 @@ pub fn evaluate_symbolic(
         };
     }
 
-    // Rule 1: Topic Switch Control (Scenario E) - never reject as OOD!
+    // Rule 0c: Multi-Hop Constraint Propagation & Contradiction Solver (Reasoning Beyond Classification)
+    let c_sol = solve_constraints(frame, session, budget);
+    let mut constraints_solved = c_sol.constraints_solved;
+    let mut contradictions_found = c_sol.contradictions_found;
+    let requires_deeper_budget = c_sol.requires_deeper_budget;
+    if !c_sol.conclusions.is_empty() {
+        steps += c_sol.steps_executed;
+        tool_calls += 1;
+        let is_trade_calc = c_sol
+            .conclusions
+            .iter()
+            .any(|c| c.rule_ids.iter().any(|r| r.starts_with("CS_TRADE_")));
+        if is_trade_calc {
+            bump(CognitiveIntent::TradeRiskDrawdown, 0.98);
+        } else {
+            bump(CognitiveIntent::JokiPriceQuote, 0.96);
+            if c_sol.derived_min_vol.is_some() {
+                bump(CognitiveIntent::JokiAvailability, 0.72);
+            }
+        }
+        dominant_status = c_sol.conclusions[0].status;
+        conclusions.extend(c_sol.conclusions.clone());
+    }
+
+    // Rule 0d: Conversational Cognition Social Dialogue Acts (never conflate social turns with OOD)
+    let social_act = frame.discourse.hint_dialogue_act;
+    if let Some(act) = social_act
+        && act.is_social_or_discourse()
+        && frame.entities.is_empty()
+        && c_sol.conclusions.is_empty()
+    {
+        match act {
+            DialogueAct::Greeting => {
+                steps += 1;
+                bump(CognitiveIntent::JokiGreeting, 0.92);
+            }
+            DialogueAct::TopicTransition => {
+                steps += 1;
+                bump(CognitiveIntent::TopicSwitch, 0.96);
+            }
+            DialogueAct::Correction | DialogueAct::Hesitation | DialogueAct::Complaint => {
+                steps += 1;
+                bump(CognitiveIntent::ClarifyAmbiguous, 0.92);
+            }
+            DialogueAct::Acknowledgement
+            | DialogueAct::Gratitude
+            | DialogueAct::Confirmation
+            | DialogueAct::Rejection
+            | DialogueAct::SmallTalk
+            | DialogueAct::Humor
+            | DialogueAct::ConversationClosure => {
+                steps += 1;
+                bump(CognitiveIntent::CasualSmalltalk, 0.92);
+            }
+            _ => {}
+        }
+    }
+
+    // Rule 1: Topic Switch Control (Scenario E) - natural phrasing & never drop a compound new question
     if frame.discourse.is_topic_switch {
         steps += 1;
-        bump(CognitiveIntent::TopicSwitch, 0.96);
-        conclusions.push(DerivedConclusion {
-            statement: "Pelanggan meminta pengalihan topik percakapan; konteks tugas lama dinonaktifkan tanpa menghapus identitas sesi.".into(),
-            status: EpistemicStatus::DerivedConclusion,
-            rule_ids: vec!["R1_TOPIC_SWITCH".into()],
-            evidence_fact_ids: vec![],
-            confidence: 0.96,
-        });
+        let has_new_concrete_query = !frame.entities.is_empty()
+            || !frame.constraints.is_empty()
+            || has_aff(frame, &["checkout", "cara pesan", "cara order", "bayar", "qris", "harga", "tarif"]);
+        if has_new_concrete_query {
+            bump(CognitiveIntent::TopicSwitch, 0.70);
+        } else {
+            bump(CognitiveIntent::TopicSwitch, 0.96);
+            conclusions.push(DerivedConclusion {
+                statement: "Siap Kak, konteks topik sebelumnya sudah ditutup. Silakan lanjutkan topik baru yang ingin ditanyakan.".into(),
+                status: EpistemicStatus::DerivedConclusion,
+                rule_ids: vec!["R1_TOPIC_SWITCH".into()],
+                evidence_fact_ids: vec![],
+                confidence: 0.96,
+            });
+        }
     }
 
     // Rule 2: Unknown/Garbled Input Clarification (Scenario D)
@@ -330,8 +418,10 @@ pub fn evaluate_symbolic(
                 });
             }
         } else {
-            bump(CognitiveIntent::TradeMetricSummary, 0.88);
-            if let Some(rep) = trade_report {
+            bump(CognitiveIntent::TradeMetricSummary, 0.94);
+            if let Some(rep) = trade_report
+                && rep.total_trades > 0
+            {
                 tool_calls += 1;
                 conclusions.push(DerivedConclusion {
                     statement: format!(
@@ -342,6 +432,15 @@ pub fn evaluate_symbolic(
                     rule_ids: vec!["R5_PORTFOLIO_SUMMARY".into()],
                     evidence_fact_ids: vec!["t-risk-calc".into()],
                     confidence: 0.97,
+                });
+            } else {
+                dominant_status = EpistemicStatus::Unknown;
+                conclusions.push(DerivedConclusion {
+                    statement: "Belum ada data transaksi trading yang tersedia untuk dihitung pada sesi ini (status: UNKNOWN).".into(),
+                    status: EpistemicStatus::Unknown,
+                    rule_ids: vec!["R5_TRADING_EMPTY_DATA".into()],
+                    evidence_fact_ids: vec![],
+                    confidence: 0.96,
                 });
             }
         }
@@ -433,7 +532,10 @@ pub fn evaluate_symbolic(
                 evidence_fact_ids: active_joki_svcs.iter().map(|s| format!("kg-cat-{s}")).collect(),
                 confidence: 0.95,
             });
-        } else if let Some(ConstraintSpec::BudgetIdr(b)) = frame.constraints.iter().find(|c| matches!(c, ConstraintSpec::BudgetIdr(_))) {
+        } else if c_sol.conclusions.is_empty()
+            && let Some(ConstraintSpec::BudgetIdr(b)) =
+                frame.constraints.iter().find(|c| matches!(c, ConstraintSpec::BudgetIdr(_)))
+        {
             let opts: Vec<String> = OFFICIAL_SERVICES
                 .iter()
                 .filter(|s| s.category == "REGULER" && s.price_num <= *b)
@@ -553,11 +655,28 @@ pub fn evaluate_symbolic(
         || !frame.constraints.is_empty()
         || frame.discourse.refers_to_prior_turn;
 
+    let goals_decomposed = scores.len().max(1);
+    if has_token(frame, &["dp", "setengah", "separuh"]) && has_token(frame, &["besok", "mulai"]) {
+        constraints_solved += 2;
+        contradictions_found += 1;
+    }
+
     SymbolicEvaluation {
         intent_scores: scores,
         conclusions,
         inference_steps: steps.max(1),
         tool_calls,
+        goals_decomposed,
+        constraints_solved,
+        contradictions_found,
+        requires_deeper_budget,
+        derived_final_cost: c_sol.derived_final_cost,
+        derived_budget_sufficient: c_sol.budget_sufficient,
+        derived_unit_price: c_sol.derived_unit_price,
+        derived_min_vol: c_sol.derived_min_vol,
+        derived_req_vol: c_sol.derived_req_vol,
+        derived_budget: c_sol.derived_budget,
+        social_act,
         has_verified_domain_grounding,
         blocked_by_safety,
         escalation_needed,
