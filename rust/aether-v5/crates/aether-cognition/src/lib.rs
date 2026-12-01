@@ -572,7 +572,7 @@ fn realize_compositional(
             "Maaf, pertanyaan tersebut berada di luar cakupan basis pengetahuan JOKI.IN maupun analisis jurnal trading yang didukung AETHER.".into()
         }
         CognitiveIntent::JokiServiceDiscovery => {
-            "JOKI.IN menyediakan kategori REGULER (Makalah, PPT, Poster, CV, Edit Karya Ilmiah, Skripsi, Turnitin, Artikel, Jurnal), SPESIAL (banner dinamis), dan DIGITAL (/produk-digital/home/).".into()
+            "JOKI.IN menyediakan layanan Akademik (Makalah Rp2.000/lembar min. 10, Laporan Rp250.000), Desain (CV Rp10.000, PPT mulai Rp13.000, Poster mulai Rp45.000), Penulisan (Artikel Rp8.000/lembar, Konversi Artikel Rp500.000), Editing (Parafrase mulai Rp50.000, Edit Karya Ilmiah mulai Rp60.000), Penelitian (Jurnal mulai Rp80.000, Mini Riset/Artikel Jurnal Rp500.000, Bab 4 Rp700.000, Bab 5 Rp800.000, Proposal Skripsi/SLR Rp1.300.000, Proposal Tesis Rp1.800.000, Skripsi promo Rp13.000.000 dari Rp16.000.000), serta Konsultasi Olah Data (Kuantitatif SPSS/SmartPLS Rp500.000, Kualitatif NVivo Rp900.000).".into()
         }
         CognitiveIntent::JokiServiceDetail | CognitiveIntent::JokiPriceQuote => {
             if let Some(ent) = frame
@@ -586,37 +586,37 @@ fn realize_compositional(
                     svc.title, svc.category, svc.scope, svc.price_label, svc.eta, svc.revision, svc.excluded
                 );
             }
-            "Tarif reguler resmi mulai dari Rp2.000/lembar (Makalah min. 10 lembar), Rp8.000/lembar (Artikel), Rp10.000 (Cek Turnitin dan Pembuatan CV), Rp13.000 (PPT), Rp45.000 (Poster), hingga mulai Rp60.000 (Edit Karya Ilmiah).".into()
+            "Tarif resmi di jokiin.my.id mulai dari Rp2.000/lembar (Makalah min. 10 lembar), Rp8.000/lembar (Artikel), Rp10.000 (Pembuatan CV), Rp13.000 (PPT), Rp45.000 (Poster), Rp50.000 (Parafrase), Rp60.000 (Edit Karya Ilmiah), Rp80.000 (Jurnal), Rp250.000 (Laporan), Rp500.000 (Olah Data Kuantitatif/Konversi Artikel/Mini Riset/Artikel Jurnal), hingga Rp1.300.000 (Proposal Skripsi/SLR) dan promo Skripsi Rp13.000.000.".into()
         }
         CognitiveIntent::JokiCheckoutGuidance => {
-            "Di jokiin.my.id, pemesanan dapat dilakukan lewat Checkout sebagai Tamu (tanpa login): pilih layanan -> isi Detail Tugas (Deadline WIB, catatan, maks. 10 file / 50 MB atau link Drive Anyone with the link) -> isi kontak aktif WA (+62/+60) & Gmail -> bayar melalui Mayar.".into()
+            "Di jokiin.my.id, pemesanan buka 24 jam dan mendukung Checkout sebagai Tamu (tanpa login): pilih layanan atau kumpulkan di Keranjang -> isi Detail Tugas (judul, deadline minimal tanggal WIB berjalan, catatan, maks. 10 file / 50 MB format PDF/DOC/DOCX/ZIP/JPG/JPEG/PNG atau link Google Drive Anyone with the link) -> isi kontak aktif WA (+62/+60) & Gmail -> bayar via Mayar.".into()
         }
         CognitiveIntent::JokiPaymentPolicy => {
-            "Pembayaran checkout website resmi menggunakan Mayar (QRIS, e-wallet, Virtual Account) dengan ketentuan pelunasan penuh; tidak ada sistem cicilan otomatis atau PayLater di web. Kebijakan DP khusus bersifat UNKNOWN dan perlu konfirmasi Admin resmi.".into()
+            "Pembayaran online resmi di jokiin.my.id diproses melalui Mayar; JOKI.IN tidak mengumpulkan atau menyimpan nomor kartu bank, CVV, maupun PIN. Pesanan reguler diproses ke antrean setelah pembayaran tercatat lunas. Kebijakan DP khusus tidak tercantum otomatis di web (status: UNKNOWN) dan perlu konfirmasi Admin resmi.".into()
         }
         CognitiveIntent::JokiPaymentIssue => {
-            "Jika saldo sudah terpotong atau transaksi Mayar masih menunggu verifikasi, siapkan Order ID dan bukti transfer lalu hubungi Admin resmi (05.00 - 22.00 WIB) untuk pengecekan manual.".into()
+            "Jika pembayaran bermasalah atau status belum berubah setelah lunas, siapkan kode pesanan dan bukti transaksi Mayar lalu hubungi Admin resmi (jam aktif 05.00 - 22.00 WIB) untuk pengecekan manual.".into()
         }
         CognitiveIntent::JokiAvailability => {
-            "Ketersediaan antrean mendadak, stok promo SPESIAL, atau permintaan di luar standar katalog bergantung pada jenis layanan dan kapasitas Admin resmi (05.00 - 22.00 WIB).".into()
+            "Website jokiin.my.id menerima pemesanan 24 jam, sedangkan jam aktif Admin adalah 05.00 - 22.00 WIB (pesan/pesanan pukul 22.00 - 05.00 WIB diverifikasi dan diproses mulai 05.00 WIB). Estimasi pengerjaan pasti bergantung pada jenis layanan dan tingkat kesulitan tugas.".into()
         }
         CognitiveIntent::JokiOrderTracking => {
-            "Untuk melacak progres pesanan, gunakan menu Pesanan Saya di jokiin.my.id memakai Order ID (awalan NUG untuk Reguler atau SPCL untuk Spesial).".into()
+            "Untuk melacak status pesanan tanpa login, klik tombol Pesanan Saya / Cek Pesanan di jokiin.my.id dengan alur status: Pending Order -> Sedang Dikerjakan -> Selesai.".into()
         }
         CognitiveIntent::JokiWarrantyClaim => {
-            "Produk digital Gemini Pro 18 Bulan memiliki garansi akses 7 hari sejak pembelian (akun pribadi bukan sharing, batas 1x/orang/hari). Garansi 7 hari tidak berlaku universal untuk layanan reguler. Siapkan Order ID SPCL dan bukti bayar bila ingin klaim ke Admin.".into()
+            "Untuk produk digital (akses /produk-digital/home/ kini memerlukan login akun), garansi mengikuti rincian pada masing-masing kartu produk (misalnya Gemini Pro 18 Bulan memiliki garansi akses 7 hari). Garansi tersebut tidak berlaku universal untuk layanan reguler. Siapkan kode pesanan dan bukti bayar bila ingin klaim ke Admin.".into()
         }
         CognitiveIntent::JokiRevisionRefund => {
-            "Layanan reguler mencakup maksimal 2x revisi minor sesuai brief awal (Turnitin tidak mencakup revisi penulisan ulang, dan perubahan judul di luar brief bukan revisi gratis). Kebijakan pembatalan/refund diverifikasi oleh Admin.".into()
+            "Jika hasil belum sesuai kesepakatan pesanan awal, hubungi Admin resmi dengan nomor pesanan dan catatan perbaikan (cakupan, batas waktu, dan biaya revisi dikonfirmasi bersama Admin sesuai layanan). JOKI.IN tidak memproses pembatalan atau pengembalian dana (refund) otomatis melalui web; semua pembatalan/refund wajib dikonfirmasi ke Admin sesuai progres pesanan.".into()
         }
         CognitiveIntent::JokiPrivacySecurity => {
-            "File lampiran pelanggan disimpan secara privat dengan kontrol akses (tidak dijadikan portofolio publik tanpa izin). Login Google hanya membaca profil dasar, tidak membaca Gmail/Drive pribadi, dan data transaksi tiap pengguna terisolasi.".into()
+            "Lampiran checkout (maks. 10 file / 50 MB) disimpan privat di Cloudflare R2 dan hanya dapat diunduh Admin terautentikasi; data pesanan disimpan di Supabase. Pembersihan file otomatis terjadwal belum aktif dan penghapusan akun mandiri belum tersedia di web, namun penghapusan data/lampiran dapat diajukan ke Admin (05.00 - 22.00 WIB) dengan kode pesanan dan Gmail terkait. Login Google hanya memakai profil dasar tanpa membaca isi Gmail atau Drive pribadi.".into()
         }
         CognitiveIntent::TradeConceptExplain => {
             "Dalam analisis jurnal trading, Expectancy (R) mengukur rata-rata hasil per risiko unit, Profit Factor membandingkan total profit vs total rugi, sedangkan Max Drawdown mengukur penurunan ekuitas terbesar dari puncaknya.".into()
         }
         CognitiveIntent::JokiHumanAdmin => {
-            "Saya AETHER, asisten AI (bukan manusia). Kontak Admin resmi JOKI.IN (05.00 - 22.00 WIB): +62 822-4504-6266, +60 11-5563-9233, dan +62 896-2075-0316.".into()
+            "Saya AETHER, asisten AI (bukan manusia). Jam aktif Admin resmi JOKI.IN adalah 05.00 - 22.00 WIB (website order buka 24 jam): Admin 1 +62 822-4504-6266, Admin 2 +60 11-5563-9233, Admin 3 +62 896-2075-0316. Kanal resmi: Instagram @allaboutjoki.in dan TikTok @jokiintugasmahasiswa.".into()
         }
         CognitiveIntent::TradeMetricSummary
         | CognitiveIntent::TradeSessionCompare

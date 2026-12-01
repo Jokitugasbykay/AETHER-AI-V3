@@ -1,0 +1,66 @@
+{
+  "syncedAt": "2026-12-02T02:35:00+07:00",
+  "mode": "read_only_public_web_inspection",
+  "sourcesInspected": [
+    "https://jokiin.my.id/ (Beranda, Layanan, Price List / Harga, Cara Pesan, Footer)",
+    "https://jokiin.my.id/help (Pusat Bantuan, FAQ, Alur Status Pesanan)",
+    "https://jokiin.my.id/terms (Syarat & Ketentuan, Pembaruan Terakhir: 1 Desember 2026)",
+    "https://jokiin.my.id/privacy (Kebijakan Privasi, Pembaruan Terakhir: 1 Desember 2026)",
+    "https://jokiin.my.id/produk-digital/home/ (redirect ke /login/?redirect=%2Fproduk-digital%2Fhome%2F)"
+  ],
+  "verifiedFacts": {
+    "catalogCountOnPriceList": 20,
+    "services": [
+      { "id": "makalah", "title": "Joki Makalah", "category": "AKADEMIK", "price": "Rp2.000 / lembar (min. 10 lembar)", "source": "https://jokiin.my.id/#harga" },
+      { "id": "ppt", "title": "Joki PPT", "category": "DESAIN", "price": "Rp13.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "poster", "title": "Desain Poster", "category": "DESAIN", "price": "Mulai dari Rp45.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "pembuatan-cv", "title": "Pembuatan CV", "category": "DESAIN", "price": "Rp10.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "editing", "title": "Edit & Revisi Karya Ilmiah", "category": "EDITING", "price": "Mulai dari Rp60.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "parafrase", "title": "Joki Parafrase", "category": "EDITING", "price": "Mulai dari Rp50.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "artikel", "title": "Joki Artikel", "category": "PENULISAN", "price": "Rp8.000 / lembar", "source": "https://jokiin.my.id/#harga" },
+      { "id": "konversi-artikel", "title": "Joki Konversi Artikel", "category": "PENULISAN", "price": "Rp500.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "laporan", "title": "Joki Laporan", "category": "AKADEMIK", "price": "Rp250.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "jurnal", "title": "Joki Jurnal", "category": "PENELITIAN", "price": "Mulai dari Rp80.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "artikel-jurnal", "title": "Joki Artikel Jurnal", "category": "PENELITIAN", "price": "Rp500.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "mini-riset", "title": "Joki Mini Riset", "category": "PENELITIAN", "price": "Rp500.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "proposal-skripsi", "title": "Joki Proposal Skripsi", "category": "PENELITIAN", "price": "Rp1.300.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "proposal-tesis", "title": "Joki Proposal Tesis", "category": "PENELITIAN", "price": "Rp1.800.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "skripsi-bab-4", "title": "Joki Skripsi Bab 4", "category": "PENELITIAN", "price": "Rp700.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "skripsi-bab-5", "title": "Joki Skripsi Bab 5", "category": "PENELITIAN", "price": "Rp800.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "systematic-literature-review", "title": "Joki Systematic Literature Review", "category": "PENELITIAN", "price": "Rp1.300.000", "source": "https://jokiin.my.id/#harga" },
+      { "id": "skripsi", "title": "Joki Skripsi", "category": "PENELITIAN", "price": "Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)", "source": "https://jokiin.my.id/#harga" },
+      { "id": "olah-data-kuantitatif", "title": "Joki Olah Data Kuantitatif", "category": "KONSULTASI", "price": "Rp500.000 (SPSS / SmartPLS)", "source": "https://jokiin.my.id/#harga" },
+      { "id": "olah-data-kualitatif", "title": "Joki Olah Data Kualitatif", "category": "KONSULTASI", "price": "Rp900.000 (NVivo)", "source": "https://jokiin.my.id/#harga" }
+    ],
+    "operationsAndContacts": {
+      "websiteOrderingHours": "24 jam",
+      "adminActiveHours": "05.00 - 22.00 WIB (pesan/pesanan pukul 22.00 - 05.00 WIB diproses mulai 05.00 WIB)",
+      "admins": [
+        "+62 822-4504-6266",
+        "+60 11-5563-9233",
+        "+62 896-2075-0316"
+      ],
+      "social": {
+        "instagram": "@allaboutjoki.in",
+        "tiktok": "@jokiintugasmahasiswa"
+      }
+    },
+    "checkoutPaymentPrivacyPolicies": {
+      "guestCheckout": "Tersedia tanpa login",
+      "cartVsCheckout": "Checkout langsung membeli 1 layanan; Keranjang mengumpulkan beberapa layanan sebelum checkout",
+      "attachments": "Maks. 10 file, total maks. 50 MB (PDF, DOC, DOCX, ZIP, JPG, JPEG, PNG) atau link Google Drive Anyone with the link",
+      "storageAndRetention": "Data di Supabase; lampiran di Cloudflare R2 privat (hanya admin terautentikasi); pembersihan otomatis terjadwal belum aktif; hapus akun mandiri belum tersedia, penghapusan data/lampiran diajukan ke Admin",
+      "googleLoginScope": "Profil dasar (Gmail, nama/foto profil) via Supabase Auth; tidak membaca isi Gmail atau Drive pribadi",
+      "paymentGateway": "Mayar (tidak menyimpan nomor kartu, CVV, atau PIN; pesanan reguler diproses setelah lunas)",
+      "refundAndCancel": "Tidak ada pembatalan/refund otomatis di web; wajib konfirmasi Admin resmi sesuai progres pesanan",
+      "orderStatusFlow": "Pending Order -> Sedang Dikerjakan -> Selesai (bisa dicek via Pesanan Saya tanpa login)"
+    }
+  },
+  "unverifiedOrUnknownFacts": [
+    "Kebijakan DP / cicilan khusus (tidak tersedia otomatis di web, perlu konfirmasi Admin).",
+    "Cek Turnitin (Rp10.000 pada KB historis) tidak tampil pada grid 20 harga utama website saat inspeksi publik.",
+    "Ketersediaan stok/harga terbaru /produk-digital/home/ (halaman kini terproteksi login).",
+    "Estimasi waktu pengerjaan pasti per tingkat kesulitan masing-masing layanan baru.",
+    "Peringkat kompetensi/spesialisasi masing-masing Admin 1, 2, dan 3."
+  ]
+}

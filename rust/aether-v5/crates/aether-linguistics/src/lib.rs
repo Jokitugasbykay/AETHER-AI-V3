@@ -753,23 +753,56 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         if t.iter().any(|w| matches!(w.as_str(), "editing" | "proofreading" | "typo" | "ejaan" | "perapian" | "rapikan")) {
             push_ent(&mut entities, EntityKind::JokiService, "editing", neg);
         }
-        if t.iter().any(|w| w == "skripsi") || txt.contains("tugas akhir") {
+        if t.iter().any(|w| matches!(w.as_str(), "parafrase" | "paraphrase")) {
+            push_ent(&mut entities, EntityKind::JokiService, "parafrase", neg);
+        }
+        if txt.contains("olah data kualitatif") || t.iter().any(|w| matches!(w.as_str(), "nvivo" | "kualitatif")) {
+            push_ent(&mut entities, EntityKind::JokiService, "olah-data-kualitatif", neg);
+        }
+        if txt.contains("olah data kuantitatif") || t.iter().any(|w| matches!(w.as_str(), "spss" | "smartpls" | "kuantitatif" | "statistik")) {
+            push_ent(&mut entities, EntityKind::JokiService, "olah-data-kuantitatif", neg);
+        }
+        if txt.contains("konversi artikel") {
+            push_ent(&mut entities, EntityKind::JokiService, "konversi-artikel", neg);
+        }
+        if t.iter().any(|w| w == "laporan") || txt.contains("praktikum") || txt.contains("magang") || txt.contains("kkn") {
+            push_ent(&mut entities, EntityKind::JokiService, "laporan", neg);
+        }
+        if txt.contains("mini riset") {
+            push_ent(&mut entities, EntityKind::JokiService, "mini-riset", neg);
+        }
+        if txt.contains("proposal skripsi") {
+            push_ent(&mut entities, EntityKind::JokiService, "proposal-skripsi", neg);
+        } else if txt.contains("proposal tesis") {
+            push_ent(&mut entities, EntityKind::JokiService, "proposal-tesis", neg);
+        } else if txt.contains("bab 4") {
+            push_ent(&mut entities, EntityKind::JokiService, "skripsi-bab-4", neg);
+        } else if txt.contains("bab 5") {
+            push_ent(&mut entities, EntityKind::JokiService, "skripsi-bab-5", neg);
+        } else if t.iter().any(|w| w == "skripsi") || txt.contains("tugas akhir") {
             push_ent(&mut entities, EntityKind::JokiService, "skripsi", neg);
+        }
+        if txt.contains("systematic literature review") || t.iter().any(|w| matches!(w.as_str(), "slr" | "prisma")) {
+            push_ent(&mut entities, EntityKind::JokiService, "systematic-literature-review", neg);
+        }
+        if txt.contains("artikel jurnal") {
+            push_ent(&mut entities, EntityKind::JokiService, "artikel-jurnal", neg);
+        } else {
+            if t.iter().any(|w| matches!(w.as_str(), "artikel" | "esai" | "essay")) {
+                push_ent(&mut entities, EntityKind::JokiService, "artikel", neg);
+            }
+            if t.iter().any(|w| w == "jurnal") && !txt.contains("trading") {
+                push_ent(&mut entities, EntityKind::JokiService, "jurnal", neg);
+            }
         }
         if t.iter().any(|w| matches!(w.as_str(), "turnitin" | "similarity" | "plagiasi" | "plagiarisme" | "kemiripan")) {
             push_ent(&mut entities, EntityKind::JokiService, "turnitin", neg);
         }
-        if t.iter().any(|w| matches!(w.as_str(), "artikel" | "esai" | "essay")) {
-            push_ent(&mut entities, EntityKind::JokiService, "artikel", neg);
-        }
-        if t.iter().any(|w| w == "jurnal") && !txt.contains("trading") {
-            push_ent(&mut entities, EntityKind::JokiService, "jurnal", neg);
-        }
         if t.iter().any(|w| w == "gemini") {
             push_ent(&mut entities, EntityKind::JokiDigitalProduct, "gemini-pro-18-bulan", neg);
         }
-        if t.iter().any(|w| matches!(w.as_str(), "tesis" | "metodologi" | "spss" | "statistik" | "slr")) {
-            let val = t.iter().find(|w| matches!(w.as_str(), "tesis" | "metodologi" | "spss" | "statistik" | "slr")).unwrap();
+        if t.iter().any(|w| matches!(w.as_str(), "metodologi" | "disertasi")) {
+            let val = t.iter().find(|w| matches!(w.as_str(), "metodologi" | "disertasi")).unwrap();
             push_ent(&mut entities, EntityKind::JokiUnlistedService, val, neg);
         }
         if t.iter().any(|w| matches!(w.as_str(), "coding" | "ngoding" | "flutter" | "golang" | "python" | "aplikasi")) {

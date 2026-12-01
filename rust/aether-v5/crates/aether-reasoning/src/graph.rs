@@ -83,9 +83,9 @@ impl KnowledgeGraph {
     pub fn with_official_ground_truth() -> Self {
         let mut kg = Self::new();
         let prov_joki = Provenance {
-            source_id: "jokiin_official_kb".into(),
+            source_id: "https://jokiin.my.id/ (catalog, /help, /terms, /privacy)".into(),
             domain: DomainId::Jokiin,
-            version: "2026.05".into(),
+            version: "2026.12.01".into(),
             verified: true,
         };
         let prov_trade = Provenance {
@@ -126,11 +126,14 @@ impl KnowledgeGraph {
         add("f-dp-unknown", "custom_dp_policy", RelationType::RelatedTo, "requires_admin_confirmation", DomainId::Jokiin, EpistemicStatus::Unknown, prov_joki.clone());
         add("f-admin-rank-unknown", "admin_staff", RelationType::RelatedTo, "competency_ranking_unknown", DomainId::Jokiin, EpistemicStatus::Unknown, prov_joki.clone());
         add("f-guest-checkout", "checkout", RelationType::Allows, "guest_without_login", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
+        add("f-website-24h", "website_order", RelationType::Allows, "24_hours_ordering", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
         add("f-admin-hours", "admin_hours", RelationType::Requires, "05:00_22:00_wib", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
+        add("f-r2-retention", "attachment_r2", RelationType::Requires, "manual_admin_delete_no_auto_purge", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
+        add("f-no-auto-refund", "refund_cancel", RelationType::Prohibits, "automatic_web_refund", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
         add("f-gemini-warranty", "gemini-pro-18-bulan", RelationType::Allows, "warranty_7_days", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
         add("f-exam-prohibit", "academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
         add("f-turnitin-no-paraphrase", "turnitin", RelationType::Prohibits, "paraphrase_or_score_manipulation", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
-        add("f-skripsi-no-spss", "skripsi", RelationType::Prohibits, "spss_or_full_ghostwriting", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
+        add("f-skripsi-promo", "skripsi", RelationType::Allows, "promo_19pct_rp13000000", DomainId::Jokiin, EpistemicStatus::VerifiedFact, prov_joki.clone());
 
         // Supersedes example for knowledge versioning verification
         add("f-price-old", "turnitin", RelationType::RelatedTo, "legacy_unverified_rate", DomainId::Jokiin, EpistemicStatus::Unknown, prov_joki.clone());
