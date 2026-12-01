@@ -1,0 +1,25 @@
+[package]
+name = "aether-evaluation"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Independent 500+ semantic-cluster benchmark, 4-way ablation, ECE calibration, and whole-process RAM profiler"
+
+[dependencies]
+aether-cognition = { path = "../aether-cognition" }
+aether-core = { path = "../aether-core" }
+aether-domains = { path = "../aether-domains" }
+aether-linguistics = { path = "../aether-linguistics" }
+aether-memory = { path = "../aether-memory" }
+aether-neural = { path = "../aether-neural" }
+aether-reasoning = { path = "../aether-reasoning" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "eval_v5"
+path = "src/bin/eval_v5.rs"
+
+[lints]
+workspace = true

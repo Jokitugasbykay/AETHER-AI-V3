@@ -1,0 +1,20 @@
+[package]
+name = "aether-wasm"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Thin browser WebAssembly ABI and model integrity loader for AETHER V5"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+aether-cognition = { path = "../aether-cognition" }
+aether-core = { path = "../aether-core" }
+aether-domains = { path = "../aether-domains" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

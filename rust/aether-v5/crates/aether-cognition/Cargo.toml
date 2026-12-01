@@ -1,0 +1,19 @@
+[package]
+name = "aether-cognition"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Shared Neuro-Symbolic cognitive loop (OBSERVE..UPDATE_MEMORY), planner, verifier, and semantic realizer"
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+aether-domains = { path = "../aether-domains" }
+aether-linguistics = { path = "../aether-linguistics" }
+aether-memory = { path = "../aether-memory" }
+aether-neural = { path = "../aether-neural" }
+aether-reasoning = { path = "../aether-reasoning" }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

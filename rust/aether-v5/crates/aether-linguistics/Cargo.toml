@@ -1,0 +1,13 @@
+[package]
+name = "aether-linguistics"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Computational linguistics engine: normalization, morphology, clause/negation split, and Typed Semantic IR extraction"
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+
+[lints]
+workspace = true

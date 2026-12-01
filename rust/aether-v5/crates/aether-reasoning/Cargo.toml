@@ -1,0 +1,19 @@
+[package]
+name = "aether-reasoning"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Neuro-Symbolic Knowledge Graph, forward/backward symbolic inference, and calibrated probabilistic hypothesis ranking"
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+aether-domains = { path = "../aether-domains" }
+aether-memory = { path = "../aether-memory" }
+aether-neural = { path = "../aether-neural" }
+
+[dev-dependencies]
+aether-linguistics = { path = "../aether-linguistics" }
+
+[lints]
+workspace = true

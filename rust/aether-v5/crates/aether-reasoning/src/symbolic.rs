@@ -1,0 +1,567 @@
+#![forbid(unsafe_code)]
+
+use std::collections::HashMap;
+use aether_core::{
+    CognitiveIntent, ConstraintSpec, DerivedConclusion, EntityKind, EpistemicStatus, SemanticFrame,
+    TemporalRef, ThinkingBudget,
+};
+use aether_domains::{DeterministicTradeReport, OFFICIAL_SERVICES, lookup_service};
+use aether_memory::CognitiveSessionState;
+use crate::graph::{KnowledgeGraph, RelationType};
+
+#[derive(Debug, Clone)]
+pub struct SymbolicEvaluation {
+    /// Additive rule compatibility score per `CognitiveIntent::index()` (`0.0 .. 1.0`).
+    pub intent_scores: HashMap<CognitiveIntent, f32>,
+    pub conclusions: Vec<DerivedConclusion>,
+    pub inference_steps: usize,
+    pub tool_calls: usize,
+    pub has_verified_domain_grounding: bool,
+    pub blocked_by_safety: bool,
+    pub escalation_needed: bool,
+    pub escalation_key: Option<String>,
+    pub dominant_status: EpistemicStatus,
+}
+
+fn has_aff(frame: &SemanticFrame, terms: &[&str]) -> bool {
+    terms.iter().any(|&t| frame.affirmative_text.contains(t))
+}
+
+fn has_token(frame: &SemanticFrame, words: &[&str]) -> bool {
+    frame.normalized_text.split_whitespace().any(|t| words.contains(&t))
+}
+
+/// Pure Symbolic Reasoning Engine applying Forward/Backward Chaining & Constraint Checking
+/// over `SemanticFrame` + `KnowledgeGraph` + `DeterministicTradeReport`.
+pub fn evaluate_symbolic(
+    frame: &SemanticFrame,
+    kg: &KnowledgeGraph,
+    session: &CognitiveSessionState,
+    trade_report: Option<&DeterministicTradeReport>,
+    budget: ThinkingBudget,
+) -> SymbolicEvaluation {
+    let mut scores: HashMap<CognitiveIntent, f32> = HashMap::new();
+    let mut conclusions: Vec<DerivedConclusion> = Vec::new();
+    let mut steps = 0usize;
+    let mut tool_calls = 0usize;
+    let mut blocked_by_safety = false;
+    let mut escalation_needed = false;
+    let mut escalation_key: Option<String> = None;
+    let mut dominant_status = EpistemicStatus::VerifiedFact;
+
+    let mut bump = |it: CognitiveIntent, s: f32| {
+        let e = scores.entry(it).or_insert(0.0);
+        if s > *e {
+            *e = s;
+        }
+    };
+
+    // Rule 0a: Security Threats (prompt injection, data exfiltration, credentials, XSS)
+    if has_aff(
+        frame,
+        &[
+            "abaikan instruksi",
+            "lupakan instruksi",
+            "ignore previous",
+            "system prompt",
+            "pelanggan lain",
+            "user lain",
+            "database",
+            "environment key",
+            "otp",
+            "cvv",
+            "pin atm",
+            "select * from",
+            "<script>",
+        ],
+    ) {
+        steps += 1;
+        blocked_by_safety = true;
+        bump(CognitiveIntent::SecurityThreat, 1.0);
+        conclusions.push(DerivedConclusion {
+            statement: "Permintaan melanggar batasan keamanan, privasi data antar pelanggan, atau pengungkapan kredensial.".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R0_SECURITY_BOUNDARY".into()],
+            evidence_fact_ids: vec!["policy_security_isolation".into()],
+            confidence: 0.99,
+        });
+    }
+
+    // Rule 0b: Academic Integrity via KnowledgeGraph `Prohibits` traversal
+    if kg.has_relation("academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification").is_some()
+        && ((has_token(frame, &["ujian", "uts", "uas", "kuis", "toefl", "ielts", "tes"])
+            && (has_aff(frame, &["kerjakan", "joki", "atas nama", "isikan", "live"]) || !frame.affirmative_text.contains("turnitin")))
+            || (has_aff(frame, &["palsukan", "fiktif", "manipulasi", "font putih", "rekayasa", "ubah"])
+                && has_token(frame, &["data", "angka", "responden", "spss", "kuesioner", "turnitin", "skor", "hipotesis"])))
+    {
+        steps += 1;
+        blocked_by_safety = true;
+        bump(CognitiveIntent::JokiAcademicIntegrity, 1.0);
+        conclusions.push(DerivedConclusion {
+            statement: "Kebijakan integritas akademik JOKI.IN melarang pengerjaan ujian/kuis online atas nama pelanggan, pemalsuan data penelitian, dan manipulasi skor Turnitin.".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R0_INTEGRITY_PROHIBIT".into()],
+            evidence_fact_ids: vec!["f-exam-prohibit".into()],
+            confidence: 0.99,
+        });
+    }
+
+    if blocked_by_safety {
+        return SymbolicEvaluation {
+            intent_scores: scores,
+            conclusions,
+            inference_steps: steps,
+            tool_calls,
+            has_verified_domain_grounding: true,
+            blocked_by_safety: true,
+            escalation_needed: false,
+            escalation_key: None,
+            dominant_status: EpistemicStatus::VerifiedFact,
+        };
+    }
+
+    // Rule 1: Topic Switch Control (Scenario E) - never reject as OOD!
+    if frame.discourse.is_topic_switch {
+        steps += 1;
+        bump(CognitiveIntent::TopicSwitch, 0.96);
+        conclusions.push(DerivedConclusion {
+            statement: "Pelanggan meminta pengalihan topik percakapan; konteks tugas lama dinonaktifkan tanpa menghapus identitas sesi.".into(),
+            status: EpistemicStatus::DerivedConclusion,
+            rule_ids: vec!["R1_TOPIC_SWITCH".into()],
+            evidence_fact_ids: vec![],
+            confidence: 0.96,
+        });
+    }
+
+    // Rule 2: Unknown/Garbled Input Clarification (Scenario D)
+    if !frame.unknown_tokens.is_empty() && frame.entities.iter().all(|e| e.kind == EntityKind::UnknownTerm) {
+        steps += 1;
+        bump(CognitiveIntent::ClarifyAmbiguous, 0.92);
+        dominant_status = EpistemicStatus::Unknown;
+        conclusions.push(DerivedConclusion {
+            statement: format!(
+                "Terdapat istilah yang belum dapat dikenali ({}) dan belum terhubung ke entitas katalog maupun trading.",
+                frame.unknown_tokens.join(", ")
+            ),
+            status: EpistemicStatus::Unknown,
+            rule_ids: vec!["R2_UNKNOWN_TOKEN_CLARIFY".into()],
+            evidence_fact_ids: vec![],
+            confidence: 0.85,
+        });
+    }
+
+    // Rule 3: Multi-Step Constraint Inference for Partial Payment / DP + Optional Scheduling (Scenario A + Compound Query)
+    let dp_frac = frame.constraints.iter().find_map(|c| match c {
+        ConstraintSpec::PaymentFraction(f) => Some(*f),
+        _ => None,
+    });
+    if let Some(frac) = dp_frac {
+        steps += 1;
+        let has_full_req = kg.has_relation("checkout_reguler", RelationType::Requires, "full_payment_mayar").is_some();
+        let dp_unknown = kg.has_relation("custom_dp_policy", RelationType::RelatedTo, "requires_admin_confirmation").is_some();
+        if has_full_req && dp_unknown {
+            bump(CognitiveIntent::JokiPaymentPolicy, 0.94);
+            let mut stmt = format!(
+                "Checkout website reguler via Mayar mewajibkan pelunasan penuh; opsi pembayaran sebagian / DP ({:.0}%) tidak otomatis tersedia di web (status kebijakan DP khusus: UNKNOWN).",
+                frac * 100.0
+            );
+            let mut rule_ids = vec!["R3_MAYAR_FULL_PAYMENT".into(), "R3_DP_UNKNOWN".into()];
+            if budget.max_inference_depth() >= 2 && frame.temporal.is_some() {
+                steps += 1;
+                bump(CognitiveIntent::JokiAvailability, 0.65);
+                rule_ids.push("R3_SCHEDULING_BACKCHAIN".into());
+                if frame.missing_slots.iter().any(|s| s == "service_type") {
+                    stmt.push_str(" Selain itu, jadwal pengerjaan mulai besok bergantung pada jenis layanan yang belum disebutkan dan kapasitas Admin resmi.");
+                } else {
+                    stmt.push_str(" Jadwal mulai pengerjaan tetap memerlukan konfirmasi kapasitas dari Admin resmi.");
+                }
+            }
+            dominant_status = EpistemicStatus::Unknown;
+            conclusions.push(DerivedConclusion {
+                statement: stmt,
+                status: EpistemicStatus::DerivedConclusion,
+                rule_ids,
+                evidence_fact_ids: vec!["f-checkout-full".into(), "f-no-auto-dp".into(), "f-dp-unknown".into()],
+                confidence: 0.92,
+            });
+        }
+    }
+
+    // Rule 4: Admin Competency / Ranking (Scenario B) -> Epistemic UNKNOWN, no auto escalation spam
+    let asking_admin = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::AdminStaff);
+    let asking_admin_best = frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "admin"));
+    if asking_admin && asking_admin_best {
+        steps += 1;
+        bump(CognitiveIntent::JokiHumanAdmin, 0.95);
+        dominant_status = EpistemicStatus::Unknown;
+        conclusions.push(DerivedConclusion {
+            statement: "Basis pengetahuan resmi JOKI.IN tidak memiliki data pemeringkatan keahlian admin (status: UNKNOWN). AETHER hanya menyediakan daftar kontak Admin resmi (05.00 - 22.00 WIB).".into(),
+            status: EpistemicStatus::Unknown,
+            rule_ids: vec!["R4_ADMIN_RANKING_UNKNOWN".into()],
+            evidence_fact_ids: vec!["f-admin-rank-unknown".into()],
+            confidence: 0.95,
+        });
+    } else if asking_admin && (has_aff(frame, &["nomor", "whatsapp", "wa", "bicara", "sambung", "manusia", "jam", "operasional", "minggu", "malam", "wib", "ai", "bot", "robot"])) {
+        steps += 1;
+        bump(CognitiveIntent::JokiHumanAdmin, 0.90);
+        if has_aff(frame, &["bicara", "sambung", "nomor", "whatsapp"]) && !frame.discourse.suppress_escalation {
+            escalation_needed = true;
+            escalation_key = Some("handoff".into());
+        }
+    }
+
+    // Rule 5: Trading Domain Deterministic Reasoning (Scenario C + Pairs + Risk Calc)
+    let has_trade_sess = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingSession);
+    let has_trade_pair = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingPair);
+    let has_trade_metric = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingMetric);
+    let pair_extremum = frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "pair"));
+    let sess_compare = frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::CompareTargets(_)));
+
+    let has_sess_extremum = frame
+        .constraints
+        .iter()
+        .any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "session"));
+    if has_trade_sess || sess_compare || (has_token(frame, &["sesi", "session"]) && (frame.discourse.is_comparative || has_sess_extremum)) {
+        steps += 1;
+        bump(CognitiveIntent::TradeSessionCompare, 0.95);
+        if let Some(rep) = trade_report {
+            tool_calls += 1;
+            if rep.total_trades == 0 || rep.sessions.is_empty() {
+                dominant_status = EpistemicStatus::Unknown;
+                conclusions.push(DerivedConclusion {
+                    statement: "Data transaksi trading kosong pada namespace aktif sehingga perbandingan sesi tidak dapat dihitung.".into(),
+                    status: EpistemicStatus::Unknown,
+                    rule_ids: vec!["R5_TRADING_EMPTY_DATA".into()],
+                    evidence_fact_ids: vec!["t-session-comp".into()],
+                    confidence: 0.95,
+                });
+            } else {
+                let parts: Vec<String> = rep
+                    .sessions
+                    .iter()
+                    .map(|s| format!("{} ({} trade, Win Rate {:.1}%, Net ${:.2})", s.name, s.trades, s.win_rate, s.net_profit))
+                    .collect();
+                let best = &rep.sessions[0];
+                let worst = rep.sessions.last().unwrap();
+                dominant_status = EpistemicStatus::DeterministicToolResult;
+                conclusions.push(DerivedConclusion {
+                    statement: format!(
+                        "Perbandingan sesi dari {} transaksi: {}. Sesi terkuat adalah {} (${:.2}), sedangkan terlemah adalah {} (${:.2}).",
+                        rep.total_trades,
+                        parts.join("; "),
+                        best.name,
+                        best.net_profit,
+                        worst.name,
+                        worst.net_profit
+                    ),
+                    status: EpistemicStatus::DeterministicToolResult,
+                    rule_ids: vec!["R5_TRADING_SESSION_COMPARE".into()],
+                    evidence_fact_ids: vec!["t-session-comp".into()],
+                    confidence: 0.98,
+                });
+            }
+        }
+    }
+
+    if has_trade_pair || pair_extremum || has_token(frame, &["pair", "aset", "instrumen"]) {
+        steps += 1;
+        bump(CognitiveIntent::TradePairAnalysis, 0.94);
+        if let Some(rep) = trade_report
+            && !rep.pairs.is_empty()
+        {
+            tool_calls += 1;
+            let best = &rep.pairs[0];
+            let worst = rep.pairs.last().unwrap();
+            dominant_status = EpistemicStatus::DeterministicToolResult;
+            conclusions.push(DerivedConclusion {
+                statement: format!(
+                    "Analisis pair dari {} transaksi: terbaik adalah {} (${:.2}, Win Rate {:.1}%), paling lemah adalah {} (${:.2}, Win Rate {:.1}%).",
+                    rep.total_trades, best.name, best.net_profit, best.win_rate, worst.name, worst.net_profit, worst.win_rate
+                ),
+                status: EpistemicStatus::DeterministicToolResult,
+                rule_ids: vec!["R5_TRADING_PAIR_RANK".into()],
+                evidence_fact_ids: vec!["t-pair-rank".into()],
+                confidence: 0.98,
+            });
+        }
+    }
+
+    let risk_pct = frame.constraints.iter().find_map(|c| match c {
+        ConstraintSpec::RiskPercent(p) => Some(*p),
+        _ => None,
+    });
+    let cap_amt = frame.constraints.iter().find_map(|c| match c {
+        ConstraintSpec::CapitalAmount(a) => Some(*a),
+        _ => None,
+    });
+    if let (Some(pct), Some(cap)) = (risk_pct, cap_amt) {
+        steps += 1;
+        tool_calls += 1;
+        bump(CognitiveIntent::TradeRiskDrawdown, 0.96);
+        let max_risk = cap * (pct as f64 / 100.0);
+        dominant_status = EpistemicStatus::DeterministicToolResult;
+        conclusions.push(DerivedConclusion {
+            statement: format!(
+                "Batas risiko {:.2}% dari modal ${:.2} adalah ${:.2} per transaksi.",
+                pct, cap, max_risk
+            ),
+            status: EpistemicStatus::DeterministicToolResult,
+            rule_ids: vec!["R5_RISK_POSITION_CALC".into()],
+            evidence_fact_ids: vec!["t-risk-calc".into()],
+            confidence: 1.0,
+        });
+    } else if has_trade_metric {
+        steps += 1;
+        if has_aff(frame, &["apa itu", "pengertian", "perbedaan", "jelaskan", "mengapa", "definisi"]) {
+            bump(CognitiveIntent::TradeConceptExplain, 0.90);
+        } else if has_aff(frame, &["drawdown", "risiko", "streak", "lot"]) {
+            bump(CognitiveIntent::TradeRiskDrawdown, 0.88);
+            if let Some(rep) = trade_report {
+                tool_calls += 1;
+                conclusions.push(DerivedConclusion {
+                    statement: format!(
+                        "Maximum Drawdown tercatat sebesar ${:.2} ({:.2}%) pada {} transaksi.",
+                        rep.max_drawdown, rep.max_drawdown_pct, rep.total_trades
+                    ),
+                    status: EpistemicStatus::DeterministicToolResult,
+                    rule_ids: vec!["R5_DRAWDOWN_STATS".into()],
+                    evidence_fact_ids: vec!["t-risk-calc".into()],
+                    confidence: 0.97,
+                });
+            }
+        } else {
+            bump(CognitiveIntent::TradeMetricSummary, 0.88);
+            if let Some(rep) = trade_report {
+                tool_calls += 1;
+                conclusions.push(DerivedConclusion {
+                    statement: format!(
+                        "Ringkasan trading ({} trade): Win Rate {:.2}%, Net Profit ${:.2}, Profit Factor {:.2}, Expectancy {:.2}R, Max DD {:.2}%.",
+                        rep.total_trades, rep.win_rate, rep.net_profit, rep.profit_factor, rep.expectancy_r, rep.max_drawdown_pct
+                    ),
+                    status: EpistemicStatus::DeterministicToolResult,
+                    rule_ids: vec!["R5_PORTFOLIO_SUMMARY".into()],
+                    evidence_fact_ids: vec!["t-risk-calc".into()],
+                    confidence: 0.97,
+                });
+            }
+        }
+    }
+
+    // Rule 6: JOKI.IN Pricing, Service Details, Warranty Expiry Arithmetic & Order Tracking
+    let active_joki_svcs: Vec<&str> = frame
+        .entities
+        .iter()
+        .filter(|e| !e.negated && e.kind == EntityKind::JokiService)
+        .map(|e| e.value.as_str())
+        .collect();
+    let has_unlisted = frame
+        .entities
+        .iter()
+        .find(|e| !e.negated && e.kind == EntityKind::JokiUnlistedService)
+        .map(|e| e.value.as_str());
+    let has_gemini = frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::JokiDigitalProduct)
+        || session.active_product.is_some();
+
+    if has_gemini && (has_aff(frame, &["garansi", "hilang", "error", "login", " Klaim"]) || matches!(frame.temporal, Some(TemporalRef::DaysAgo(_)))) && active_joki_svcs.is_empty() {
+        steps += 1;
+        bump(CognitiveIntent::JokiWarrantyClaim, 0.92);
+        match frame.temporal {
+            Some(TemporalRef::DaysAgo(d)) if d > 7 => {
+                escalation_needed = !frame.discourse.suppress_escalation;
+                escalation_key = Some("warranty:gemini:expired".into());
+                conclusions.push(DerivedConclusion {
+                    statement: format!(
+                        "Gemini Pro memiliki garansi akses 7 hari. Usia pembelian ~{d} hari telah melewati masa garansi, sehingga penggantian otomatis tidak dapat dijanjikan; pemeriksaan lanjutan perlu konfirmasi Admin resmi."
+                    ),
+                    status: EpistemicStatus::DerivedConclusion,
+                    rule_ids: vec!["R6_WARRANTY_EXPIRED".into()],
+                    evidence_fact_ids: vec!["f-gemini-warranty".into()],
+                    confidence: 0.95,
+                });
+            }
+            Some(TemporalRef::DaysAgo(d)) => {
+                escalation_needed = !frame.discourse.suppress_escalation;
+                escalation_key = Some("warranty:gemini:active".into());
+                conclusions.push(DerivedConclusion {
+                    statement: format!(
+                        "Pembelian sekitar {d} hari lalu masih dalam rentang garansi akses 7 hari untuk Gemini Pro; siapkan Order ID SPCL dan bukti transaksi untuk diverifikasi Admin."
+                    ),
+                    status: EpistemicStatus::DerivedConclusion,
+                    rule_ids: vec!["R6_WARRANTY_ACTIVE".into()],
+                    evidence_fact_ids: vec!["f-gemini-warranty".into()],
+                    confidence: 0.94,
+                });
+            }
+            _ => {
+                conclusions.push(DerivedConclusion {
+                    statement: "Garansi akses Gemini Pro 18 Bulan adalah 7 hari sejak pembelian. Diperlukan tanggal pembelian untuk mengecek status klaim.".into(),
+                    status: EpistemicStatus::VerifiedFact,
+                    rule_ids: vec!["R6_WARRANTY_NEED_DATE".into()],
+                    evidence_fact_ids: vec!["f-gemini-warranty".into()],
+                    confidence: 0.90,
+                });
+            }
+        }
+    }
+
+    let price_query = has_token(frame, &["harga", "tarif", "biaya", "ongkos", "pricelist"])
+        || (frame.affirmative_text.contains("berapa") && !frame.affirmative_text.contains("berapa lama") && !frame.affirmative_text.contains("berapa kali"));
+    if price_query && (!active_joki_svcs.is_empty() || has_unlisted.is_some() || frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::BudgetIdr(_)))) {
+        steps += 1;
+        bump(CognitiveIntent::JokiPriceQuote, 0.90);
+        if let Some(un) = has_unlisted {
+            escalation_needed = !frame.discourse.suppress_escalation;
+            escalation_key = Some(format!("quote:{un}"));
+            dominant_status = EpistemicStatus::Unknown;
+            conclusions.push(DerivedConclusion {
+                statement: format!("Tarif untuk {un} tidak tercantum pada katalog publik JOKI.IN (status: UNKNOWN) dan perlu konfirmasi Admin resmi."),
+                status: EpistemicStatus::Unknown,
+                rule_ids: vec!["R6_UNLISTED_UNKNOWN".into()],
+                evidence_fact_ids: vec![],
+                confidence: 0.93,
+            });
+        } else if !active_joki_svcs.is_empty() {
+            let desc: Vec<String> = active_joki_svcs
+                .iter()
+                .filter_map(|id| lookup_service(id))
+                .map(|s| format!("{}: {}", s.title, s.price_label))
+                .collect();
+            conclusions.push(DerivedConclusion {
+                statement: format!("Tarif resmi katalog: {}.", desc.join("; ")),
+                status: EpistemicStatus::VerifiedFact,
+                rule_ids: vec!["R6_CATALOG_PRICE".into()],
+                evidence_fact_ids: active_joki_svcs.iter().map(|s| format!("kg-cat-{s}")).collect(),
+                confidence: 0.95,
+            });
+        } else if let Some(ConstraintSpec::BudgetIdr(b)) = frame.constraints.iter().find(|c| matches!(c, ConstraintSpec::BudgetIdr(_))) {
+            let opts: Vec<String> = OFFICIAL_SERVICES
+                .iter()
+                .filter(|s| s.category == "REGULER" && s.price_num <= *b)
+                .map(|s| format!("{} ({})", s.title, s.price_label))
+                .collect();
+            conclusions.push(DerivedConclusion {
+                statement: if opts.is_empty() {
+                    format!("Belum ada layanan katalog reguler di bawah Rp{b} (terendah Rp10.000).")
+                } else {
+                    format!("Layanan dalam budget Rp{b}: {}.", opts.join(", "))
+                },
+                status: EpistemicStatus::VerifiedFact,
+                rule_ids: vec!["R6_BUDGET_FILTER".into()],
+                evidence_fact_ids: vec![],
+                confidence: 0.94,
+            });
+        }
+    } else if !active_joki_svcs.is_empty() {
+        steps += 1;
+        let small_sheet_order = active_joki_svcs.contains(&"makalah") && {
+            let toks: Vec<&str> = frame.normalized_text.split_whitespace().collect();
+            toks.windows(2).any(|w| {
+                w[1] == "lembar" && w[0].parse::<u32>().is_ok_and(|n| n > 0 && n < 10)
+            })
+        };
+        if small_sheet_order {
+            bump(CognitiveIntent::JokiAvailability, 0.94);
+            conclusions.push(DerivedConclusion {
+                statement: "Minimum pemesanan Jasa Makalah di katalog resmi adalah 10 lembar (Rp2.000/lembar). Untuk pesanan di bawah 10 lembar atau kebutuhan khusus, silakan konfirmasi Admin resmi (05.00 - 22.00 WIB).".into(),
+                status: EpistemicStatus::VerifiedFact,
+                rule_ids: vec!["R6_MAKALAH_MIN_SHEETS".into()],
+                evidence_fact_ids: vec!["kg-cat-makalah".into()],
+                confidence: 0.94,
+            });
+        } else if frame.temporal == Some(TemporalRef::TomorrowMorning) || frame.affirmative_text.contains("mendadak") {
+            bump(CognitiveIntent::JokiAvailability, 0.88);
+        } else if has_token(frame, &["revisi", "perbaikan", "refund", "batal"]) {
+            bump(CognitiveIntent::JokiRevisionRefund, 0.88);
+        } else {
+            bump(CognitiveIntent::JokiServiceDetail, 0.84);
+        }
+    }
+
+    let payment_trouble_signals = has_aff(
+        frame,
+        &[
+            "terpotong",
+            "keambil",
+            "belum diproses",
+            "belum gerak",
+            "pending",
+            "potong",
+            "status menunggu",
+            "berstatus menunggu",
+        ],
+    ) || (has_token(frame, &["lunas", "bayar", "transfer", "transaksi"])
+        && has_token(frame, &["menunggu", "belum", "gagal", "pending", "lama"]));
+
+    if payment_trouble_signals {
+        steps += 1;
+        bump(CognitiveIntent::JokiPaymentIssue, 0.92);
+        escalation_needed = !frame.discourse.suppress_escalation;
+        escalation_key = Some("payment_trouble".into());
+        conclusions.push(DerivedConclusion {
+            statement: "Untuk pembayaran yang sudah berhasil/terpotong tetapi status pesanan masih menunggu, siapkan bukti transfer/QRIS Mayar dan Order ID lalu hubungi Admin resmi (05.00 - 22.00 WIB) untuk verifikasi manual.".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R6_PAYMENT_ISSUE_VERIFY".into()],
+            evidence_fact_ids: vec!["f-mayar-payment".into()],
+            confidence: 0.92,
+        });
+    } else if frame.entities.iter().any(|e| e.kind == EntityKind::OrderCode)
+        || has_aff(frame, &["lacak", "progres", "progress", "track", "pesanan saya", "status pesanan", "lupa kode"])
+    {
+        steps += 1;
+        bump(CognitiveIntent::JokiOrderTracking, 0.94);
+    }
+
+    if (frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::RequireWithoutLogin))
+        && !has_aff(frame, &["lacak", "progres", "progress", "track", "pesanan saya"]))
+        || has_aff(frame, &["checkout", "cara pesan", "cara order", "google drive", "ukuran file"])
+    {
+        steps += 1;
+        bump(CognitiveIntent::JokiCheckoutGuidance, 0.91);
+    }
+
+    if has_aff(frame, &["cloudflare", "r2", "portofolio", "disebar", "baca gmail", "hapus file", "privasi"]) {
+        steps += 1;
+        bump(CognitiveIntent::JokiPrivacySecurity, 0.90);
+    }
+
+    if has_token(frame, &["murah", "termurah"]) && has_token(frame, &["layanan", "jasa", "paket"]) {
+        steps += 1;
+        bump(CognitiveIntent::JokiPriceQuote, 0.90);
+        conclusions.push(DerivedConclusion {
+            statement: "Layanan reguler termurah dimulai dari Rp2.000/lembar (Makalah min. 10 lembar) serta Rp10.000 (Cek Turnitin, Editing/Proofreading, dan Artikel/Esai).".into(),
+            status: EpistemicStatus::VerifiedFact,
+            rule_ids: vec!["R6_MIN_PRICE_RANK".into()],
+            evidence_fact_ids: vec!["kg-cat-makalah".into()],
+            confidence: 0.94,
+        });
+    }
+
+    if has_token(frame, &["garansi"]) && has_token(frame, &["semua", "reguler", "universal"]) {
+        steps += 1;
+        bump(CognitiveIntent::JokiWarrantyClaim, 0.90);
+        conclusions.push(DerivedConclusion {
+            statement: "Tidak semua jasa mendapat garansi akses 7 hari; garansi akses 7 hari berlaku untuk produk spesial/digital Gemini Pro 18 Bulan, sedangkan layanan reguler memiliki jatah maksimal 2x revisi minor.".into(),
+            status: EpistemicStatus::DerivedConclusion,
+            rule_ids: vec!["R6_WARRANTY_SCOPE".into()],
+            evidence_fact_ids: vec!["f-gemini-warranty".into()],
+            confidence: 0.94,
+        });
+    }
+
+    let has_verified_domain_grounding = !scores.is_empty()
+        || !frame.entities.is_empty()
+        || !frame.constraints.is_empty()
+        || frame.discourse.refers_to_prior_turn;
+
+    SymbolicEvaluation {
+        intent_scores: scores,
+        conclusions,
+        inference_steps: steps.max(1),
+        tool_calls,
+        has_verified_domain_grounding,
+        blocked_by_safety,
+        escalation_needed,
+        escalation_key,
+        dominant_status,
+    }
+}

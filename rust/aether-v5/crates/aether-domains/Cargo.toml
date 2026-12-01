@@ -1,0 +1,14 @@
+[package]
+name = "aether-domains"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Domain manifests, official JOKI.IN catalog/policy ground truth, and deterministic Trading analytics tools"
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

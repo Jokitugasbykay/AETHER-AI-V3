@@ -1,0 +1,18 @@
+[package]
+name = "aether-neural"
+version = "0.5.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Pure-Rust MICRO INT8 clause-aware neural encoder with offline MIT E5 distillation and artifact verification"
+
+[dependencies]
+aether-core = { path = "../aether-core" }
+aether-linguistics = { path = "../aether-linguistics" }
+
+[[bin]]
+name = "train_v5"
+path = "src/bin/train_v5.rs"
+
+[lints]
+workspace = true

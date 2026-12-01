@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/aether-core",
+    "crates/aether-neural",
+    "crates/aether-linguistics",
+    "crates/aether-reasoning",
+    "crates/aether-memory",
+    "crates/aether-domains",
+    "crates/aether-cognition",
+    "crates/aether-evaluation",
+    "crates/aether-wasm",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
