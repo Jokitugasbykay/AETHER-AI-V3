@@ -4,7 +4,9 @@ import { DEFAULT_MODEL_ID } from '../llm/models';
 const STORAGE_KEYS = {
   CONSENT: 'aether_v3_user_consent',
   MODEL_ID: 'aether_v3_selected_model',
-  CHAT_HISTORY: 'aether_v3_chat_history',
+  CHAT_HISTORY_TRADING: 'aether_v3_chat_history',
+  CHAT_HISTORY_JOKIIN: 'aether_v4_jokiin_chat_history',
+  JOKIIN_SESSION_ID: 'aether_v4_jokiin_session_id',
   PERSONA_MODE: 'aether_v3_persona_mode',
 } as const;
 
@@ -23,6 +25,28 @@ export function setStoredPersonaMode(mode: AetherPersonaMode): void {
   } catch (err) {
     console.warn('Gagal menyimpan mode persona ke localStorage:', err);
   }
+}
+
+export function getOrCreateJokiinSessionId(): string {
+  try {
+    const existing = localStorage.getItem(STORAGE_KEYS.JOKIIN_SESSION_ID);
+    if (existing) return existing;
+    const fresh = `jokiin-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(STORAGE_KEYS.JOKIIN_SESSION_ID, fresh);
+    return fresh;
+  } catch {
+    return 'jokiin-ephemeral-session';
+  }
+}
+
+export function resetJokiinSessionId(): string {
+  const fresh = `jokiin-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    localStorage.setItem(STORAGE_KEYS.JOKIIN_SESSION_ID, fresh);
+  } catch {
+    // ignore storage errors
+  }
+  return fresh;
 }
 
 export function getUserConsent(): boolean {
@@ -57,9 +81,11 @@ export function setStoredModelId(modelId: string): void {
   }
 }
 
-export function getStoredChatHistory(): ChatMessage[] {
+export function getStoredChatHistory(mode: AetherPersonaMode = 'trading'): ChatMessage[] {
+  const key =
+    mode === 'cs_jokiin' ? STORAGE_KEYS.CHAT_HISTORY_JOKIIN : STORAGE_KEYS.CHAT_HISTORY_TRADING;
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CHAT_HISTORY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     return JSON.parse(raw);
   } catch {
@@ -67,17 +93,24 @@ export function getStoredChatHistory(): ChatMessage[] {
   }
 }
 
-export function setStoredChatHistory(history: ChatMessage[]): void {
+export function setStoredChatHistory(
+  history: ChatMessage[],
+  mode: AetherPersonaMode = 'trading'
+): void {
+  const key =
+    mode === 'cs_jokiin' ? STORAGE_KEYS.CHAT_HISTORY_JOKIIN : STORAGE_KEYS.CHAT_HISTORY_TRADING;
   try {
-    localStorage.setItem(STORAGE_KEYS.CHAT_HISTORY, JSON.stringify(history));
+    localStorage.setItem(key, JSON.stringify(history));
   } catch (err) {
     console.warn('Gagal menyimpan riwayat chat ke localStorage:', err);
   }
 }
 
-export function clearStoredChatHistory(): void {
+export function clearStoredChatHistory(mode: AetherPersonaMode = 'trading'): void {
+  const key =
+    mode === 'cs_jokiin' ? STORAGE_KEYS.CHAT_HISTORY_JOKIIN : STORAGE_KEYS.CHAT_HISTORY_TRADING;
   try {
-    localStorage.removeItem(STORAGE_KEYS.CHAT_HISTORY);
+    localStorage.removeItem(key);
   } catch (err) {
     console.warn('Gagal menghapus riwayat chat:', err);
   }

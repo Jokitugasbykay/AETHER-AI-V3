@@ -40,21 +40,21 @@ const TRADING_CHIPS = [
 ];
 
 const CS_JOKIIN_CHIPS = [
-  { label: 'Daftar Layanan', prompt: 'Layanan joki apa saja yang tersedia?' },
-  { label: 'Estimasi Harga', prompt: 'Berapa estimasi harga joki tugas?' },
-  { label: 'Cara Order', prompt: 'Bagaimana cara order dan format briefnya?' },
-  { label: 'Deadline Besok', prompt: 'Mau joki makalah 5 halaman deadline besok bisa?' },
-  { label: 'Garansi Revisi', prompt: 'Apakah ada garansi revisi dan bebas plagiasi?' },
-  { label: 'Pembayaran & DP', prompt: 'Metode pembayaran apa saja, bisa DP dulu?' },
+  { label: 'Layanan & Harga Resmi', prompt: 'Lihat daftar harga semua layanan reguler JOKI.IN' },
+  { label: 'Konsultasi Skripsi', prompt: 'skripsi' },
+  { label: 'Cek Turnitin', prompt: 'Info dan harga Cek Turnitin' },
+  { label: 'Checkout Tamu', prompt: 'Cara checkout tanpa login dan upload lampiran' },
+  { label: 'Garansi Gemini', prompt: 'Gemini aku hilang' },
+  { label: 'Admin Manusia', prompt: 'aku pengen ngomong sama manusia' },
 ];
 
 function getDefaultFollowUps(mode: AetherPersonaMode): string[] {
   if (mode === 'cs_jokiin') {
     return [
-      'Lihat daftar layanan Jokiin',
-      'Cek estimasi harga',
-      'Bagaimana cara order?',
-      'Apakah ada garansi revisi?',
+      'Lihat daftar layanan reguler',
+      'Cek Turnitin berapa harganya?',
+      'Cara checkout tanpa login',
+      'Hubungi admin manusia',
     ];
   }
   return [
@@ -435,12 +435,12 @@ export const ChatInterface: React.FC<Props> = ({
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
                 {personaMode === 'cs_jokiin'
-                  ? 'AETHER Pribadi · Prototype CS Jokiin'
+                  ? 'AETHER AI V4.1 · Customer Service JOKI.IN'
                   : 'AETHER Pribadi · Prototype Journaling Trade'}
               </h3>
               <p style={{ fontSize: '12px', lineHeight: 1.55, color: 'var(--text-muted)' }}>
                 {personaMode === 'cs_jokiin'
-                  ? 'Engine ringan 0 MB (ramah HP/mobile). Coba uji alur tanya layanan, harga, deadline, revisi, atau ngobrol santai dalam Bahasa Indonesia.'
+                  ? 'Asisten AI resmi JOKI.IN berbasis Rust + WebAssembly (~298 KB gzip, ramah mobile) dengan Neural MLP, syntactic negation, memori terisolasi, dan validasi kebijakan.'
                   : 'Engine pribadi ringan 0 MB (ramah HP/mobile). Paham singkatan/typo chat, ingat konteks obrolan, hitung cepat, dan analisis data simulasi instan.'}
               </p>
             </div>
@@ -562,9 +562,11 @@ export const ChatInterface: React.FC<Props> = ({
                           fontWeight: 500,
                         }}
                       >
-                        {m.isFallback
-                          ? `AETHER Core · ${m.meta?.durationMs ?? 1}ms`
-                          : 'WebLLM Opsional'}
+                        {m.meta?.modelId === 'aether-v4.1-wasm'
+                          ? `AETHER V4.1 WASM · ${m.meta?.durationMs ?? 1}ms`
+                          : m.isFallback
+                            ? `AETHER Core · ${m.meta?.durationMs ?? 1}ms`
+                            : 'WebLLM Opsional'}
                       </span>
                     </div>
                     {m.content && (
@@ -589,6 +591,77 @@ export const ChatInterface: React.FC<Props> = ({
                   </div>
                 )}
                 {formatContent(m.content)}
+
+                {/* Structured Escalation Summary Card (honest: not auto-dispatched) */}
+                {!isUser && m.meta?.escalation?.required && (
+                  <div
+                    style={{
+                      marginTop: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      background: 'rgba(15, 23, 42, 0.72)',
+                      border: '1px solid rgba(251, 191, 36, 0.35)',
+                      fontSize: '11.5px',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      <strong style={{ color: '#fbbf24' }}>
+                        Ringkasan Eskalasi Admin (Siap Kirim Manual ke WhatsApp)
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const esc = m.meta?.escalation;
+                          if (!esc) return;
+                          const summaryText = [
+                            'Ringkasan Eskalasi JOKI.IN (dari AETHER AI)',
+                            `Layanan: ${esc.serviceType}`,
+                            `Permasalahan: ${esc.customerProblem}`,
+                            `Alasan Eskalasi: ${esc.reason}`,
+                            `Data Terkumpul: ${esc.collectedInfo.join('; ')}`,
+                            `Status Terakhir: ${esc.lastStatus}`,
+                            `Tindakan Diperlukan: ${esc.requiredAction}`,
+                          ].join('\n');
+                          handleCopy(`${m.id}-esc`, summaryText);
+                        }}
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: '5px',
+                          border: '1px solid rgba(251, 191, 36, 0.4)',
+                          background: 'transparent',
+                          color: copiedId === `${m.id}-esc` ? '#34d399' : '#fbbf24',
+                          fontSize: '10.5px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {copiedId === `${m.id}-esc` ? 'Ringkasan Disalin' : 'Salin Ringkasan'}
+                      </button>
+                    </div>
+                    <div>
+                      <strong>Layanan:</strong> {m.meta.escalation.serviceType} | <strong>Status:</strong>{' '}
+                      {m.meta.escalation.lastStatus}
+                    </div>
+                    <div>
+                      <strong>Data Terkumpul:</strong> {m.meta.escalation.collectedInfo.join(' · ')}
+                    </div>
+                    <div>
+                      <strong>Tindakan Diperlukan:</strong> {m.meta.escalation.requiredAction}
+                    </div>
+                    <div style={{ marginTop: '4px', fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                      Catatan: Sistem eskalasi tiket otomatis belum terhubung; silakan kirim ringkasan ini
+                      langsung ke WhatsApp Admin resmi JOKI.IN.
+                    </div>
+                  </div>
+                )}
               </div>
 
               {isUser && (

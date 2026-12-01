@@ -153,12 +153,12 @@ export const Header: React.FC<HeaderProps> = ({
                 borderRadius: '4px',
               }}
             >
-              PRIBADI V3
+              V4.1 WASM · JOKI.IN + TRADING
             </span>
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {personaMode === 'cs_jokiin'
-              ? 'Prototype CS Jokiin · Ringan & Mobile-First'
+              ? 'Customer Service Intelligence · jokiin.my.id'
               : 'Prototype Journaling Trade · Ringan & Mobile-First'}
           </span>
         </div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ChatInterface } from './components/ChatInterface';
 import { AnalyticsOverview } from './components/AnalyticsOverview';
+import { AetherEvaluationPanel } from './components/AetherEvaluationPanel';
 import { ModelConsentModal } from './components/ModelConsentModal';
 import { TradeListModal } from './components/TradeListModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -11,6 +12,8 @@ import { detectWebGPU } from './llm/webgpu';
 import { SUPPORTED_MODELS, DEFAULT_MODEL_ID } from './llm/models';
 import { aetherEngine } from './llm/engine';
 import { runAetherCore } from './llm/aetherCore';
+import { initAetherWasmCore, processMessageViaWasm, resetWasmSession } from './aether/wasmBridge';
+import type { LiveSessionTelemetry } from './aether/types';
 import {
   getUserConsent,
   setUserConsent,
@@ -21,6 +24,8 @@ import {
   clearStoredChatHistory,
   getStoredPersonaMode,
   setStoredPersonaMode,
+  getOrCreateJokiinSessionId,
+  resetJokiinSessionId,
 } from './storage/localStorage';
 import type {
   AetherPersonaMode,
@@ -31,18 +36,39 @@ import type {
 } from './types/llm';
 import type { TradingSession } from './types/trade';
 
+const INITIAL_TELEMETRY: LiveSessionTelemetry = {
+  totalMessages: 0,
+  avgLatencyMs: 0,
+  escalationsTriggered: 0,
+  threatsBlocked: 0,
+  policyChecksPassed: 0,
+  lastIntent: null,
+  lastState: 'GREETING',
+  lastConfidence: 0,
+};
+
 export function App() {
   const [activeTab, setActiveTab] = useState<'chat' | 'analytics'>('chat');
+  const [dashboardView, setDashboardView] = useState<'trading' | 'aether_v4'>('trading');
   const [personaMode, setPersonaMode] = useState<AetherPersonaMode>(() => getStoredPersonaMode());
   const [webgpu, setWebgpu] = useState<WebGPUCapability | null>(null);
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>(getStoredModelId() || DEFAULT_MODEL_ID);
   const [hasConsented, setHasConsented] = useState<boolean>(getUserConsent());
-  const [messages, setMessages] = useState<ChatMessage[]>(() => getStoredChatHistory());
-  const [followUps, setFollowUps] = useState<string[]>([]);
 
-  // Interactive dataset filters shared between Dashboard and Chat context
+  // Strictly isolated chat histories & session state between Jurnal Trading and CS JOKI.IN
+  const [tradingMessages, setTradingMessages] = useState<ChatMessage[]>(() =>
+    getStoredChatHistory('trading')
+  );
+  const [jokiinMessages, setJokiinMessages] = useState<ChatMessage[]>(() =>
+    getStoredChatHistory('cs_jokiin')
+  );
+  const [jokiinSessionId, setJokiinSessionId] = useState<string>(() => getOrCreateJokiinSessionId());
+  const [followUps, setFollowUps] = useState<string[]>([]);
+  const [liveTelemetry, setLiveTelemetry] = useState<LiveSessionTelemetry>(INITIAL_TELEMETRY);
+
+  // Interactive dataset filters shared between Dashboard and Trading Chat context
   const [selectedSession, setSelectedSession] = useState<'ALL' | TradingSession>('ALL');
   const [selectedPair, setSelectedPair] = useState<'ALL' | string>('ALL');
 
@@ -50,6 +76,8 @@ export function App() {
   const [isConsentOpen, setIsConsentOpen] = useState(false);
   const [isTradeListOpen, setIsTradeListOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const activeMessages = personaMode === 'cs_jokiin' ? jokiinMessages : tradingMessages;
 
   const availablePairs = useMemo(() => {
     return Array.from(new Set(SYNTHETIC_TRADES.map((t) => t.pair)));
@@ -70,12 +98,16 @@ export function App() {
     return parts.length > 0 ? parts.join(' + ') : null;
   }, [selectedSession, selectedPair]);
 
-  // Precomputed deterministic metrics from active (filtered or full) synthetic trades
   const metrics = useMemo(() => {
     return calculateTradeMetrics(filteredTrades, 10000);
   }, [filteredTrades]);
 
-  // Check WebGPU hardware capabilities on mount
+  useEffect(() => {
+    void initAetherWasmCore().catch((err) => {
+      console.warn('Preload WASM core gagal:', err);
+    });
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     detectWebGPU().then((cap) => {
@@ -90,12 +122,14 @@ export function App() {
     };
   }, []);
 
-  // Save messages to local storage whenever they change
   useEffect(() => {
-    setStoredChatHistory(messages);
-  }, [messages]);
+    setStoredChatHistory(tradingMessages, 'trading');
+  }, [tradingMessages]);
 
-  // Model loading handler triggered after explicit user consent
+  useEffect(() => {
+    setStoredChatHistory(jokiinMessages, 'cs_jokiin');
+  }, [jokiinMessages]);
+
   const loadModel = useCallback(async (modelId: string) => {
     setEngineStatus('downloading');
     setLoadingProgress({ progress: 0.05, text: 'Menyiapkan modul WebLLM...', currentStep: 'Inisialisasi' });
@@ -110,12 +144,12 @@ export function App() {
       console.error('Gagal menginisialisasi model WebLLM:', err);
       setEngineStatus('error');
       setLoadingProgress(null);
-      setMessages((prev) => [
+      setTradingMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: 'assistant',
-          content: `Pemberitahuan: Terjadi kendala saat memuat bobot model (${err instanceof Error ? err.message : String(err)}). Sistem tetap dapat merespons di Mode Deterministik.`,
+          content: `Pemberitahuan: Kendala saat memuat model eksperimental (${err instanceof Error ? err.message : String(err)}). Sistem tetap berjalan di AETHER Core Pribadi.`,
           timestamp: Date.now(),
           isFallback: true,
         },
@@ -146,6 +180,7 @@ export function App() {
     setPersonaMode(mode);
     setStoredPersonaMode(mode);
     setFollowUps([]);
+    setDashboardView(mode === 'cs_jokiin' ? 'aether_v4' : 'trading');
   };
 
   const handleSendMessage = async (text: string) => {
@@ -156,8 +191,55 @@ export function App() {
       timestamp: Date.now(),
     };
 
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
+    // Strict isolation: CS JOKI.IN runs AETHER V4.1 Rust + WebAssembly Intelligence Core per session
+    if (personaMode === 'cs_jokiin') {
+      const nextJokiin = [...jokiinMessages, userMsg];
+      setJokiinMessages(nextJokiin);
+
+      const v4Res = await processMessageViaWasm(text, jokiinSessionId);
+      setFollowUps(v4Res.followUps);
+
+      setLiveTelemetry((prev) => {
+        const nextTotal = prev.totalMessages + 1;
+        const nextAvg = (prev.avgLatencyMs * prev.totalMessages + v4Res.latencyMs) / nextTotal;
+        const isThreat =
+          v4Res.intent === 'security_threat' ||
+          v4Res.intent === 'academic_integrity_violation' ||
+          v4Res.intent === 'unauthorized_action';
+        return {
+          totalMessages: nextTotal,
+          avgLatencyMs: Number(nextAvg.toFixed(2)),
+          escalationsTriggered: prev.escalationsTriggered + (v4Res.escalation?.required ? 1 : 0),
+          threatsBlocked: prev.threatsBlocked + (isThreat ? 1 : 0),
+          policyChecksPassed: prev.policyChecksPassed + (v4Res.policyValidation.passed ? 1 : 0),
+          lastIntent: v4Res.intent,
+          lastState: v4Res.state,
+          lastConfidence: v4Res.confidence,
+        };
+      });
+
+      const botMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: v4Res.reply,
+        timestamp: Date.now(),
+        isFallback: true,
+        meta: {
+          durationMs: Math.max(1, Math.round(v4Res.latencyMs)),
+          modelId: 'aether-v4.1-wasm',
+          intent: v4Res.intent,
+          state: v4Res.state,
+          confidence: v4Res.confidence,
+          escalation: v4Res.escalation,
+        },
+      };
+      setJokiinMessages([...nextJokiin, botMsg]);
+      return;
+    }
+
+    // Jurnal Trading module (100% preserved & isolated)
+    const nextTrading = [...tradingMessages, userMsg];
+    setTradingMessages(nextTrading);
 
     if (engineStatus === 'ready' && aetherEngine.isReady()) {
       setEngineStatus('generating');
@@ -171,13 +253,13 @@ export function App() {
         isFallback: false,
       };
 
-      setMessages([...newMessages, placeholderBotMsg]);
+      setTradingMessages([...nextTrading, placeholderBotMsg]);
 
       await aetherEngine.generateStream(
-        newMessages,
+        nextTrading,
         metrics,
         (delta) => {
-          setMessages((prev) =>
+          setTradingMessages((prev) =>
             prev.map((m) => (m.id === botMsgId ? { ...m, content: m.content + delta } : m))
           );
         },
@@ -187,9 +269,9 @@ export function App() {
         (error) => {
           console.error('Streaming error:', error);
           setEngineStatus('ready');
-          const coreRes = runAetherCore(text, messages, metrics, personaMode);
+          const coreRes = runAetherCore(text, tradingMessages, metrics, 'trading');
           setFollowUps(coreRes.followUps);
-          setMessages((prev) =>
+          setTradingMessages((prev) =>
             prev.map((m) =>
               m.id === botMsgId
                 ? {
@@ -207,7 +289,7 @@ export function App() {
       );
     } else {
       const start = performance.now();
-      const coreRes = runAetherCore(text, messages, metrics, personaMode);
+      const coreRes = runAetherCore(text, tradingMessages, metrics, 'trading');
       const durationMs = Math.max(1, Math.round(performance.now() - start));
       setFollowUps(coreRes.followUps);
       const botMsg: ChatMessage = {
@@ -218,10 +300,10 @@ export function App() {
         isFallback: true,
         meta: {
           durationMs,
-          modelId: `aether-core-${personaMode}`,
+          modelId: 'aether-core-trading',
         },
       };
-      setMessages([...newMessages, botMsg]);
+      setTradingMessages([...nextTrading, botMsg]);
     }
   };
 
@@ -231,8 +313,16 @@ export function App() {
   };
 
   const handleClearChat = () => {
-    clearStoredChatHistory();
-    setMessages([]);
+    clearStoredChatHistory(personaMode);
+    if (personaMode === 'cs_jokiin') {
+      void resetWasmSession(jokiinSessionId);
+      const freshId = resetJokiinSessionId();
+      setJokiinSessionId(freshId);
+      setJokiinMessages([]);
+      setLiveTelemetry(INITIAL_TELEMETRY);
+    } else {
+      setTradingMessages([]);
+    }
     setFollowUps([]);
   };
 
@@ -286,7 +376,7 @@ export function App() {
       >
         {activeTab === 'chat' ? (
           <ChatInterface
-            messages={messages}
+            messages={activeMessages}
             followUps={followUps}
             personaMode={personaMode}
             onChangePersonaMode={handleChangePersonaMode}
@@ -303,15 +393,62 @@ export function App() {
             }}
           />
         ) : (
-          <AnalyticsOverview
-            metrics={metrics}
-            availablePairs={availablePairs}
-            selectedSession={selectedSession}
-            selectedPair={selectedPair}
-            onSelectSession={setSelectedSession}
-            onSelectPair={setSelectedPair}
-            onAskAboutFilter={handleAskAboutFilter}
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setDashboardView('trading')}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  border:
+                    dashboardView === 'trading'
+                      ? '1px solid rgba(56, 189, 248, 0.5)'
+                      : '1px solid var(--border-subtle)',
+                  background:
+                    dashboardView === 'trading' ? 'rgba(56, 189, 248, 0.16)' : 'var(--bg-card)',
+                  color: dashboardView === 'trading' ? '#7dd3fc' : 'var(--text-secondary)',
+                }}
+              >
+                Metrik Jurnal Trading (Simulasi)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDashboardView('aether_v4')}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  border:
+                    dashboardView === 'aether_v4'
+                      ? '1px solid rgba(16, 185, 129, 0.5)'
+                      : '1px solid var(--border-subtle)',
+                  background:
+                    dashboardView === 'aether_v4' ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg-card)',
+                  color: dashboardView === 'aether_v4' ? '#34d399' : 'var(--text-secondary)',
+                }}
+              >
+                Evaluasi AETHER V4.1 · CS JOKI.IN
+              </button>
+            </div>
+
+            {dashboardView === 'trading' ? (
+              <AnalyticsOverview
+                metrics={metrics}
+                availablePairs={availablePairs}
+                selectedSession={selectedSession}
+                selectedPair={selectedPair}
+                onSelectSession={setSelectedSession}
+                onSelectPair={setSelectedPair}
+                onAskAboutFilter={handleAskAboutFilter}
+              />
+            ) : (
+              <AetherEvaluationPanel liveTelemetry={liveTelemetry} />
+            )}
+          </div>
         )}
       </main>
 

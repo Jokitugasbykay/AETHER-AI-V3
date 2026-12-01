@@ -1,0 +1,28 @@
+[package]
+name = "aether-core-rs"
+version = "0.4.1"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "AETHER AI V4.1 Rust + WebAssembly Intelligence Core for JOKI.IN Customer Service"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "train_aether"
+path = "src/bin/train_aether.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

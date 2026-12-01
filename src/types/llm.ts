@@ -1,3 +1,5 @@
+import type { ConversationState, CustomerIntent, EscalationSummary } from '../aether/types';
+
 export type AetherPersonaMode = 'trading' | 'cs_jokiin';
 
 export type EngineStatus =
@@ -35,6 +37,10 @@ export interface ChatMessage {
     tokenCount?: number;
     durationMs?: number;
     modelId?: string;
+    intent?: CustomerIntent;
+    state?: ConversationState;
+    confidence?: number;
+    escalation?: EscalationSummary | null;
   };
 }
 
