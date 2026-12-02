@@ -85,6 +85,10 @@ export interface AetherV53Response {
   };
   escalation_needed: boolean;
   verified_passed: boolean;
+  genesis_accepted?: boolean | null;
+  genesis_raw_draft?: string | null;
+  genesis_rejection_reason?: string | null;
+  response_source?: string | null;
   latencyMs: number;
   runtimeMeta: AetherRuntimeMeta;
 }
@@ -97,6 +101,8 @@ interface V53WasmExports {
   v5_reset_session: (ptr: number, len: number) => number;
   v5_provenance_json: () => bigint;
   v5_process_json: (ptr: number, len: number) => bigint;
+  genesis_input: (len: number) => number;
+  genesis_load: () => number;
 }
 
 const textEncoder = new TextEncoder();
@@ -150,7 +156,10 @@ function readPackedJson<T>(exports: V53WasmExports, packed: bigint): T {
 export async function initAetherV53Core(profile: AetherV53Profile = 'resmlp'): Promise<V53WasmExports> {
   if (!v53InstancePromise || profile !== activeProfile) {
     activeProfile = profile;
-    const encoderPub =
+    const research = import.meta.env.DEV && typeof window !== 'undefined'
+      && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+      && new URLSearchParams(window.location.search).get('aetherResearch') === 'v58';
+    const encoderPub = research ? 'public/wasm/research-v58/encoder.aeth' :
       profile === 'attention'
         ? 'public/wasm/v53/aether_v53_role_attention_int8.aeth'
         : 'public/wasm/v53/aether_v53_context_resmlp_int8.aeth';
@@ -162,7 +171,7 @@ export async function initAetherV53Core(profile: AetherV53Profile = 'resmlp'): P
     v53InstancePromise = (async () => {
       const [wasmBytes, encoderBytes, decoderBytes] = await Promise.all([
         loadBinaryAsset(
-          'public/wasm/v53/aether_v53.wasm',
+          research ? 'public/wasm/research-v58/aether.wasm' : 'public/wasm/v53/aether_v53.wasm',
           'rust/aether-v5/target/wasm32-unknown-unknown/release/aether_wasm.wasm'
         ),
         loadBinaryAsset(encoderPub, encoderRust),
@@ -190,6 +199,13 @@ export async function initAetherV53Core(profile: AetherV53Profile = 'resmlp'): P
       const decRc = exports.v5_load_decoder_bytes(decPtr, decoderBytes.length);
       if (decRc !== 0) {
         throw new Error('Verifikasi checksum FNV-1a bobot GRU decoder AETHER V5.3 gagal.');
+      }
+      if (research) {
+        const genesisBytes = await loadBinaryAsset('public/wasm/research-v58/genesis.gen', '');
+        const ptr = exports.genesis_input(genesisBytes.length);
+        if (!ptr) throw new Error('Alokasi bobot Genesis V5.8 gagal.');
+        new Uint8Array(exports.memory.buffer, ptr, genesisBytes.length).set(genesisBytes);
+        if (exports.genesis_load() !== 0) throw new Error('Verifikasi bobot Genesis V5.8 gagal.');
       }
 
       return exports;

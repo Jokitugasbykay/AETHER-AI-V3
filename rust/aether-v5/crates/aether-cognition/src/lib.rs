@@ -19,9 +19,10 @@ use aether_reasoning::{KnowledgeGraph, evaluate_symbolic, rank_hypotheses};
 use serde::{Deserialize, Serialize};
 
 pub mod alignment;
+mod contextual;
 use alignment::{StructuredPlan, preserves_evidence};
 
-pub const ENGINE_VERSION: &str = "5.3.0";
+pub const ENGINE_VERSION: &str = "5.8.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CognitiveOutput {
@@ -58,6 +59,7 @@ pub struct CognitiveOutput {
     pub response_source: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub genesis_raw_draft: Option<String>,
+    pub genesis_rejection_reason: Option<&'static str>,
 }
 
 /// Unified Shared Neuro-Symbolic Cognitive Engine V5.3 for all domains (`Jokiin`, `Trading`, future domains).
@@ -233,6 +235,10 @@ impl AetherCognitiveEngine {
             clarification_needed: true,
         });
 
+        if !sym.blocked_by_safety {
+            contextual::refine(&frame, &sess_snapshot, &mut top, &mut sym.resolved_references);
+        }
+
         // 8. VERIFY & 9. REFINE (Policy, Fact Integrity, & Language Consistency Gates)
         let max_iter = current_budget.max_verify_iterations();
         let mut verify_iters = 0usize;
@@ -299,6 +305,7 @@ impl AetherCognitiveEngine {
 
         let mut genesis_accepted = None;
         let mut genesis_raw_draft = None;
+        let mut genesis_rejection_reason = None;
         if let Some(model) = &self.genesis
             && nlg_strategy == NlgStrategy::HybridConstrained
             && verified_passed
@@ -343,12 +350,20 @@ impl AetherCognitiveEngine {
             } else {
                 preserves_evidence(evidence, candidate, english).then(|| candidate.to_string())
             };
+            genesis_rejection_reason = if candidate.is_empty() {
+                Some("empty_draft_or_context_limit")
+            } else if verified_candidate.is_none() {
+                Some(if composition { "clause_coverage_or_binding" } else { "evidence_or_dialogue_contract" })
+            } else {
+                Some("final_consistency_or_language")
+            };
             if let Some(verified) = verified_candidate.filter(|text| {
                 verify_consistency(domain, &frame, &top, text)
                     && verify_language_consistency(&frame, text)
             }) {
                 reply = verified;
                 genesis_accepted = Some(true);
+                genesis_rejection_reason = None;
             } else {
                 genesis_accepted = Some(false);
             }
@@ -491,6 +506,7 @@ impl AetherCognitiveEngine {
             genesis_accepted,
             response_source,
             genesis_raw_draft,
+            genesis_rejection_reason,
         }
     }
 }
@@ -658,7 +674,8 @@ fn realize_compositional(
     let v = session.turn_count % 3;
 
     if !hyp.conclusions.is_empty()
-        && !matches!(hyp.intent, CognitiveIntent::JokiGreeting | CognitiveIntent::CasualSmalltalk)
+        && (!matches!(hyp.intent, CognitiveIntent::JokiGreeting | CognitiveIntent::CasualSmalltalk)
+            || hyp.dialogue_act == DialogueAct::Confirmation)
     {
         let mut unique: Vec<&str> = Vec::with_capacity(hyp.conclusions.len());
         for c in &hyp.conclusions {

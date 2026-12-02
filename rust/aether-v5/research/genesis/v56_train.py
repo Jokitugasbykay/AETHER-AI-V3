@@ -335,6 +335,7 @@ def main():
     log({"event": "init", **meta})
 
     # Stage 1: LM Pretraining
+    pre_tokens = sft_tokens = replay_tokens = 0
     lm_metrics = None
     if args.pre > 0:
         opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3, betas=(0.9, 0.95), weight_decay=0.05)
@@ -346,6 +347,7 @@ def main():
             for pg in opt.param_groups:
                 pg["lr"] = lr
             x, y = make_batch(rand.choices(pre_data, k=args.pre_batch), False)
+            pre_tokens += int(y.ne(-100).sum())
             opt.zero_grad(set_to_none=True)
             loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())
             if not torch.isfinite(loss):
@@ -378,8 +380,10 @@ def main():
             is_replay = (step > 0 and step % 10 == 0)
             if is_replay:
                 x, y = make_batch(rand.choices(pre_data, k=args.sft_batch), False)
+                replay_tokens += int(y.ne(-100).sum())
             else:
                 x, y = make_batch(rand.choices(sft_data, weights=sft_weights, k=args.sft_batch), True)
+                sft_tokens += int(y.ne(-100).sum())
             opt.zero_grad(set_to_none=True)
             loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())
             if not torch.isfinite(loss):
@@ -416,6 +420,7 @@ def main():
 
     summary = {
         **meta,
+        "optimizationTokens": {"pretrain": pre_tokens, "instruction": sft_tokens, "replay": replay_tokens},
         "lmEval": lm_metrics,
         "finalSftEval": final_eval,
         "udOfficialTestEval": ud_test_eval,

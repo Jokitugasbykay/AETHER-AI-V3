@@ -671,6 +671,21 @@ fn detect_dialogue_act_hint(
 ) -> Option<DialogueAct> {
     let low = raw.trim().to_lowercase();
     let len = tokens.len();
+    if !has_entities && !is_question && len == 1
+        && (norm == "shalom" || {
+            fn collapse_repeats(text: &str) -> String {
+                let mut last = None;
+                text.chars().filter(|&c| {
+                    let changed = last != Some(c);
+                    last = Some(c);
+                    changed
+                }).collect()
+            }
+            collapse_repeats(norm) == collapse_repeats("assalamualaikum")
+        })
+    {
+        return Some(DialogueAct::Greeting);
+    }
 
     // Emoticon / friendly laugh reaction (e.g. ":)", ":D", "hehe")
     if (low == ":)" || low == ":d" || low == ":-)" || low == "^^")
