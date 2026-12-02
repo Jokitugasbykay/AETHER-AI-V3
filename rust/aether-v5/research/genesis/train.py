@@ -97,8 +97,9 @@ class Model(nn.Module):
         return F.linear(self.norm(x), self.emb.weight)
 
 
-def artifact(model, tokenizer, config, bits, path):
-    out = bytearray(b"GENESIS1" + struct.pack("<6I", bits, *config, CONTEXT, len(tokenizer.pieces)))
+def artifact(model, tokenizer, config, bits, path, alignment=False):
+    magic = b"GENESIS2" if alignment else b"GENESIS1"
+    out = bytearray(magic + struct.pack("<6I", bits, *config, CONTEXT, len(tokenizer.pieces)))
     for piece in tokenizer.pieces:
         out += bytes([len(piece)]) + piece
     limit = 127 if bits == 8 else 7
@@ -131,6 +132,7 @@ def main():
     cli.add_argument("--pack-existing", action="store_true")
     cli.add_argument("--resume-from", type=Path)
     cli.add_argument("--evaluate", nargs=2, type=Path, metavar=("WEIGHTS", "TEXT_JSONL"))
+    cli.add_argument("--alignment", action="store_true")
     args = cli.parse_args()
     torch.manual_seed(5501)
     torch.set_num_threads(args.threads)
@@ -138,7 +140,7 @@ def main():
     rand = random.Random(5501)
     load = lambda name: [json.loads(line) for line in (args.work / f"{name}.jsonl").read_text(encoding="utf8").splitlines()]
     train, validation = load("train"), load("validation")
-    name = args.model + ("-replay" if args.resume_from else "-no-teacher" if args.without_teacher else "")
+    name = args.model + ("-alignment" if args.alignment else "-replay" if args.resume_from else "-no-teacher" if args.without_teacher else "")
     tokenizer = (Tokenizer([bytes.fromhex(piece) for piece in json.loads((args.work / "tokenizer.json").read_text())])
                  if args.resume_from else Tokenizer.train(train))
     config = CONFIGS[args.model]
@@ -151,7 +153,7 @@ def main():
     if args.pack_existing:
         model.load_state_dict(torch.load(packed_path, weights_only=True))
         for bits in (8, 4):
-            artifact(model, tokenizer, config, bits, args.work / f"{name}-q{bits}.gen")
+            artifact(model, tokenizer, config, bits, args.work / f"{name}-q{bits}.gen", args.alignment)
         return
 
     def prepare(rows):
@@ -219,7 +221,7 @@ def main():
     torch.save(model.state_dict(), packed_path)
     (args.work / f"{name}-metrics.json").write_text(json.dumps(stats, indent=2), encoding="utf8")
     for bits in (8, 4):
-        artifact(model, tokenizer, config, bits, args.work / f"{name}-q{bits}.gen")
+        artifact(model, tokenizer, config, bits, args.work / f"{name}-q{bits}.gen", args.alignment)
 
 
 if __name__ == "__main__":

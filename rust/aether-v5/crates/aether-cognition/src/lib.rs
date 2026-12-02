@@ -18,6 +18,9 @@ use aether_neural::tensor::fnv1a_64;
 use aether_reasoning::{KnowledgeGraph, evaluate_symbolic, rank_hypotheses};
 use serde::{Deserialize, Serialize};
 
+pub mod alignment;
+use alignment::{TradingEvidence, preserves_evidence};
+
 pub const ENGINE_VERSION: &str = "5.3.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -301,19 +304,27 @@ impl AetherCognitiveEngine {
             let context = sess_snapshot.episodic.last().filter(|turn| !turn.invalidated)
                 .map(|turn| turn.reply_preview.as_str()).unwrap_or("");
             let evidence = if top.conclusions.is_empty() { "" } else { &reply };
-            let candidate = model.generate(&format!("C:{context}\nE:{evidence}\nU:{}\nA:", frame.raw_text), 40);
+            let typed = model.uses_alignment().then(|| TradingEvidence::from_verified_reply(
+                domain, &top.conclusions, &reply,
+            )).flatten();
+            let label = match typed { Some(claim) => claim.prompt_label(), None => evidence };
+            let candidate = model.generate(&format!("C:{context}\nE:{label}\nU:{}\nA:", frame.raw_text), 40);
             let candidate = candidate.trim();
             let social = evidence.is_empty() && frame.entities.is_empty() && frame.constraints.is_empty() && frame.facets.is_empty();
-            let allowed = if social {
-                permitted_social(top.dialogue_act, frame.discourse.is_english_dominant, candidate)
+            let english = frame.discourse.is_english_dominant;
+            let verified_candidate = if let Some(claim) = typed {
+                claim.verify_reply(evidence, candidate, english)
+            } else if social {
+                permitted_social(top.dialogue_act, english, candidate).then(|| candidate.to_string())
             } else {
-                preserves_evidence(evidence, candidate, frame.discourse.is_english_dominant)
+                preserves_evidence(evidence, candidate, english).then(|| candidate.to_string())
             };
-            let accepted = allowed && verify_consistency(domain, &frame, &top, candidate);
-            if accepted {
-                reply = candidate.to_string();
+            if let Some(verified) = verified_candidate.filter(|text| verify_consistency(domain, &frame, &top, text)) {
+                reply = verified;
+                genesis_accepted = Some(true);
+            } else {
+                genesis_accepted = Some(false);
             }
-            genesis_accepted = Some(accepted);
         }
         // 10. RESPOND & 11. UPDATE MEMORY
         let reply_hash = fnv1a_64(reply.as_bytes());
@@ -435,14 +446,6 @@ impl AetherCognitiveEngine {
             genesis_accepted,
         }
     }
-}
-
-fn preserves_evidence(evidence: &str, candidate: &str, english: bool) -> bool {
-    if evidence.is_empty() {
-        return false;
-    }
-    let prefix = if english { "Sure. " } else { "Baik. " };
-    candidate == evidence || candidate.strip_prefix(prefix) == Some(evidence)
 }
 
 fn permitted_social(act: DialogueAct, english: bool, text: &str) -> bool {

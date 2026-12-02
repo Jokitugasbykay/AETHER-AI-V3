@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const [wasmPath, encoderPath, modelPath, hydrogenPath] = process.argv.slice(2);
+const [wasmPath, encoderPath, modelPath, hydrogenPath, validationPath] = process.argv.slice(2);
 const asset = relative => readFile(new URL(relative, import.meta.url));
 const decoder = await asset("../../../../public/wasm/v53/aether_v53_decoder_int8.aethd");
 const wasmBytes = await readFile(wasmPath);
@@ -63,8 +63,8 @@ const phase1Tests = [
     ["decimal", "trading", "Risiko 1,75 persen dari modal USD 2.000,50, dengan target profit 5%", /\$35\.01/],
     ["english", "trading", "Do not use capital $10,000, calculate 2.5% risk on capital $8,250.40", /\$206\.26/],
     ["legacy", "trading", "risk 1% dari modal 2500 dolar berapa maksimal loss?", /\$25\.00/],
-    ["ambiguity", "trading", "Risiko 1% untuk modal $800 atau modal $900", /berapa modal dalam usd/i],
-    ["currency", "trading", "Hitung risiko 1% dari modal Rp50.000", /berapa modal dalam usd/i],
+    ["ambiguity", "trading", "Risiko 1% untuk modal $800 atau modal $900", /(?:modal|capital).*USD.*\?$/i],
+    ["currency", "trading", "Hitung risiko 1% dari modal Rp50.000", /(?:modal|capital).*USD.*\?$/i],
     ["isolation", "jokiin", "Hitung risiko 3% dari modal $700", /terisolasi/i],
 ];
 const diagnostics = phase1Tests.map(([id, domain, prompt, expected]) => {
@@ -102,7 +102,22 @@ if (hydrogenPath) {
         hydrogen[n] = replay(source.results, `hydrogen-${n}`, true);
     }
 }
-console.log(JSON.stringify({ raw, truncated, diagnostics, regression, hydrogen, linearMemoryBytes: genesis.s.memory.buffer.byteLength,
+const alignment = [];
+if (validationPath) {
+    const expectedAmounts = ["112.50", "202.24", "60.52", "146.00", "104.65", "262.70", "76.73", "141.91"];
+    const rows = (await readFile(validationPath, "utf8")).trim().split("\n").map(line => JSON.parse(line)).filter(row => row.kind);
+    for (const [i, row] of rows.entries()) {
+        const message = row.prompt.split("\nU:")[1].replace(/\nA:$/, "");
+        const base = baseline.turn("trading", `alignment-${i}`, message);
+        const aligned = genesis.turn("trading", `alignment-${i}`, message);
+        const expected = row.kind === "risk" ? "$" + expectedAmounts[i] : null;
+        const correct = reply => expected ? reply.includes(expected) : /(?:modal|capital).*USD.*\?$/i.test(reply);
+        alignment.push({ id: i, kind: row.kind, lang: row.lang, expected, message, baseline: base.reply,
+            generator: genesis.raw(row.prompt, 40), reply: aligned.reply, accepted: aligned.genesis_accepted ?? null,
+            baselineCorrect: correct(base.reply), finalCorrect: correct(aligned.reply) });
+    }
+}
+console.log(JSON.stringify({ raw, truncated, diagnostics, regression, hydrogen, alignment, linearMemoryBytes: genesis.s.memory.buffer.byteLength,
     baselineLinearMemoryBytes: baseline.s.memory.buffer.byteLength,
     wasmBytes: wasmBytes.length, encoderBytes: encoder.length, gruBytes: decoder.length, modelBytes: model.length,
     activeBytes: wasmBytes.length + encoder.length + decoder.length + model.length }, null, 2));

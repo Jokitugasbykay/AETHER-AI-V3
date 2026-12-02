@@ -107,6 +107,7 @@ struct Block {
 }
 
 pub struct Genesis {
+    alignment: bool,
     pieces: Vec<Vec<u8>>,
     ids: HashMap<Vec<u8>, usize>,
     max_piece: usize,
@@ -123,6 +124,7 @@ struct Cache {
 }
 
 pub struct Stream {
+    emitted: Vec<usize>,
     position: usize,
     remaining: usize,
     next: usize,
@@ -157,9 +159,14 @@ impl Genesis {
             return Err("invalid Genesis artifact size");
         }
         let (mut data, checksum) = bytes.split_at(bytes.len() - 8);
-        if fnv1a_64(data).to_le_bytes() != checksum || take(&mut data, 8)? != b"GENESIS1" {
+        if fnv1a_64(data).to_le_bytes() != checksum {
             return Err("invalid Genesis checksum or magic");
         }
+        let alignment = match take(&mut data, 8)? {
+            b"GENESIS1" => false,
+            b"GENESIS2" => true,
+            _ => return Err("invalid Genesis checksum or magic"),
+        };
         let bits = read_u32(&mut data)?;
         let width = read_u32(&mut data)? as usize;
         let layers = read_u32(&mut data)? as usize;
@@ -214,6 +221,7 @@ impl Genesis {
             return Err("trailing Genesis artifact data");
         }
         Ok(Self {
+            alignment,
             pieces,
             ids,
             max_piece,
@@ -246,6 +254,7 @@ impl Genesis {
 
     pub fn state(&self) -> Stream {
         Stream {
+            emitted: Vec::new(),
             cache: self
                 .blocks
                 .iter()
@@ -328,12 +337,20 @@ impl Genesis {
         Some(self.emb.mul(&norm(&x, &self.norm)))
     }
 
-    fn best(logits: &[f32]) -> usize {
+    pub fn uses_alignment(&self) -> bool {
+        self.alignment
+    }
+
+    fn best(logits: &[f32], emitted: &[usize]) -> usize {
+        let tail = emitted.len().checked_sub(2).map(|i| &emitted[i..]);
         logits
             .iter()
             .enumerate()
             .skip(EOS)
             .filter(|(_, v)| v.is_finite())
+            .filter(|(id, _)| {
+                !tail.is_some_and(|tail| emitted.windows(3).any(|w| w[..2] == *tail && w[2] == *id))
+            })
             .max_by(|a, b| a.1.total_cmp(b.1))
             .map(|(id, _)| id)
             .unwrap_or(EOS)
@@ -352,17 +369,20 @@ impl Genesis {
                 .into_iter()
                 .rev(),
         ) {
-            state.next = Self::best(&self.logits(&mut state, token).expect("bounded prefix"));
+            state.next = Self::best(
+                &self.logits(&mut state, token).expect("bounded prefix"),
+                &[],
+            );
         }
         state
     }
 
     pub fn next_token(&self, state: &mut Stream) -> Option<usize> {
         if let Some(token) = state.pending.take() {
-            state.next = self
-                .logits(state, token)
+            let logits = self.logits(state, token);
+            state.next = logits
                 .as_deref()
-                .map(Self::best)
+                .map(|logits| Self::best(logits, &state.emitted))
                 .unwrap_or(EOS);
         }
         if state.remaining == 0 || state.next == EOS || state.finished {
@@ -370,6 +390,9 @@ impl Genesis {
             return None;
         }
         let emitted = state.next;
+        if self.alignment {
+            state.emitted.push(emitted);
+        }
         state.remaining -= 1;
         state.pending = (state.remaining > 0).then_some(emitted);
         Some(emitted)
