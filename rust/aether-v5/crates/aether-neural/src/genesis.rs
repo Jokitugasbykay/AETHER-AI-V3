@@ -5,7 +5,7 @@ use crate::tensor::{fnv1a_64, read_f32, read_u32};
 
 pub const BOS: usize = 1;
 pub const EOS: usize = 2;
-pub const MAX_CONTEXT: usize = 160;
+pub const MAX_CONTEXT: usize = 256;
 pub const MAX_ARTIFACT_BYTES: usize = 22_000_000;
 const HEAD: usize = 64;
 const ALIGNMENT_REP_PENALTY: f32 = 1.12;

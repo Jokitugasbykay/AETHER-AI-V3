@@ -198,6 +198,10 @@ pub enum StructuredPlan {
     CheckoutGuest,
     PrivacyR2,
     AdminHours,
+    // V5.8 Contextual / Pragmatic plans
+    PragmaticAcceptOffer,
+    PragmaticMissingService,
+    PragmaticUnresolvedMention,
     // Shared social/pragmatic plan
     SocialAct {
         act: DialogueAct,
@@ -263,6 +267,12 @@ impl StructuredPlan {
 
     fn from_claim(domain: DomainId, claim: &DerivedConclusion) -> Option<Self> {
         let rule = claim.rule_ids.first().map(String::as_str).unwrap_or("");
+        match rule {
+            "R58_ACCEPT_OFFER" => return Some(Self::PragmaticAcceptOffer),
+            "R58_MISSING_SERVICE" => return Some(Self::PragmaticMissingService),
+            "R58_UNRESOLVED_MENTION" => return Some(Self::PragmaticUnresolvedMention),
+            _ => {}
+        }
         match domain {
             DomainId::Trading => Self::from_trading_claim(rule, claim),
             DomainId::Jokiin => Self::from_jokiin_claim(rule, claim),
@@ -464,6 +474,9 @@ impl StructuredPlan {
             Self::CheckoutGuest => format!("PLAN=CHECKOUT_GUEST LANG={lang}"),
             Self::PrivacyR2 => format!("PLAN=PRIVACY_R2 LANG={lang}"),
             Self::AdminHours => format!("PLAN=ADMIN_HOURS LANG={lang}"),
+            Self::PragmaticAcceptOffer => format!("PLAN=PRAGMA_ACCEPT LANG={lang}"),
+            Self::PragmaticMissingService => format!("PLAN=PRAGMA_ORDER LANG={lang}"),
+            Self::PragmaticUnresolvedMention => format!("PLAN=PRAGMA_CLARIFY LANG={lang}"),
             Self::SocialAct { act } => {
                 let code = match act {
                     DialogueAct::Greeting => "GREETING",
@@ -518,7 +531,7 @@ impl StructuredPlan {
         }
         let low = cleaned.to_lowercase();
 
-        match self {
+        let rendered = match self {
             Self::Composition(_) => unreachable!("composition verified before leaf hygiene"),
             Self::RiskCalc {
                 capital,
@@ -941,7 +954,9 @@ impl StructuredPlan {
                 Some(cleaned)
             }
             Self::AdminHours => {
-                if !(cleaned.contains("24") && cleaned.contains("05.00") && cleaned.contains("22.00")) {
+                if !(cleaned.contains("24") && cleaned.contains("05.00") && cleaned.contains("22.00"))
+                    || has_any(&low, &["05 jam", "22 jam"])
+                {
                     return None;
                 }
                 if !only_allowed_numbers(&cleaned, &["24", "7", "05.00", "22.00"]) {
@@ -952,8 +967,12 @@ impl StructuredPlan {
                 }
                 Some(cleaned)
             }
+            Self::PragmaticAcceptOffer => verify_pragmatic_act("accept", &cleaned, &low, english),
+            Self::PragmaticMissingService => verify_pragmatic_act("order", &cleaned, &low, english),
+            Self::PragmaticUnresolvedMention => verify_pragmatic_act("clarify", &cleaned, &low, english),
             Self::SocialAct { act } => verify_social_act(*act, &cleaned, &low, english),
-        }
+        };
+        rendered.filter(|out| !has_unbound_known_slot(out))
     }
 }
 
@@ -988,8 +1007,29 @@ fn verify_social_act(act: DialogueAct, cleaned: &str, low: &str, english: bool) 
         return None;
     }
     let ok = match (act, english) {
-        (DialogueAct::Greeting, false) => has_any(low, &["halo", "hai", "selamat", "bantu"]),
-        (DialogueAct::Greeting, true) => has_any(low, &["hi", "hello", "hey", "help", "assist"]),
+        (DialogueAct::Greeting, false) => {
+            !has_any(low, &["katalog", "sampai ketemu", "sampai jumpa", "selamat tinggal"])
+                && has_any_left_bound(
+                    low,
+                    &[
+                        "halo",
+                        "hai",
+                        "selamat pagi",
+                        "selamat siang",
+                        "selamat sore",
+                        "selamat malam",
+                        "selamat datang",
+                        "assalamualaikum",
+                    ],
+                )
+        }
+        (DialogueAct::Greeting, true) => {
+            !has_any(low, &["catalog", "see you", "goodbye"])
+                && has_any_left_bound(
+                    low,
+                    &["hi", "hello", "hey", "good morning", "good afternoon", "good evening"],
+                )
+        }
         (DialogueAct::Gratitude, false) => has_any(low, &["sama-sama", "terima kasih kembali", "senang", "bermanfaat"]),
         (DialogueAct::Gratitude, true) => has_any(low, &["welcome", "glad", "happy to help", "anytime"]),
         (DialogueAct::ConversationClosure, false) => has_any(low, &["sampai jumpa", "sampai ketemu", "selamat", "terima kasih"]),
@@ -1019,8 +1059,54 @@ fn verify_social_act(act: DialogueAct, cleaned: &str, low: &str, english: bool) 
     Some(cleaned.to_string())
 }
 
+fn verify_pragmatic_act(kind: &str, cleaned: &str, low: &str, english: bool) -> Option<String> {
+    if cleaned.len() < 8 || cleaned.len() > 165 || !extract_numeric_tokens(cleaned).is_empty()
+        || low.contains("rp")
+        || cleaned.contains('$')
+        || has_any(low, &["mangga", "kunyit", "kayu", "kunjungan", "benang", "mayar", "drawdown", "skripsi", "win rate"])
+    {
+        return None;
+    }
+    let ok = match (kind, english) {
+        ("accept", false) => has_any_left_bound(low, &["bantu", "bantuan", "silakan", "tanyakan"]),
+        ("accept", true) => has_any_left_bound(low, &["help", "assist", "ask"]),
+        ("order", false) => cleaned.ends_with('?') && has_any_left_bound(low, &["layanan", "jasa", "pesan"]) && has_any_left_bound(low, &["apa", "mana"]),
+        ("order", true) => cleaned.ends_with('?') && has_any_left_bound(low, &["service"]) && has_any_left_bound(low, &["which", "what"]),
+        ("clarify", false) => cleaned.ends_with('?') && has_any_left_bound(low, &["jelaskan", "tanyakan", "maksud", "detail", "sebutkan"]),
+        ("clarify", true) => cleaned.ends_with('?') && has_any_left_bound(low, &["know", "ask", "mean", "clarify", "detail"]),
+        _ => false,
+    };
+    if !ok {
+        return None;
+    }
+    if !english && has_any_left_bound(low, &["what would you", "what service", "could you tell", "which service"]) {
+        return None;
+    }
+    if english && has_any_left_bound(low, &["bantuan apa", "layanan apa", "ingin kamu tanyakan", "jelaskan sedikit"]) {
+        return None;
+    }
+    Some(cleaned.to_string())
+}
+
+fn has_glued_camelcase(text: &str) -> bool {
+    const ALLOW: &[&str] = &[
+        "smartpls", "whatsapp", "tiktok", "youtube", "spaylater",
+        "javascript", "iphone", "ipad", "macos", "paypal", "gopay",
+    ];
+    for word in text.split(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',' | ';' | ':' | '/' | '"' | '\'' | '.' | '!' | '?')) {
+        let bytes = word.as_bytes();
+        if bytes.windows(2).any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_uppercase()) {
+            let lower = word.to_ascii_lowercase();
+            if !ALLOW.contains(&lower.as_str()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn passes_common_hygiene(domain: DomainId, cleaned: &str, english: bool, forbid_promo_word: bool) -> bool {
-    if cleaned.len() < 8 || cleaned.len() > 360 {
+    if cleaned.len() < 8 || cleaned.len() > 360 || cleaned.contains('|') || has_glued_camelcase(cleaned) {
         return false;
     }
     let last = cleaned.chars().last().unwrap_or(' ');
@@ -1028,6 +1114,9 @@ fn passes_common_hygiene(domain: DomainId, cleaned: &str, english: bool, forbid_
         return false;
     }
     let low = cleaned.to_lowercase();
+    if low.contains("biayauntuk") {
+        return false;
+    }
     if has_any(
         &low,
         &[
@@ -1178,22 +1267,27 @@ fn bind_slots_once(text: &str, bindings: &[(&str, &str)]) -> Option<String> {
     out.push_str(&text[cursor..]);
 
     // Reject if any unbound known slot placeholder remains in the rendered text
+    if has_unbound_known_slot(&out) {
+        return None;
+    }
+    Some(out)
+}
+
+fn has_unbound_known_slot(text: &str) -> bool {
     const KNOWN_SLOTS: &[&str] = &[
         "CAP", "PCT", "AMT", "CNT", "WR", "NET", "PF", "EXP",
         "BEST", "BNET", "BWR", "WORST", "WNET", "WWR", "SVC", "VAL", "DAYS", "TERM",
     ];
-    for slot in KNOWN_SLOTS {
-        if !find_standalone_token_spans(&out, slot).is_empty() {
-            return None;
-        }
+    if KNOWN_SLOTS
+        .iter()
+        .any(|slot| !find_standalone_token_spans(text, slot).is_empty())
+    {
+        return true;
     }
     // Also reject leftover unbound DD slot (allow "Max DD" label only)
-    for (s, _) in find_standalone_token_spans(&out, "DD") {
-        if !out[..s].ends_with("Max ") {
-            return None;
-        }
-    }
-    Some(out)
+    find_standalone_token_spans(text, "DD")
+        .into_iter()
+        .any(|(s, _)| !text[..s].ends_with("Max "))
 }
 
 fn verify_risk_role_binding(low: &str, cap: &str, loss: &str) -> bool {
@@ -1270,10 +1364,28 @@ fn verify_best_worst_net_pairing(
 
 fn matches_domain_language(low: &str, english: bool, id_cues: &[&str], en_cues: &[&str]) -> bool {
     if english {
-        has_any(low, en_cues)
+        has_any_left_bound(low, en_cues)
     } else {
-        has_any(low, id_cues)
+        has_any_left_bound(low, id_cues)
     }
+}
+
+fn has_any_left_bound(haystack: &str, needles: &[&str]) -> bool {
+    let bytes = haystack.as_bytes();
+    needles.iter().any(|needle| {
+        if needle.is_empty() {
+            return false;
+        }
+        let mut offset = 0;
+        while let Some(rel) = haystack[offset..].find(needle) {
+            let start = offset + rel;
+            if start == 0 || !is_word_byte(bytes[start - 1]) {
+                return true;
+            }
+            offset = start + 1;
+        }
+        false
+    })
 }
 
 fn split_name_paren(text: &str) -> Option<(&str, &str)> {
@@ -1572,5 +1684,35 @@ mod tests {
             unlisted.verify(DomainId::Jokiin, "Ketersediaan maupun tarif layanan TERM tidak tercantum di katalog publik JOKI.IN (status: UNKNOWN). Silakan konfirmasi ke Admin resmi (05.00 - 22.00 WIB).", false).as_deref(),
             Some("Ketersediaan maupun tarif layanan aplikasi kasir tidak tercantum di katalog publik JOKI.IN (status: UNKNOWN). Silakan konfirmasi ke Admin resmi (05.00 - 22.00 WIB).")
         );
+
+        // V5.8 hygiene & delimiter contamination & glued camelCase MUST BE REJECTED
+        let makalah = StructuredPlan::CatalogPrice {
+            service: "Jasa Makalah".into(),
+            price: "Rp2.000 / lembar (min. 10 lembar)".into(),
+        };
+        assert!(makalah.verify(DomainId::Jokiin, "BiayaUntuk layanan SVC, biayanya VAL.", false).is_none());
+        assert!(makalah.verify(DomainId::Jokiin, "BiayaUntuk layanan Jasa Makalah, biayanya Rp2.000 / lembar (min. 10 lembar).", false).is_none());
+        assert!(makalah.verify(DomainId::Jokiin, "biayauntuk layanan SVC, biayanya VAL.", false).is_none());
+        let ask = StructuredPlan::AskCapital;
+        assert!(ask.verify(DomainId::Trading, "Which capital amount in USD should I use? | a - 24.000.", true).is_none());
+        assert!(war_act.verify(DomainId::Jokiin, "Pembelian sekitar DAYS hari lalu masih masuk masa garansi akses 7 hari Gemini Pro. | Biaya resmi katalog untuk SVC adalah VAL.", false).is_none());
+
+        // V5.8 pragmatic plans positive & negative calibration
+        let accept = StructuredPlan::PragmaticAcceptOffer;
+        assert_eq!(accept.verify(DomainId::Jokiin, "Boleh, kamu butuh bantuan apa?", false).as_deref(), Some("Boleh, kamu butuh bantuan apa?"));
+        assert_eq!(accept.verify(DomainId::Jokiin, "Of course. What can I help you with?", true).as_deref(), Some("Of course. What can I help you with?"));
+        assert!(accept.verify(DomainId::Jokiin, "Boleh, harga CV Rp10.000.", false).is_none());
+        let missing = StructuredPlan::PragmaticMissingService;
+        assert_eq!(missing.verify(DomainId::Jokiin, "Boleh. Mau pesan layanan apa?", false).as_deref(), Some("Boleh. Mau pesan layanan apa?"));
+        assert!(missing.verify(DomainId::Jokiin, "Boleh pesan sekarang.", false).is_none());
+        let clarify = StructuredPlan::PragmaticUnresolvedMention;
+        assert_eq!(clarify.verify(DomainId::Jokiin, "Boleh jelaskan sedikit apa yang ingin kamu tanyakan?", false).as_deref(), Some("Boleh jelaskan sedikit apa yang ingin kamu tanyakan?"));
+
+        // Unbound slot / contaminated social / truncated hours MUST BE REJECTED
+        let greet = StructuredPlan::SocialAct { act: DialogueAct::Greeting };
+        assert!(greet.verify(DomainId::Jokiin, "D DAYS hari ini, sampai ketemu lagi ya! Kabari kapan pun butuh bantuan.", false).is_none());
+        assert!(greet.verify(DomainId::Jokiin, "Daya di katalognya! Senang bisa membantu.", false).is_none());
+        assert!(accept.verify(DomainId::Jokiin, "Boleh SVC bantu?", false).is_none());
+        assert!(StructuredPlan::AdminHours.verify(DomainId::Jokiin, "Website jokiin.my.id buka 24 jam untuk order, sedangkan jam aktif Admin adalah 05.00 - 22.00 WIB. Pesan di luar jam tersebut diproses mulai 05 jam.", false).is_none());
     }
 }

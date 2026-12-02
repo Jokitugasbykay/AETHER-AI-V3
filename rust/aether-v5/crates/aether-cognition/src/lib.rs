@@ -328,8 +328,8 @@ impl AetherCognitiveEngine {
                 Some(p) => p.prompt_plan(english),
                 None => evidence.to_string(),
             };
-            let max_tokens = if plan.is_some() { 84 } else { 48 };
             let composition = matches!(plan, Some(StructuredPlan::Composition(_)));
+            let max_tokens = if composition { 128 } else if plan.is_some() { 84 } else { 48 };
             let prompt = format!("C:{context}\nE:{prompt_evidence}\nU:{}\nA:", frame.raw_text);
             let candidate = if composition {
                 model.generate_preserving_prompt(&prompt, max_tokens)

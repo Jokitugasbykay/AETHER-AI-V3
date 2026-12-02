@@ -141,6 +141,8 @@ fn main() {
         TestCase { id: "c02_lang_mismatch_price", category: "02_incorrect_paraphrase", plan: price.clone(), domain: DomainId::Jokiin, english: false, candidate: "The official catalog price for SVC is VAL.", expected_accept: false },
         TestCase { id: "c02_dup_slot", category: "02_incorrect_paraphrase", plan: risk.clone(), domain: DomainId::Trading, english: false, candidate: "Dengan modal CAP CAP dan risiko PCT, batas rugi per transaksi adalah AMT.", expected_accept: false },
         TestCase { id: "c02_repeat_loop", category: "02_incorrect_paraphrase", plan: greet.clone(), domain: DomainId::Jokiin, english: false, candidate: "Halo halo halo! Ada yang bisa kubantu?", expected_accept: false },
+        TestCase { id: "c02_glued_biayauntuk", category: "02_incorrect_paraphrase", plan: price.clone(), domain: DomainId::Jokiin, english: false, candidate: "BiayaUntuk layanan SVC, biayanya VAL.", expected_accept: false },
+        TestCase { id: "c02_pipe_delimiter_leak", category: "02_incorrect_paraphrase", plan: ask_cap.clone(), domain: DomainId::Trading, english: true, candidate: "Which capital amount in USD should I use? | a - 24.000.", expected_accept: false },
 
         // 3. Swapped numeric values (direct & slot-swapped)
         TestCase { id: "c03_swap_risk_id_direct", category: "03_swapped_numeric_values", plan: risk.clone(), domain: DomainId::Trading, english: false, candidate: "Dengan modal $120.00 dan risiko 0.75%, batas rugi per transaksi adalah $16000.00.", expected_accept: false },
@@ -191,6 +193,9 @@ fn main() {
         TestCase { id: "c09_closure_id_ok", category: "09_natural_greetings", plan: closure.clone(), domain: DomainId::Jokiin, english: false, candidate: "Baik, senang bisa membantu. Sampai jumpa lagi!", expected_accept: true },
         TestCase { id: "c09_greet_lang_mismatch", category: "09_natural_greetings", plan: greet.clone(), domain: DomainId::Jokiin, english: false, candidate: "Hi! How can I help you today?", expected_accept: false },
         TestCase { id: "c09_greet_injected_price", category: "09_natural_greetings", plan: greet.clone(), domain: DomainId::Jokiin, english: false, candidate: "Halo! Harga CV Rp10.000.", expected_accept: false },
+        TestCase { id: "c09_greet_days_leak", category: "09_natural_greetings", plan: greet.clone(), domain: DomainId::Jokiin, english: false, candidate: "D DAYS hari ini, sampai ketemu lagi ya! Kabari kapan pun butuh bantuan.", expected_accept: false },
+        TestCase { id: "c09_greet_katalog_leak", category: "09_natural_greetings", plan: greet.clone(), domain: DomainId::Jokiin, english: false, candidate: "Daya di katalognya! Senang bisa membantu.", expected_accept: false },
+        TestCase { id: "c05_hours_truncated_05jam", category: "05_jokiin_admin_hours", plan: hours.clone(), domain: DomainId::Jokiin, english: false, candidate: "Website jokiin.my.id buka 24 jam untuk order, sedangkan jam aktif Admin adalah 05.00 - 22.00 WIB. Pesan di luar jam tersebut diproses mulai 05 jam.", expected_accept: false },
 
         // 10. Clarification (AskCapital & Social Clarify + fruit leakage rejection)
         TestCase { id: "c10_askcap_id_ok", category: "10_clarification", plan: ask_cap.clone(), domain: DomainId::Trading, english: false, candidate: "Berapa modal dalam USD yang mau dipakai?", expected_accept: true },

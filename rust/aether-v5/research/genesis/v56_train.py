@@ -171,8 +171,19 @@ def cosine_lr(step, total_steps, max_lr, min_lr, warmup_steps):
     return min_lr + 0.5 * (max_lr - min_lr) * (1.0 + math.cos(math.pi * min(1.0, progress)))
 
 
-def bucket_key(row):
+def bucket_key(row, group_composition=False):
     fam = row.get("family", "")
+    if group_composition and fam.startswith("v57-composition-"):
+        lang = row.get("lang", "id")
+        prompt = row.get("prompt", "")
+        trading = any(
+            k in prompt
+            for k in (
+                "PLAN=RISK", "PLAN=ASK_CAP", "PLAN=DRAWDOWN",
+                "PLAN=SUMMARY", "PLAN=SESSION", "PLAN=PAIR", "PLAN=EMPTY_TRADE",
+            )
+        )
+        return f"v57-composition-{lang}-{'trading' if trading else 'jokiin'}"
     parts = fam.split("-")
     if len(parts) >= 3 and parts[0] == "v56":
         return "-".join(parts[:3])
@@ -193,12 +204,15 @@ def main():
     cli.add_argument("--sft-batch", type=int, default=12)
     cli.add_argument("--threads", type=int, default=8)
     cli.add_argument("--seed", type=int, default=5609)
+    cli.add_argument("--context", type=int, default=CONTEXT)
     cli.add_argument("--without-teacher", action="store_true")
+    cli.add_argument("--group-composition", action="store_true")
     cli.add_argument("--resume-base", type=Path)
     cli.add_argument("--tokenizer", type=Path)
     cli.add_argument("--composition", action="store_true")
     cli.add_argument("--sft-lr", type=float, default=6e-4)
     args = cli.parse_args()
+    ctx_len = args.context
     if args.resume_base and not args.resume_base.is_file():
         cli.error("--resume-base does not exist")
     if args.tokenizer and not args.tokenizer.is_file():
@@ -232,7 +246,7 @@ def main():
     byte_toks = sum(sum(1 for t in tokenizer.encode(r["prompt"] + r["target"]) if 3 <= t <= 258) for r in val_d_raw)
 
     config = CONFIGS[args.model]
-    model = Model(*config, len(tokenizer.pieces), CONTEXT)
+    model = Model(*config, len(tokenizer.pieces), ctx_len)
     if args.resume_base and args.resume_base.exists():
         model.load_state_dict(torch.load(args.resume_base, weights_only=True))
 
@@ -243,7 +257,7 @@ def main():
             prompt_ids = tokenizer.encode(row["prompt"])
             answer_ids = tokenizer.encode(row["target"])
             tokens = [BOS] + prompt_ids + answer_ids + [EOS]
-            if len(tokens) <= CONTEXT:
+            if len(tokens) <= ctx_len:
                 out.append((tokens, len(prompt_ids), len(row["target"].encode("utf8")), row))
             else:
                 skipped += 1
@@ -260,8 +274,14 @@ def main():
     test_text, _ = prepare(test_rows)
 
     # Build temperature-balanced bucket sampling weights for SFT (w_row = 1 / count(bucket)^0.55)
-    bucket_counts = Counter(bucket_key(item[3]) for item in sft_data)
-    sft_weights = [1.0 / (bucket_counts[bucket_key(item[3])] ** 0.55) for item in sft_data]
+    bucket_counts = Counter(bucket_key(item[3], args.group_composition) for item in sft_data)
+    sft_weights = [1.0 / (bucket_counts[bucket_key(item[3], args.group_composition)] ** 0.55) for item in sft_data]
+    source_weight_pct = {}
+    tot_w = sum(sft_weights) or 1.0
+    for item, w in zip(sft_data, sft_weights):
+        src = item[3].get("source", "other")
+        source_weight_pct[src] = source_weight_pct.get(src, 0.0) + (100.0 * w / tot_w)
+    source_weight_pct = {k: round(v, 2) for k, v in sorted(source_weight_pct.items())}
 
     def make_batch(items, masked):
         width = max(len(seq) for seq, _, _, _ in items) - 1
@@ -300,7 +320,7 @@ def main():
             "text": evaluate_split(val_text, False),
             "dialogue_all": evaluate_split(val_dialogue, True),
         }
-        for grp in ("v55_general_14", "v56_sol_typed_12", "v56_neon_sealed_24"):
+        for grp in ("v55_general_14", "v56_sol_typed_12", "v56_neon_sealed_24", "v57_unseen_pairs"):
             sub = [x for x in val_dialogue if x[3].get("val_group") == grp]
             if sub:
                 res[grp] = evaluate_split(sub, True)
@@ -319,7 +339,7 @@ def main():
         "name": args.name,
         "parameters": sum(p.numel() for p in model.parameters()),
         "config": config,
-        "context": CONTEXT,
+        "context": ctx_len,
         "vocab": len(tokenizer.pieces),
         "valByteFallbackRate": round(byte_toks / max(1, total_toks), 4),
         "preRows": len(pre_data),
@@ -331,6 +351,8 @@ def main():
         "steps": [args.pre, args.sft],
         "seed": args.seed,
         "withoutTeacher": args.without_teacher,
+        "groupComposition": args.group_composition,
+        "sftSourceWeightPct": source_weight_pct,
     }
     log({"event": "init", **meta})
 
@@ -416,7 +438,7 @@ def main():
 
     for bits in (8, 4):
         magic = b"GENESIS3" if args.composition else b"GENESIS2"
-        pack_artifact(model, tokenizer, config, bits, args.out_dir / f"{args.name}-q{bits}.gen", CONTEXT, magic)
+        pack_artifact(model, tokenizer, config, bits, args.out_dir / f"{args.name}-q{bits}.gen", ctx_len, magic)
 
     summary = {
         **meta,

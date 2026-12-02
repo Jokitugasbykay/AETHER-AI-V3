@@ -1,0 +1,118 @@
+{
+  "version": "5.8-recovery",
+  "branch": "aether-v5.8",
+  "baselineCheckpointCommit": "fe2095c",
+  "solPreservationCommit": "8379e86",
+  "artifacts": {
+    "wasm": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\public\\wasm\\research-v58\\aether.wasm",
+      "bytes": 856933,
+      "sha256": "de14da2f63bd1db400ebf603045758eceb93cdec2d90a7deb9fb63dbe78e719c"
+    },
+    "encoder": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\public\\wasm\\research-v58\\encoder.aeth",
+      "bytes": 2359944,
+      "sha256": "028f07e52d359fba4d621f987c56cc04f2ae074849c4ee6afb620e4a4743bc61"
+    },
+    "decoder": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\public\\wasm\\v53\\aether_v53_decoder_int8.aethd",
+      "bytes": 178371,
+      "sha256": "b8c6345e81371778a9ca92acd51cd9b31e094ba231927d0d6f1431634ce2afbd"
+    },
+    "stagedGenesisQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\public\\wasm\\research-v58\\genesis.gen",
+      "bytes": 5571281,
+      "sha256": "763e2b1b4b457198d192b1cd1fa6135aa4ab374208c8b109e73be06a5a2e7aad"
+    },
+    "v58RecQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\model-5m\\v58-rec-5m-q8.gen",
+      "bytes": 5571281,
+      "sha256": "763e2b1b4b457198d192b1cd1fa6135aa4ab374208c8b109e73be06a5a2e7aad"
+    },
+    "v58RecQ4": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\model-5m\\v58-rec-5m-q4.gen",
+      "bytes": 2826961,
+      "sha256": "25fb043d281f486434e19c5d19344f26b5ee3d3799ab57f23149b05913248c4b"
+    },
+    "v58RecBestPt": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\model-5m\\v58-rec-5m-best.pt",
+      "bytes": 21977129,
+      "sha256": "6a155d5fb2bc448e93404df0bef46a90aa1fa07e4425225939af15477310d980"
+    },
+    "tokenizer": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\dataset\\tokenizer.json",
+      "bytes": 25426,
+      "sha256": "231531a73ac1797b46a6d358f287301073fa1caaa83be566d24f0d9937d2d500"
+    },
+    "trainJsonl": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\dataset\\train.jsonl",
+      "bytes": 2239472,
+      "sha256": "1f187cadf7d59d99ac12b58abfaddb36aa6ba5617f00745ed46fd4677201a8b2"
+    },
+    "validationJsonl": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\dataset\\validation.jsonl",
+      "bytes": 116839,
+      "sha256": "7ea5903cf5a92ab13e3d70987e30ad4d251d534ddfb0b4fa882c71f6c8dfd7e2"
+    },
+    "provenanceJson": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\dataset\\provenance.json",
+      "bytes": 912,
+      "sha256": "47f578324be7e5ef058f2bb43f997bac938ba89277cfd07bfe849c09200c7595"
+    },
+    "verifierReport": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\verifier.json",
+      "bytes": 33920,
+      "sha256": "863c545f67e28da8c3bd4d5be1134ba9cbf3bac277d50497fb9cd9887098fc57"
+    },
+    "v56ControlWasmQ4": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\wasm_v56_q4.json",
+      "bytes": 23297,
+      "sha256": "fff424dfd47d5647ad2a1ef69a4fddf014ee77bbcb9b0b3ab6bc6718baf4e504"
+    },
+    "v56ControlWasmQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\wasm_v56_q8.json",
+      "bytes": 23674,
+      "sha256": "2d4ab2a494bcd504e5bfb8fa024c11296c01e74f259f89e81f328c13b714b8e2"
+    },
+    "v58RecoveryWasmQ4": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\wasm_v58_q4.json",
+      "bytes": 39123,
+      "sha256": "9226e17122a04f077cefdac050bc67cd7911ddb47cd775ef3b3b9f9b667b7743"
+    },
+    "v58RecoveryWasmQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\wasm_v58_q8.json",
+      "bytes": 39027,
+      "sha256": "23ddc050dfa73323a14f1276c72d15f90b8816ed05d6258b455adc2571140742"
+    },
+    "v56ControlBrowserQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\browser_v56_q8.json",
+      "bytes": 278743,
+      "sha256": "da2a4d4e370079c063b5209c3b7bb3a8e6c9b0b708b050c4269ba80ee06c4799"
+    },
+    "v58RecoveryBrowserQ4": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\browser_v58_q4.json",
+      "bytes": 280326,
+      "sha256": "91bcec955872821e0122a0cf03619f0d47d6479c2214eae11f738f7bc931ed25"
+    },
+    "v58RecoveryBrowserQ8": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\browser_v58_q8.json",
+      "bytes": 279696,
+      "sha256": "46566871330997e402ed183e6982962534828ea31a1c9127c30d4ee794d804a3"
+    },
+    "nativeV58Scores": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\native_v58_scores.json",
+      "bytes": 2609,
+      "sha256": "c4c4f6c35cd906c2609524ebaaacd76293089fa3e316c37d6ef6b1654a288409"
+    },
+    "nativeV56Q8Score": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\native_v56_q8_score.json",
+      "bytes": 1360,
+      "sha256": "3c6a1a583f30467d58634d7e2f273d89c74d22404bc26455f09d2f9aafc42feb"
+    },
+    "decodingAblationV58": {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v58-recovery\\decoding_ablation_v58_5m.json",
+      "bytes": 351497,
+      "sha256": "b32bf0f39829b85f0c5681e4b185f9bf9ac384edf53c64c970250396f317f5e1"
+    }
+  }
+}
