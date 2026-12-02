@@ -1,0 +1,269 @@
+{
+  "schema": "aether-v5.6-candidate-manifest-v1",
+  "generatedAtUtc": "2026-12-02T10:52:02.197387+00:00",
+  "gitBranch": "aether-v5.6",
+  "gitBaseHead": "f02d9b0cdd7bdef829666520b6ed34a4498dd712",
+  "solHandoverCheckpoint": "f02d9b0",
+  "v55GenesisCheckpoint": "a75c117",
+  "v54Phase2Checkpoint": "2a20190",
+  "candidateModel": "5m-v56-expC-notchr-q8.gen",
+  "compactProfileModel": "5m-v56-expC-notchr-q4.gen",
+  "withTeacherAblationModel": "5m-v56-expC-q4.gen",
+  "blindHydrogenEvalRun": false,
+  "artifactCount": 42,
+  "missing": [],
+  "artifacts": [
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\crates\\aether-neural\\src\\genesis.rs",
+      "name": "genesis.rs",
+      "bytes": 14214,
+      "sha256": "7bf2ab700e9a6b4262ad77bfe092940ef426b6dec88f954e22cea198dae28c1d"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\crates\\aether-cognition\\src\\alignment.rs",
+      "name": "alignment.rs",
+      "bytes": 67038,
+      "sha256": "7657207a67436da1a55cb77a59fd1de0252144fae938f4286e07d3de18a3fe7b"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\crates\\aether-cognition\\src\\lib.rs",
+      "name": "lib.rs",
+      "bytes": 44503,
+      "sha256": "cb26d6ac024c7acbf4e80bb2c00aedf61de9d83b58327fa2aaea0a3d80a3862d"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\crates\\aether-evaluation\\src\\bin\\eval_v56_verifier.rs",
+      "name": "eval_v56_verifier.rs",
+      "bytes": 25442,
+      "sha256": "d2a4a904debdd049238a87a4a1e63426f25081336449c25e818005b98f38d0dc"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\research\\genesis\\v56_corpus.py",
+      "name": "v56_corpus.py",
+      "bytes": 58301,
+      "sha256": "0cb2a64fe77949aba9d63feb113b50ab4ab4a085a1b4c90a0011de98bfd58915"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\research\\genesis\\v56_train.py",
+      "name": "v56_train.py",
+      "bytes": 18517,
+      "sha256": "3d28e5fb3447af5b487a210847e0be0901b14c50b8565c409ee6f7e7dc31691c"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\research\\genesis\\v56_decoding_ablation.py",
+      "name": "v56_decoding_ablation.py",
+      "bytes": 10834,
+      "sha256": "2235a0b1e41b91f9f9926df4ce1b183b70c65a40c1458dd5e199df782b3c7d42"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\rust\\aether-v5\\research\\genesis\\v56_dev_eval_wasm.mjs",
+      "name": "v56_dev_eval_wasm.mjs",
+      "bytes": 15619,
+      "sha256": "b29a6050d0b9b757554b8d6e8ac4110f3b70b40bc68d3cc32df06a9db815f562"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\phase1_diagnosis.json",
+      "name": "phase1_diagnosis.json",
+      "bytes": 27674,
+      "sha256": "80819b58fc21e402ced8fb979b912df4ce7d8171282b499608bf93e6c3a74282"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\phase2_83pairs_audit.json",
+      "name": "phase2_83pairs_audit.json",
+      "bytes": 4734,
+      "sha256": "c2f77674a4b34b086fee0625d164dfa75f2fad10792abcc301ad299679e242eb"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\teacher_distill_v56.json",
+      "name": "teacher_distill_v56.json",
+      "bytes": 10802,
+      "sha256": "5c358292d71fd0ff5463b9e184b3180326c835c0c9e443101c08d0ebda891927"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\verifier_calibration_v56.json",
+      "name": "verifier_calibration_v56.json",
+      "bytes": 28549,
+      "sha256": "86735c873e32929b7d11b11fed89f608f21cb5920ebd37dd794f2ff55974ddc9"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\dataset-expC\\dataset-manifest.json",
+      "name": "dataset-manifest.json",
+      "bytes": 1160,
+      "sha256": "fecb524f02e5303f3e1e272a2bf68dab13e74fe5dbde8bdcf1b0141743859ea6"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\dataset-expC\\train.jsonl",
+      "name": "train.jsonl",
+      "bytes": 1811620,
+      "sha256": "2cee4db1cbca494ce808bfe5ea0d4b160e21c81877ca574c010516b2eade42f2"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\dataset-expC\\validation.jsonl",
+      "name": "validation.jsonl",
+      "bytes": 97143,
+      "sha256": "eb796689da4ca220e759e381e6e631bfbbdd5ecfdddfdb5010755325139669a8"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\dataset-expC\\text-holdout.jsonl",
+      "name": "text-holdout.jsonl",
+      "bytes": 77086,
+      "sha256": "4796581e3dcfe05cf76e72c8080c571fb65db2e43b662019a774fb433345d335"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC\\tokenizer.json",
+      "name": "tokenizer.json",
+      "bytes": 25426,
+      "sha256": "231531a73ac1797b46a6d358f287301073fa1caaa83be566d24f0d9937d2d500"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC\\5m-v56-expC-metrics.json",
+      "name": "5m-v56-expC-metrics.json",
+      "bytes": 2291,
+      "sha256": "48e60d9fac0f82e757fa1062309a2fdb180446d4daa045f56408a9c1476230cc"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC\\5m-v56-expC-final.pt",
+      "name": "5m-v56-expC-final.pt",
+      "bytes": 21977201,
+      "sha256": "f085c39ca7d37f2c22bafbd5a0cc416c7223a7d6038bfb0441800721bf68d3fe"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC\\5m-v56-expC-q8.gen",
+      "name": "5m-v56-expC-q8.gen",
+      "bytes": 5571281,
+      "sha256": "d97dbe868ee19b8ad56f6de87bd6d8896e49ba64ee9a619258de14991155602a"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC\\5m-v56-expC-q4.gen",
+      "name": "5m-v56-expC-q4.gen",
+      "bytes": 2826961,
+      "sha256": "8ef4cb021bf62cacc8e963b471c9801671aba8c8029caf565d65de33fc5c848d"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\decoding_ablation_expC.json",
+      "name": "decoding_ablation_expC.json",
+      "bytes": 163197,
+      "sha256": "5df8f86ea25106cfa8ed2c12b97f2bae5b28dca91151c22c57102b966a54ba6b"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\wasm_eval_expC_q4.json",
+      "name": "wasm_eval_expC_q4.json",
+      "bytes": 22958,
+      "sha256": "4b6451dff07f0fb9d1c06838cb4f747ff461d7381c034d112cc05000f1f672e0"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\wasm_eval_expC_q8.json",
+      "name": "wasm_eval_expC_q8.json",
+      "bytes": 23454,
+      "sha256": "ca2b56fc709790369737c225336bce1417ee6590fd70b00280d60151ba35cce8"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\native_eval_expC_q4.json",
+      "name": "native_eval_expC_q4.json",
+      "bytes": 34552,
+      "sha256": "f97e165e64392ef7d70cc0e44b10a00f740f4954be714dcba6b5cf22802b984b"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\native_eval_expC_q8.json",
+      "name": "native_eval_expC_q8.json",
+      "bytes": 34602,
+      "sha256": "e15e83f266e8a12e07e4adc0226b7336757b874679c77552557ab1b6c650f899"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models\\5m-v56-metrics.json",
+      "name": "5m-v56-metrics.json",
+      "bytes": 2287,
+      "sha256": "c0044dbddca9080403217cc87bfac8a9d115c64a5c1fd72b36548dd5a8581e77"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\decoding_ablation_5m.json",
+      "name": "decoding_ablation_5m.json",
+      "bytes": 164885,
+      "sha256": "1fefeeee91d202123df3798a70b7660f65cb2995fe89888df1829e561e0e02ee"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\wasm_eval_5m_q4.json",
+      "name": "wasm_eval_5m_q4.json",
+      "bytes": 19444,
+      "sha256": "fcee4ef3106ab782e430fb3fd69c94e8aee2d02ffc3c6dec43db7a49d58c54aa"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC-notchr\\5m-v56-expC-notchr-metrics.json",
+      "name": "5m-v56-expC-notchr-metrics.json",
+      "bytes": 1469,
+      "sha256": "53180b98b0d64daf0f35628e6a136d93c40dec0604df3d21ff1ce11ca7177945"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC-notchr\\5m-v56-expC-notchr-final.pt",
+      "name": "5m-v56-expC-notchr-final.pt",
+      "bytes": 21977517,
+      "sha256": "08fb483faa42a59e88882c7869ea8ff2d0bfdbe32bf8f9f600d0a2a3bc879e21"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC-notchr\\5m-v56-expC-notchr-q8.gen",
+      "name": "5m-v56-expC-notchr-q8.gen",
+      "bytes": 5571281,
+      "sha256": "7a9f1ad5f0addb0c06cce8b3a64ca9f69e05ae3db69ee87625121e69b9224929"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\models-expC-notchr\\5m-v56-expC-notchr-q4.gen",
+      "name": "5m-v56-expC-notchr-q4.gen",
+      "bytes": 2826961,
+      "sha256": "d73b9d5ed6be24def7c46f455e9667b12029ad36015c4774702559b1d56c3e06"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\decoding_ablation_expC_notchr.json",
+      "name": "decoding_ablation_expC_notchr.json",
+      "bytes": 163262,
+      "sha256": "5c93e760e5d7b0d139c6217984fd27be5299748c41a3691ba60fa27932fc7cbe"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\wasm_eval_expC_notchr_q4.json",
+      "name": "wasm_eval_expC_notchr_q4.json",
+      "bytes": 23274,
+      "sha256": "4a010bd806150552857b2f1112dd81da9c83d773b9ddcd2b50a3af00ff953e9a"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\wasm_eval_expC_notchr_q8.json",
+      "name": "wasm_eval_expC_notchr_q8.json",
+      "bytes": 23664,
+      "sha256": "098f2ae865db93ecfb714a8579e441a519ad136e532787f42c5fbe92cc82e118"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\native_eval_expC_notchr_q4.json",
+      "name": "native_eval_expC_notchr_q4.json",
+      "bytes": 34639,
+      "sha256": "41c087ebc1c05ec99a3451b871189c478da59d0c7ffe46e65cdf0d142f760694"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\native_eval_expC_notchr_q8.json",
+      "name": "native_eval_expC_notchr_q8.json",
+      "bytes": 34490,
+      "sha256": "ed974187c08f59e172f8724e6ddb97a15be8994ce026c93f9b38e8ee5158de31"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\v56-neon\\cargo-target\\wasm32-unknown-unknown\\release\\aether_wasm.wasm",
+      "name": "aether_wasm.wasm",
+      "bytes": 838246,
+      "sha256": "2f2195e3773fc1a906c6938fe5a2eebf11acece895ca9d6f590831e741c43362"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\AETHER-AI-V3\\public\\wasm\\v53\\aether_v53_decoder_int8.aethd",
+      "name": "aether_v53_decoder_int8.aethd",
+      "bytes": 178371,
+      "sha256": "b8c6345e81371778a9ca92acd51cd9b31e094ba231927d0d6f1431634ce2afbd"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\phase2-runtime-package\\context_resmlp_clean_int8.aeth",
+      "name": "context_resmlp_clean_int8.aeth",
+      "bytes": 2359944,
+      "sha256": "028f07e52d359fba4d621f987c56cc04f2ae074849c4ee6afb620e4a4743bc61"
+    },
+    {
+      "path": "D:\\Codex\\2026-12-02\\ha\\work\\alignment\\teacher.gguf",
+      "name": "teacher.gguf",
+      "bytes": 93511232,
+      "sha256": "61c69fc5ce91982e26c625d43be5c3c7f0f774da22f4fa4e45c37a80a22ddad4"
+    }
+  ]
+}

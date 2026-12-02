@@ -5,9 +5,11 @@ use crate::tensor::{fnv1a_64, read_f32, read_u32};
 
 pub const BOS: usize = 1;
 pub const EOS: usize = 2;
-pub const MAX_CONTEXT: usize = 128;
+pub const MAX_CONTEXT: usize = 160;
 pub const MAX_ARTIFACT_BYTES: usize = 22_000_000;
 const HEAD: usize = 64;
+const ALIGNMENT_REP_PENALTY: f32 = 1.12;
+const ALIGNMENT_REP_WINDOW: usize = 24;
 
 fn take<'a>(data: &mut &'a [u8], count: usize) -> Result<&'a [u8], &'static str> {
     let (value, rest) = data
@@ -341,17 +343,47 @@ impl Genesis {
         self.alignment
     }
 
-    fn best(logits: &[f32], emitted: &[usize]) -> usize {
-        let tail = emitted.len().checked_sub(2).map(|i| &emitted[i..]);
+    pub fn context_window(&self) -> usize {
+        self.context
+    }
+
+    pub fn vocab_size(&self) -> usize {
+        self.pieces.len()
+    }
+
+    fn best(logits: &[f32], emitted: &[usize], alignment: bool) -> usize {
+        let tail3 = if alignment {
+            emitted.len().checked_sub(3).map(|i| &emitted[i..])
+        } else {
+            None
+        };
+        let recent = if alignment {
+            let start = emitted.len().saturating_sub(ALIGNMENT_REP_WINDOW);
+            &emitted[start..]
+        } else {
+            &[]
+        };
         logits
             .iter()
             .enumerate()
             .skip(EOS)
             .filter(|(_, v)| v.is_finite())
             .filter(|(id, _)| {
-                !tail.is_some_and(|tail| emitted.windows(3).any(|w| w[..2] == *tail && w[2] == *id))
+                !tail3.is_some_and(|t| emitted.windows(4).any(|w| w[..3] == *t && w[3] == *id))
             })
-            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|(id, &val)| {
+                let adjusted = if alignment && id != EOS && recent.contains(&id) {
+                    if val > 0.0 {
+                        val / ALIGNMENT_REP_PENALTY
+                    } else {
+                        val * ALIGNMENT_REP_PENALTY
+                    }
+                } else {
+                    val
+                };
+                (id, adjusted)
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(id, _)| id)
             .unwrap_or(EOS)
     }
@@ -372,6 +404,7 @@ impl Genesis {
             state.next = Self::best(
                 &self.logits(&mut state, token).expect("bounded prefix"),
                 &[],
+                self.alignment,
             );
         }
         state
@@ -382,7 +415,7 @@ impl Genesis {
             let logits = self.logits(state, token);
             state.next = logits
                 .as_deref()
-                .map(|logits| Self::best(logits, &state.emitted))
+                .map(|logits| Self::best(logits, &state.emitted, self.alignment))
                 .unwrap_or(EOS);
         }
         if state.remaining == 0 || state.next == EOS || state.finished {

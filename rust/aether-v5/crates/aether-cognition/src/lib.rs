@@ -19,7 +19,7 @@ use aether_reasoning::{KnowledgeGraph, evaluate_symbolic, rank_hypotheses};
 use serde::{Deserialize, Serialize};
 
 pub mod alignment;
-use alignment::{TradingEvidence, preserves_evidence};
+use alignment::{StructuredPlan, preserves_evidence};
 
 pub const ENGINE_VERSION: &str = "5.3.0";
 
@@ -54,6 +54,10 @@ pub struct CognitiveOutput {
     pub verified_passed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub genesis_accepted: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub genesis_raw_draft: Option<String>,
 }
 
 /// Unified Shared Neuro-Symbolic Cognitive Engine V5.3 for all domains (`Jokiin`, `Trading`, future domains).
@@ -294,38 +298,69 @@ impl AetherCognitiveEngine {
         }
 
         let mut genesis_accepted = None;
+        let mut genesis_raw_draft = None;
         if let Some(model) = &self.genesis
             && nlg_strategy == NlgStrategy::HybridConstrained
             && verified_passed
             && !sym.blocked_by_safety
             && !matches!(top.intent, CognitiveIntent::OutOfDomain | CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity)
-            && frame.raw_text.len() <= 1024 && reply.len() <= 220
+            && frame.raw_text.len() <= 1024 && reply.len() <= 520
         {
             let context = sess_snapshot.episodic.last().filter(|turn| !turn.invalidated)
                 .map(|turn| turn.reply_preview.as_str()).unwrap_or("");
-            let evidence = if top.conclusions.is_empty() { "" } else { &reply };
-            let typed = model.uses_alignment().then(|| TradingEvidence::from_verified_reply(
-                domain, &top.conclusions, &reply,
-            )).flatten();
-            let label = match typed { Some(claim) => claim.prompt_label(), None => evidence };
-            let candidate = model.generate(&format!("C:{context}\nE:{label}\nU:{}\nA:", frame.raw_text), 40);
-            let candidate = candidate.trim();
-            let social = evidence.is_empty() && frame.entities.is_empty() && frame.constraints.is_empty() && frame.facets.is_empty();
             let english = frame.discourse.is_english_dominant;
-            let verified_candidate = if let Some(claim) = typed {
-                claim.verify_reply(evidence, candidate, english)
+            let evidence = if top.conclusions.is_empty() { "" } else { &reply };
+            let plan = model.uses_alignment().then(|| {
+                StructuredPlan::from_turn(domain, &frame, &top, &reply)
+            }).flatten();
+            let prompt_evidence = match &plan {
+                Some(p) => p.prompt_plan(english),
+                None => evidence.to_string(),
+            };
+            let max_tokens = if plan.is_some() { 84 } else { 48 };
+            let candidate = model.generate(&format!("C:{context}\nE:{prompt_evidence}\nU:{}\nA:", frame.raw_text), max_tokens);
+            let candidate = candidate.trim();
+            genesis_raw_draft = Some(candidate.to_string());
+            let social = evidence.is_empty() && frame.entities.is_empty() && frame.constraints.is_empty() && frame.facets.is_empty();
+            let verified_candidate = if let Some(p) = &plan {
+                p.verify(domain, candidate, english).or_else(|| {
+                    (!matches!(p, StructuredPlan::SocialAct { .. })
+                        && preserves_evidence(evidence, candidate, english))
+                    .then(|| candidate.to_string())
+                })
             } else if social {
                 permitted_social(top.dialogue_act, english, candidate).then(|| candidate.to_string())
             } else {
                 preserves_evidence(evidence, candidate, english).then(|| candidate.to_string())
             };
-            if let Some(verified) = verified_candidate.filter(|text| verify_consistency(domain, &frame, &top, text)) {
+            if let Some(verified) = verified_candidate.filter(|text| {
+                verify_consistency(domain, &frame, &top, text)
+                    && verify_language_consistency(&frame, text)
+            }) {
                 reply = verified;
                 genesis_accepted = Some(true);
             } else {
                 genesis_accepted = Some(false);
             }
         }
+        let response_source = Some(match genesis_accepted {
+            Some(true) => "slm_accepted".to_string(),
+            Some(false) => "slm_rejected_fallback".to_string(),
+            None if sym.blocked_by_safety
+                || matches!(
+                    top.intent,
+                    CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity
+                ) => "safety_boundary".to_string(),
+            None if top.clarification_needed || top.intent == CognitiveIntent::ClarifyAmbiguous => {
+                "clarification".to_string()
+            }
+            None if top.status == EpistemicStatus::Unknown
+                || top.intent == CognitiveIntent::OutOfDomain => "abstention".to_string(),
+            None if top.status == EpistemicStatus::DeterministicToolResult => {
+                "deterministic_reasoning".to_string()
+            }
+            None => "cognitive_fallback".to_string(),
+        });
         // 10. RESPOND & 11. UPDATE MEMORY
         let reply_hash = fnv1a_64(reply.as_bytes());
         let sess_mut = self.memory.get_or_create(domain, user_id, session_id);
@@ -444,6 +479,8 @@ impl AetherCognitiveEngine {
             escalation_needed: esc_needed,
             verified_passed,
             genesis_accepted,
+            response_source,
+            genesis_raw_draft,
         }
     }
 }
