@@ -34,12 +34,16 @@ fn main() {
         engine.load_genesis(&artifact).unwrap();
         artifact.len()
     };
-    let rows: Vec<Example> = fs::read_to_string(&args[1])
+    let mut rows: Vec<Example> = fs::read_to_string(&args[1])
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str::<Example>(line).unwrap())
         .filter(|row| !row.prompt.is_empty())
         .collect();
+    let requested_cases = rows.len();
+    if let Some(model) = &engine.genesis {
+        rows.retain(|row| model.encode(&row.prompt).len() + model.encode(&row.target).len() < model.context_window());
+    }
     let mut loss = 0.0;
     let mut tokens = 0;
     let mut unknown = 0;
@@ -91,12 +95,18 @@ fn main() {
             .unwrap()
             .1
             .trim_end_matches("\nA:");
+        let (loss_before, tokens_before) = (loss, tokens);
         let mut first_ms = None;
         let mut generated_ids: Vec<usize> = Vec::new();
         let session = format!("genesis-eval-{idx}");
         let mut started = Instant::now();
         let raw = if let Some(model) = &engine.genesis {
-            let mut stream = model.start(&row.prompt, 40);
+            let limit = if row.family.starts_with("v57-composition-") {
+                84.min(model.context_window().saturating_sub(model.encode(&row.prompt).len() + 1))
+            } else {
+                40
+            };
+            let mut stream = model.start(&row.prompt, limit);
             let mut decoded = Vec::new();
             while let Some(token) = model.next_token(&mut stream) {
                 first_ms.get_or_insert(started.elapsed().as_secs_f64() * 1000.0);
@@ -185,10 +195,12 @@ fn main() {
         cases.push(json!({"family":row.family,"input":row.prompt,"expected":row.target,"raw":raw,"core":output.reply,
             "genesisAccepted":output.genesis_accepted,"verified":output.verified_passed, "rawUnsupportedNumeric":unsupported_numbers,
             "repeatedTrigrams":words.windows(3).count()-unique.len(),"trigrams":words.windows(3).count(),
-            "tokens":length,"ttftMs":first_ms,"seconds":elapsed}));
+            "tokens":length,"ttftMs":first_ms,"seconds":elapsed,
+            "targetLoss":loss-loss_before,"targetTokens":tokens-tokens_before}));
     }
     let (_, final_peak) = current_process_memory_bytes();
     println!("{}", serde_json::to_string_pretty(&json!({"model":args[4],"bytes":bytes,
+        "requestedCases":requested_cases,"skippedContextCases":requested_cases-rows.len(),
         "tokensScored":tokens,"unknownTargets":unknown,"replyPerplexity":(loss/tokens as f64).exp(),
         "bitsPerTargetByte":loss/(std::f64::consts::LN_2 * rows.iter().map(|r|r.target.len()).sum::<usize>() as f64),
         "peakDeltaBytes":final_peak.saturating_sub(start_peak),"cacheProbe":cache_probe,"cases":cases})).unwrap());

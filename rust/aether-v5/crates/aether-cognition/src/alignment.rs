@@ -138,6 +138,7 @@ impl<'a> TradingEvidence<'a> {
 /// and pure social/discourse dialogue acts with strict semantic-role verification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StructuredPlan {
+    Composition(Vec<StructuredPlan>),
     // Trading Journal plans
     RiskCalc {
         capital: String,
@@ -257,14 +258,39 @@ impl StructuredPlan {
         if claim.statement.trim() != reply.trim() {
             return None;
         }
-        let rule = claim.rule_ids.first().map(String::as_str).unwrap_or("");
+        Self::from_claim(domain, claim)
+    }
 
+    fn from_claim(domain: DomainId, claim: &DerivedConclusion) -> Option<Self> {
+        let rule = claim.rule_ids.first().map(String::as_str).unwrap_or("");
         match domain {
             DomainId::Trading => Self::from_trading_claim(rule, claim),
             DomainId::Jokiin => Self::from_jokiin_claim(rule, claim),
             DomainId::General => Self::from_trading_claim(rule, claim)
                 .or_else(|| Self::from_jokiin_claim(rule, claim)),
         }
+    }
+
+    pub fn compose(domain: DomainId, claims: &[DerivedConclusion], reply: &str) -> Option<Self> {
+        if domain == DomainId::General || !(2..=3).contains(&claims.len()) {
+            return None;
+        }
+        let mut statements = Vec::new();
+        let mut clauses = Vec::new();
+        for claim in claims {
+            let statement = claim.statement.trim();
+            if statements.contains(&statement) {
+                continue;
+            }
+            if claim.epistemic_grade == EpistemicGrade::Conflicted {
+                return None;
+            }
+            let clause = Self::from_claim(domain, claim)?;
+            statements.push(statement);
+            clauses.push(clause);
+        }
+        (clauses.len() >= 2 && statements.join(" ") == reply.trim())
+            .then_some(Self::Composition(clauses))
     }
 
     fn from_trading_claim(rule: &str, claim: &DerivedConclusion) -> Option<Self> {
@@ -417,6 +443,8 @@ impl StructuredPlan {
     pub fn prompt_plan(&self, english: bool) -> String {
         let lang = if english { "EN" } else { "ID" };
         match self {
+            Self::Composition(clauses) => clauses.iter()
+                .map(|clause| clause.prompt_plan(english)).collect::<Vec<_>>().join(" + "),
             Self::RiskCalc { .. } => format!("PLAN=RISK LANG={lang} CAP PCT AMT"),
             Self::AskCapital => format!("PLAN=ASK_CAP LANG={lang}"),
             Self::Drawdown { .. } => format!("PLAN=DRAWDOWN LANG={lang} AMT PCT CNT"),
@@ -463,6 +491,27 @@ impl StructuredPlan {
     /// - Unsupported business claims or cross-domain leakage
     /// - Language mismatch, truncation, or word repetition loops
     pub fn verify(&self, domain: DomainId, candidate: &str, english: bool) -> Option<String> {
+        if let Self::Composition(clauses) = self {
+            if domain == DomainId::General || !clauses.iter().all(|clause| {
+                let trading = matches!(clause,
+                    Self::RiskCalc { .. } | Self::AskCapital | Self::Drawdown { .. }
+                    | Self::PortfolioSummary { .. } | Self::SessionCompare { .. }
+                    | Self::PairRank { .. } | Self::TradingEmptyData);
+                !matches!(clause, Self::Composition(_) | Self::SocialAct { .. })
+                    && trading == (domain == DomainId::Trading)
+            }) {
+                return None;
+            }
+            let parts: Vec<_> = candidate.split('|').collect();
+            if parts.len() != clauses.len() {
+                return None;
+            }
+            return clauses.iter()
+                .zip(parts)
+                .map(|(clause, part)| clause.verify(domain, part, english))
+                .collect::<Option<Vec<_>>>()
+                .map(|verified| verified.join(" "));
+        }
         let cleaned = normalize_ws(candidate);
         if !passes_common_hygiene(domain, &cleaned, english, !matches!(self, Self::CatalogPrice { price, .. } if price.to_lowercase().contains("promo"))) {
             return None;
@@ -470,6 +519,7 @@ impl StructuredPlan {
         let low = cleaned.to_lowercase();
 
         match self {
+            Self::Composition(_) => unreachable!("composition verified before leaf hygiene"),
             Self::RiskCalc {
                 capital,
                 percent,
@@ -905,6 +955,24 @@ impl StructuredPlan {
             Self::SocialAct { act } => verify_social_act(*act, &cleaned, &low, english),
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn composition_rejects_missing_swapped_and_unsupported_clauses() {
+    let plan = StructuredPlan::Composition(vec![
+        StructuredPlan::CatalogPrice { service: "Joki Proposal Tesis".into(), price: "Rp1.800.000".into() },
+        StructuredPlan::WarrantyActive { days: "4".into() },
+    ]);
+    let price = "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000.";
+    let warranty = "Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro.";
+    let draft = format!("{price} | {warranty}");
+    assert_eq!(plan.verify(DomainId::Jokiin, &draft, false), Some(format!("{price} {warranty}")));
+    assert!(plan.verify(DomainId::Trading, &draft, false).is_none());
+    assert!(plan.verify(DomainId::Jokiin, price, false).is_none());
+    assert!(plan.verify(DomainId::Jokiin, &format!("{warranty} | {price}"), false).is_none());
+    assert!(plan.verify(DomainId::Jokiin, &format!("{draft} | Gratis revisi selamanya."), false).is_none());
+    assert!(plan.verify(DomainId::Jokiin, &draft.replace("masih masuk", "telah melewati"), false).is_none());
 }
 
 fn verify_social_act(act: DialogueAct, cleaned: &str, low: &str, english: bool) -> Option<String> {

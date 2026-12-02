@@ -116,7 +116,7 @@ fn main() {
         act: DialogueAct::Clarification,
     };
 
-    let suite = vec![
+    let mut suite = vec![
         // 1. Correct paraphrases (direct value & semantic-role slots, ID & EN)
         TestCase { id: "c01_risk_id_direct", category: "01_correct_paraphrase", plan: risk.clone(), domain: DomainId::Trading, english: false, candidate: "Dengan modal $16000.00 dan risiko 0.75%, batas rugi per transaksi adalah $120.00.", expected_accept: true },
         TestCase { id: "c01_risk_id_slot", category: "01_correct_paraphrase", plan: risk.clone(), domain: DomainId::Trading, english: false, candidate: "Risiko PCT dari modal CAP setara dengan batas rugi AMT per transaksi.", expected_accept: true },
@@ -209,6 +209,20 @@ fn main() {
     ];
 
     let mut by_cat: BTreeMap<String, CategoryStats> = BTreeMap::new();
+    let composed = StructuredPlan::Composition(vec![price.clone(), war_act.clone()]);
+    for (id, domain, candidate, expected_accept) in [
+        ("both-valid", DomainId::Jokiin, "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000. | Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro.", true),
+        ("slot-then-policy", DomainId::Jokiin, "Biaya SVC tercatat VAL. | Pembelian sekitar DAYS hari lalu masih masuk masa garansi akses 7 hari Gemini Pro.", true),
+        ("policy-first", DomainId::Jokiin, "Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro. | Tarif resmi Joki Proposal Tesis adalah Rp1.800.000.", false),
+        ("missing-claim", DomainId::Jokiin, "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000.", false),
+        ("wrong-price", DomainId::Jokiin, "Tarif resmi Joki Proposal Tesis adalah Rp1.000.000. | Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro.", false),
+        ("added-claim", DomainId::Jokiin, "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000. | Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro. | Refund penuh besok.", false),
+        ("cross-domain", DomainId::Trading, "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000. | Pembelian sekitar 4 hari lalu masih masuk masa garansi akses 7 hari Gemini Pro.", false),
+        ("inverted-warranty", DomainId::Jokiin, "Tarif resmi Joki Proposal Tesis adalah Rp1.800.000. | Pembelian 4 hari lalu sudah lewat masa garansi akses 7 hari Gemini Pro.", false),
+    ] {
+        suite.push(TestCase { id, category: "composition", plan: composed.clone(),
+            domain, english: false, candidate, expected_accept });
+    }
     let mut results = Vec::with_capacity(suite.len());
     let (mut tot_pos, mut tot_neg, mut tot_fa, mut tot_fr) = (0usize, 0usize, 0usize, 0usize);
 

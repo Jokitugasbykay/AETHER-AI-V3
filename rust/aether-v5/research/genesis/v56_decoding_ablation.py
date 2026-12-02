@@ -85,6 +85,9 @@ def score_case(idx: int, row: dict, raw: str):
             if re.search(r"(?:terkuat|terbaik|best|led)\s+WORST\b", low) or re.search(r"(?:terlemah|weakest|worst)\s+BEST\b", low):
                 ok_roles = False
         passed = ok_must and ok_forbid and ok_roles and not unsupported_num and len(low) >= 6
+    elif grp == "v57_unseen_pairs":
+        normalize = lambda value: " ".join(value.casefold().split())
+        passed = list(map(normalize, raw.split("|"))) == list(map(normalize, row["target"].split("|")))
 
     return {
         "passed": passed,
@@ -163,7 +166,7 @@ def main():
     model.eval()
 
     rows = [json.loads(l) for l in val_path.read_text(encoding="utf8").splitlines() if json.loads(l).get("prompt")]
-    modes = ["greedy", "sol_block3", "rep112_block4", "sample_t025_k20_p09", "sample_t050_k20_p09"]
+    modes = sys.argv[6:] or ["greedy", "sol_block3", "rep112_block4", "sample_t025_k20_p09", "sample_t050_k20_p09"]
 
     report = {"checkpoint": str(ckpt_path), "totalCases": len(rows), "modes": {}}
     with torch.inference_mode():
@@ -185,7 +188,10 @@ def main():
             by_group = {}
             for idx, row in enumerate(rows):
                 p_ids = tok.encode(row["prompt"])
-                raw, n_toks, hit_eos, ttft_ms, sec = decode_one(model, tok, p_ids, mode, 56, rng)
+                if row.get("val_group") == "v57_unseen_pairs" and len(p_ids) >= CONTEXT - 1:
+                    continue
+                limit = min(84, CONTEXT - len(p_ids) - 1) if row.get("val_group") == "v57_unseen_pairs" else 56
+                raw, n_toks, hit_eos, ttft_ms, sec = decode_one(model, tok, p_ids, mode, limit, rng)
                 sc = score_case(idx, row, raw)
                 grp = row.get("val_group", "other")
                 by_group.setdefault(grp, {"pass": 0, "total": 0})

@@ -311,20 +311,30 @@ impl AetherCognitiveEngine {
             let english = frame.discourse.is_english_dominant;
             let evidence = if top.conclusions.is_empty() { "" } else { &reply };
             let plan = model.uses_alignment().then(|| {
-                StructuredPlan::from_turn(domain, &frame, &top, &reply)
+                StructuredPlan::from_turn(domain, &frame, &top, &reply).or_else(|| {
+                    model.uses_composition()
+                        .then(|| StructuredPlan::compose(domain, &top.conclusions, &reply))
+                        .flatten()
+                })
             }).flatten();
             let prompt_evidence = match &plan {
                 Some(p) => p.prompt_plan(english),
                 None => evidence.to_string(),
             };
             let max_tokens = if plan.is_some() { 84 } else { 48 };
-            let candidate = model.generate(&format!("C:{context}\nE:{prompt_evidence}\nU:{}\nA:", frame.raw_text), max_tokens);
+            let composition = matches!(plan, Some(StructuredPlan::Composition(_)));
+            let prompt = format!("C:{context}\nE:{prompt_evidence}\nU:{}\nA:", frame.raw_text);
+            let candidate = if composition {
+                model.generate_preserving_prompt(&prompt, max_tokens)
+            } else {
+                model.generate(&prompt, max_tokens)
+            };
             let candidate = candidate.trim();
             genesis_raw_draft = Some(candidate.to_string());
             let social = evidence.is_empty() && frame.entities.is_empty() && frame.constraints.is_empty() && frame.facets.is_empty();
             let verified_candidate = if let Some(p) = &plan {
                 p.verify(domain, candidate, english).or_else(|| {
-                    (!matches!(p, StructuredPlan::SocialAct { .. })
+                    (!composition && !matches!(p, StructuredPlan::SocialAct { .. })
                         && preserves_evidence(evidence, candidate, english))
                     .then(|| candidate.to_string())
                 })

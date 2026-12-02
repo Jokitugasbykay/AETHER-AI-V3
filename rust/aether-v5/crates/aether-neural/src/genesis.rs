@@ -110,6 +110,7 @@ struct Block {
 
 pub struct Genesis {
     alignment: bool,
+    composition: bool,
     pieces: Vec<Vec<u8>>,
     ids: HashMap<Vec<u8>, usize>,
     max_piece: usize,
@@ -164,9 +165,10 @@ impl Genesis {
         if fnv1a_64(data).to_le_bytes() != checksum {
             return Err("invalid Genesis checksum or magic");
         }
-        let alignment = match take(&mut data, 8)? {
-            b"GENESIS1" => false,
-            b"GENESIS2" => true,
+        let (alignment, composition) = match take(&mut data, 8)? {
+            b"GENESIS1" => (false, false),
+            b"GENESIS2" => (true, false),
+            b"GENESIS3" => (true, true),
             _ => return Err("invalid Genesis checksum or magic"),
         };
         let bits = read_u32(&mut data)?;
@@ -224,6 +226,7 @@ impl Genesis {
         }
         Ok(Self {
             alignment,
+            composition,
             pieces,
             ids,
             max_piece,
@@ -341,6 +344,18 @@ impl Genesis {
 
     pub fn uses_alignment(&self) -> bool {
         self.alignment
+    }
+
+    pub fn uses_composition(&self) -> bool {
+        self.composition
+    }
+
+    pub fn generate_preserving_prompt(&self, prompt: &str, limit: usize) -> String {
+        let room = self.context.saturating_sub(self.encode(prompt).len() + 1);
+        if room == 0 {
+            return String::new();
+        }
+        self.generate(prompt, limit.min(room))
     }
 
     pub fn context_window(&self) -> usize {

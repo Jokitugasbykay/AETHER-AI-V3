@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const [wasmPath, encoderPath, modelPath, hydrogenPath, validationPath, outPath] = process.argv.slice(2);
+const [wasmPath, encoderPath, modelPath, hydrogenPath, validationPath, outPath, compositionArg] = process.argv.slice(2);
 const asset = (relative) => readFile(new URL(relative, import.meta.url));
 const decoder = await asset("../../../../public/wasm/v53/aether_v53_decoder_int8.aethd");
 const wasmBytes = await readFile(wasmPath);
@@ -253,6 +253,25 @@ function replaySet(rows, namespace, jokiinOnly) {
 }
 
 const regression = replaySet(dev.items, "reg60", false);
+const composition = compositionArg ? [
+  ["jokiin", "Berapa harga bikin CV dan bagaimana cara pembayarannya?", [/10[.]000/, /mayar/i]],
+  ["jokiin", "Kalau checkout sebagai tamu, apakah lampirannya privat?", [/tamu|guest/i, /privat/i]],
+  ["jokiin", "Jam berapa admin aktif, dan apakah email wajib untuk pesan?", [/05[.]00/, /email/i]],
+  ["jokiin", "What are the official admin hours, and how do I pay online?", [/05[.]00/, /mayar/i]],
+  ["trading", "Tolong cek maximum drawdown dan hitung risiko 1,3% dari modal $14250.", [/drawdown/i, /185[.]25/]],
+  ["trading", "Bandingkan sesi terbaik dan pair terbaik dalam jurnal trading saya.", [/london/i, /eurusd/i]],
+  ["trading", "How do my strongest trading pair and strongest session compare?", [/london/i, /eurusd/i]],
+  ["trading", "Bukan modal $12500. Pakai $19000 untuk risiko 0,8%, dan cek drawdown.", [/drawdown/i, /152[.]00/]],
+].map(([domain, prompt, checks], idx) => {
+  const trades = domain === "trading" ? SYNTHETIC_TRADES : null;
+  const cognitive = baseline.turn(domain, `v57-cognitive-${idx}`, prompt, trades);
+  const hybrid = genesis.turn(domain, `v57-hybrid-${idx}`, prompt, trades);
+  const coverage = (draft) => checks.map((check) => check.test(draft ?? ""));
+  return { domain, prompt, raw: hybrid.genesis_raw_draft, final: hybrid.reply,
+    fallback: cognitive.reply, source: hybrid.response_source, accepted: hybrid.genesis_accepted,
+    rawCoverage: coverage(hybrid.genesis_raw_draft), finalCoverage: coverage(hybrid.reply),
+    fallbackCoverage: coverage(cognitive.reply), conclusions: hybrid.conclusions, latencyMs: hybrid._latencyMs };
+}) : [];
 const hydrogenDevRegression = {};
 if (hydrogenPath) {
   for (const n of [100, 200]) {
@@ -282,6 +301,7 @@ const result = {
     finalCorrect: alignment.filter((a) => a.finalCorrect).length,
   },
   alignment,
+  composition,
   devRegression60: regression,
   hydrogenJokiinDevRegression: hydrogenDevRegression,
   resources: {

@@ -142,8 +142,7 @@ class Model(nn.Module):
         return F.linear(self.norm(x), self.emb.weight)
 
 
-def pack_artifact(model, tokenizer, config, bits, path, context=CONTEXT):
-    magic = b"GENESIS2"
+def pack_artifact(model, tokenizer, config, bits, path, context=CONTEXT, magic=b"GENESIS2"):
     out = bytearray(magic + struct.pack("<6I", bits, *config, context, len(tokenizer.pieces)))
     for piece in tokenizer.pieces:
         out += bytes([len(piece)]) + piece
@@ -197,7 +196,15 @@ def main():
     cli.add_argument("--without-teacher", action="store_true")
     cli.add_argument("--resume-base", type=Path)
     cli.add_argument("--tokenizer", type=Path)
+    cli.add_argument("--composition", action="store_true")
+    cli.add_argument("--sft-lr", type=float, default=6e-4)
     args = cli.parse_args()
+    if args.resume_base and not args.resume_base.is_file():
+        cli.error("--resume-base does not exist")
+    if args.tokenizer and not args.tokenizer.is_file():
+        cli.error("--tokenizer does not exist")
+    if args.resume_base and not (args.tokenizer or (args.out_dir / "tokenizer.json").is_file()):
+        cli.error("resuming requires the checkpoint tokenizer")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
@@ -359,13 +366,13 @@ def main():
     best_val_loss = float("inf")
     sft_metrics = None
     if args.sft > 0:
-        opt = torch.optim.AdamW(model.parameters(), lr=6e-4, betas=(0.9, 0.95), weight_decay=0.02)
+        opt = torch.optim.AdamW(model.parameters(), lr=args.sft_lr, betas=(0.9, 0.95), weight_decay=0.02)
         t0 = time.perf_counter()
         running = 0.0
         run_cnt = 0
         for step in range(args.sft):
             model.train()
-            lr = cosine_lr(step, args.sft, 6e-4, 4e-5, warmup_steps=min(80, args.sft // 10))
+            lr = cosine_lr(step, args.sft, args.sft_lr, min(args.sft_lr, 4e-5), warmup_steps=min(80, args.sft // 10))
             for pg in opt.param_groups:
                 pg["lr"] = lr
             is_replay = (step > 0 and step % 10 == 0)
@@ -404,7 +411,8 @@ def main():
     torch.save(model.state_dict(), args.out_dir / f"{args.name}-final.pt")
 
     for bits in (8, 4):
-        pack_artifact(model, tokenizer, config, bits, args.out_dir / f"{args.name}-q{bits}.gen", CONTEXT)
+        magic = b"GENESIS3" if args.composition else b"GENESIS2"
+        pack_artifact(model, tokenizer, config, bits, args.out_dir / f"{args.name}-q{bits}.gen", CONTEXT, magic)
 
     summary = {
         **meta,
