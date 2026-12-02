@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    ConstraintSpec, DerivedConclusion, EntityKind, EpistemicGrade, EpistemicStatus, QueryFacet,
+    ConstraintSpec, DerivedConclusion, DomainId, EntityKind, EpistemicGrade, EpistemicStatus, QueryFacet,
     SemanticFrame, ThinkingBudget,
 };
 use aether_memory::CognitiveSessionState;
@@ -289,7 +289,8 @@ pub fn solve_constraints(
         ConstraintSpec::RiskPercent(p) => Some(*p),
         _ => None,
     });
-    if let (Some(c_amt), Some(rp)) = (cap, risk_pct)
+    if session.domain != DomainId::Jokiin
+        && let (Some(c_amt), Some(rp)) = (cap, risk_pct)
         && max_depth >= 4
     {
         // Detect consecutive loss count if user asks e.g. "kalau rugi 3 kali beruntun"
@@ -337,7 +338,6 @@ pub fn solve_constraints(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aether_core::DomainId;
     use aether_linguistics::parse_semantic_frame;
 
     #[test]

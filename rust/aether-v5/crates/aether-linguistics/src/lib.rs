@@ -296,8 +296,8 @@ fn split_clauses(raw: &str) -> Vec<SyntacticClause> {
         }
         cur.push_str(w);
         cur.push(' ');
-        if w.ends_with(',') || w.ends_with(';') {
-            spans.push(cur.trim_end_matches([',', ';', ' ']).to_string());
+        if w.ends_with([',', ';', '.', '!', '?']) {
+            spans.push(cur.trim_end_matches([',', ';', '.', '!', '?', ' ']).to_string());
             cur.clear();
         }
     }
@@ -399,7 +399,7 @@ fn parse_money_at(tokens: &[String], i: usize) -> Option<(u64, usize)> {
     None
 }
 
-fn extract_numeric_constraints(tokens: &[String], aff: &str, out: &mut Vec<ConstraintSpec>) {
+fn extract_numeric_constraints(tokens: &[String], out: &mut Vec<ConstraintSpec>) {
     let unit_words = ["lembar", "halaman", "slide", "hal", "item", "unit", "paket", "jam", "pcs", "buah"];
     let mut used_budget = false;
     let mut used_unit_price = false;
@@ -459,17 +459,14 @@ fn extract_numeric_constraints(tokens: &[String], aff: &str, out: &mut Vec<Const
                 || unit_words.contains(&after1)
                 || (after1 == "per" && unit_words.contains(&after2));
             let is_capital = matches!(prev1, "modal" | "capital" | "saldo" | "ekuitas")
-                || matches!(prev2, "modal" | "capital")
-                || (aff.contains("modal") && (aff.contains("usd") || aff.contains("dolar") || aff.contains("risiko") || aff.contains("risk")));
+                || matches!(prev2, "modal" | "capital");
             let is_budget_ctx = matches!(prev1, "budget" | "budgetku" | "anggaran" | "uang" | "uangku" | "dana" | "maksimal" | "sekitar" | "punya" | "cuma" | "hanya")
                 || matches!(prev2, "budget" | "budgetku" | "anggaran" | "uang" | "uangku" | "dana");
 
             if is_per_unit && !used_unit_price {
                 out.push(ConstraintSpec::UnitPriceIdr(amt));
                 used_unit_price = true;
-            } else if is_capital {
-                out.push(ConstraintSpec::CapitalAmount(amt as f64));
-            } else if (is_budget_ctx || !used_budget) && !is_per_unit {
+            } else if !is_capital && (is_budget_ctx || !used_budget) && !is_per_unit {
                 // If already had a budget and this explicitly says budget/uang/dana, replace it
                 if is_budget_ctx && used_budget {
                     out.retain(|c| !matches!(c, ConstraintSpec::BudgetIdr(_)));
@@ -480,6 +477,79 @@ fn extract_numeric_constraints(tokens: &[String], aff: &str, out: &mut Vec<Const
                 }
             }
         }
+    }
+}
+
+fn parse_capital_amount(token: &str) -> Option<f64> {
+    let (whole, fraction) = match token.rsplit_once(['.', ',']) {
+        Some((whole, fraction)) if (1..=2).contains(&fraction.len()) => (whole, Some(fraction)),
+        _ => (token, None),
+    };
+    let mut groups = whole.split(['.', ',']);
+    let first = groups.next()?;
+    if first.is_empty() || !first.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut digits = first.to_string();
+    for group in groups {
+        if group.len() != 3 || !group.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        digits.push_str(group);
+    }
+    if let Some(fraction) = fraction {
+        if !fraction.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        digits.push('.');
+        digits.push_str(fraction);
+    }
+    digits.parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0)
+}
+
+fn extract_risk_constraints(clauses: &[SyntacticClause], out: &mut Vec<ConstraintSpec>) {
+    let mut capitals = Vec::new();
+    let mut risks = Vec::new();
+    for clause in clauses.iter().filter(|c| c.polarity != ClausePolarity::Negated) {
+        let raw = clause.raw_span.replace('$', " usd ").replace('-', " minus ");
+        let (_, tokens, _) = normalize_tokens(&raw);
+        if tokens.windows(2).any(|w| matches!((w[0].as_str(), w[1].as_str()), ("do", "not") | ("don", "t"))) {
+            continue;
+        }
+        for (i, token) in tokens.iter().enumerate() {
+            let token_at = |i| tokens.get(i).map(String::as_str).unwrap_or("");
+            let previous = token_at(i.wrapping_sub(1));
+            let next = token_at(i + 1);
+            if previous == "minus" || token_at(i.wrapping_sub(2)) == "minus" && previous == "usd" {
+                continue;
+            }
+            let capital_label = |t| matches!(t, "modal" | "capital" | "saldo" | "ekuitas" | "equity" | "balance");
+            let capital_modifier = |t| matches!(t, "usd" | "real" | "realku" | "simulasi" | "is" | "sebesar");
+            let label = tokens[..i].iter().rev().find(|t| !capital_modifier(t.as_str()));
+            if label.is_some_and(|t| capital_label(t.as_str()))
+                && !matches!(next, "rupiah" | "idr" | "eur" | "euro" | "gbp")
+                && let Some(value) = parse_capital_amount(token)
+                && !capitals.contains(&value)
+            {
+                capitals.push(value);
+            }
+            let percentage = token.strip_suffix('%').or_else(|| matches!(next, "%" | "persen" | "percent").then_some(token.as_str()));
+            let risk_label = |t| matches!(t, "risk" | "risiko");
+            let after_percentage = if token.ends_with('%') { next } else { token_at(i + 2) };
+            if (risk_label(previous) || risk_label(after_percentage)
+                || matches!(previous, "is" | "sebesar") && risk_label(token_at(i.wrapping_sub(2))))
+                && let Some(pct) = percentage.and_then(|p| p.replace(',', ".").parse::<f32>().ok())
+                && pct > 0.0 && pct <= 100.0 && !risks.contains(&pct)
+            {
+                risks.push(pct);
+            }
+        }
+    }
+    if let [capital] = capitals.as_slice() {
+        out.push(ConstraintSpec::CapitalAmount(*capital));
+    }
+    if let [risk] = risks.as_slice() {
+        out.push(ConstraintSpec::RiskPercent(*risk));
     }
 }
 
@@ -847,13 +917,9 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
     {
         constraints.push(ConstraintSpec::PaymentFraction(0.5));
     }
-    extract_numeric_constraints(&all_tokens, &affirmative_text, &mut constraints);
-    for (i, t) in all_tokens.iter().enumerate() {
-        if t.ends_with('%') && let Ok(pct) = t.trim_end_matches('%').parse::<f32>() && (affirmative_text.contains("risiko") || affirmative_text.contains("risk")) {
-            constraints.push(ConstraintSpec::RiskPercent(pct));
-        } else if t == "persen" && i > 0 && let Ok(pct) = all_tokens[i - 1].parse::<f32>() && (affirmative_text.contains("risiko") || affirmative_text.contains("risk")) {
-            constraints.push(ConstraintSpec::RiskPercent(pct));
-        }
+    extract_numeric_constraints(&all_tokens, &mut constraints);
+    if all_tokens.iter().any(|t| matches!(t.as_str(), "risk" | "risiko")) {
+        extract_risk_constraints(&clauses, &mut constraints);
     }
     let is_comparative = affirmative_text.contains("bandingkan")
         || affirmative_text.contains("perbandingan")
@@ -1080,6 +1146,31 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binds_distinct_risk_slots_in_affirmed_clauses() {
+        for (text, expected) in [
+            ("Jangan hitung memakai modal simulasi $10.000, hitungkan risiko 0.75% dari modal realku $16.000!", (Some(16_000.0), Some(0.75))),
+            ("Risiko 1,75 persen dari modal USD 2.000,50, dengan target profit 5%", (Some(2_000.50), Some(1.75))),
+            ("Calculate 2.5% risk on capital $8,250.40. Do not use capital $10,000", (Some(8_250.40), Some(2.5))),
+            ("Do not use capital $10,000, calculate 2.5% risk on capital $8,250.40", (Some(8_250.40), Some(2.5))),
+            ("Risiko 1% untuk modal $800 atau modal $900", (None, Some(1.0))),
+            ("Jangan hitung risiko 1% dari modal $800", (None, None)),
+            ("Hitung risiko -1% dari modal -$800", (None, None)),
+            ("Hitung risiko 1% dari modal Rp50.000", (None, Some(1.0))),
+        ] {
+            let frame = parse_semantic_frame(text);
+            let capital = frame.constraints.iter().find_map(|c| match c {
+                ConstraintSpec::CapitalAmount(amount) => Some(*amount),
+                _ => None,
+            });
+            let risk = frame.constraints.iter().find_map(|c| match c {
+                ConstraintSpec::RiskPercent(rate) => Some(*rate),
+                _ => None,
+            });
+            assert_eq!((capital, risk), expected, "{text}");
+        }
+    }
     use aether_core::{QueryFacet, SemanticAction, SemanticRole};
 
     #[test]

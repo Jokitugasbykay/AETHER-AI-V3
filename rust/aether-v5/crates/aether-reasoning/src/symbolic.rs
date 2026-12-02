@@ -562,7 +562,7 @@ pub fn evaluate_symbolic(
         ConstraintSpec::CapitalAmount(a) => Some(*a),
         _ => None,
     });
-    if let (Some(pct), Some(cap)) = (risk_pct, cap_amt) {
+    if allow_trading_rules && let (Some(pct), Some(cap)) = (risk_pct, cap_amt) {
         steps += 1;
         tool_calls += 1;
         bump(CognitiveIntent::TradeRiskDrawdown, 0.96);
@@ -578,6 +578,20 @@ pub fn evaluate_symbolic(
             vec!["R5_RISK_POSITION_CALC".into()],
             vec!["t-risk-calc".into()],
             vec!["deterministic://trading-journal".into()],
+            vec![],
+            1.0,
+        ));
+    } else if allow_trading_rules && risk_pct.is_some() && cap_amt.is_none() {
+        steps += 1;
+        bump(CognitiveIntent::ClarifyAmbiguous, 0.99);
+        dominant_status = EpistemicStatus::Unknown;
+        conclusions.push(DerivedConclusion::with_provenance(
+            "Berapa modal dalam USD yang ingin dipakai untuk menghitung risiko?".into(),
+            EpistemicStatus::Unknown,
+            EpistemicGrade::Unknown,
+            vec!["R5_RISK_CAPITAL_CLARIFICATION".into()],
+            vec!["t-risk-calc".into()],
+            vec![],
             vec![],
             1.0,
         ));
