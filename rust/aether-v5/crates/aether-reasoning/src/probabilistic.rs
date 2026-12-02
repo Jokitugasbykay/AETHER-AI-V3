@@ -58,6 +58,8 @@ fn resolve_dialogue_act(frame: &SemanticFrame, neural: &NeuralInference) -> (Dia
                 | DialogueAct::Complaint
                 | DialogueAct::TopicTransition
                 | DialogueAct::ConversationClosure
+                | DialogueAct::FollowUpQuestion
+                | DialogueAct::Clarification
         ) {
             return (hint, 0.90);
         }
@@ -101,17 +103,25 @@ pub fn rank_hypotheses(
         neural.ranked_intents.iter().copied().collect();
 
     let sym_empty = sym.intent_scores.is_empty() && !sym.has_verified_domain_grounding;
-    let is_social = dialogue_act.is_social_or_discourse() && sym.conclusions.is_empty();
+    let is_social = dialogue_act.is_social_or_discourse() && sym.conclusions.is_empty() && frame.facets.is_empty();
     let neural_is_specific_domain = matches!(
         neural.primary_intent,
         CognitiveIntent::TradeSessionCompare
             | CognitiveIntent::TradePairAnalysis
             | CognitiveIntent::TradeRiskDrawdown
             | CognitiveIntent::TradeMetricSummary
+            | CognitiveIntent::JokiServiceDiscovery
+            | CognitiveIntent::JokiServiceDetail
             | CognitiveIntent::JokiPriceQuote
+            | CognitiveIntent::JokiAvailability
             | CognitiveIntent::JokiPaymentPolicy
-            | CognitiveIntent::JokiWarrantyClaim
+            | CognitiveIntent::JokiPaymentIssue
+            | CognitiveIntent::JokiCheckoutGuidance
             | CognitiveIntent::JokiOrderTracking
+            | CognitiveIntent::JokiWarrantyClaim
+            | CognitiveIntent::JokiRevisionRefund
+            | CognitiveIntent::JokiPrivacySecurity
+            | CognitiveIntent::JokiHumanAdmin
     );
     let has_broad_domain_anchor = frame.normalized_text.split_whitespace().any(|t| {
         matches!(
@@ -191,6 +201,7 @@ pub fn rank_hypotheses(
         let ood_llr = if it == CognitiveIntent::OutOfDomain && ood_evidence {
             5.0
         } else if it == CognitiveIntent::OutOfDomain
+            && s_sym < 0.5
             && (sym.has_verified_domain_grounding || has_broad_domain_anchor || is_social)
         {
             -3.5
@@ -266,6 +277,8 @@ pub fn rank_hypotheses(
     if candidates.len() >= 2
         && candidates[0].symbolic_score < 0.70
         && (candidates[0].posterior - candidates[1].posterior) < 0.08
+        && sym.conclusions.is_empty()
+        && frame.facets.is_empty()
         && !matches!(
             candidates[0].intent,
             CognitiveIntent::JokiGreeting | CognitiveIntent::CasualSmalltalk | CognitiveIntent::OutOfDomain

@@ -1,7 +1,8 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    ConstraintSpec, DerivedConclusion, EntityKind, EpistemicStatus, SemanticFrame, ThinkingBudget,
+    ConstraintSpec, DerivedConclusion, EntityKind, EpistemicGrade, EpistemicStatus, QueryFacet,
+    SemanticFrame, ThinkingBudget,
 };
 use aether_memory::CognitiveSessionState;
 
@@ -137,17 +138,20 @@ pub fn solve_constraints(
             if let Some(rv) = req_vol {
                 let naive = up.saturating_mul(rv);
                 sol.derived_final_cost = Some(naive);
-                sol.conclusions.push(DerivedConclusion {
-                    statement: format!(
+                sol.conclusions.push(DerivedConclusion::with_provenance(
+                    format!(
                         "Estimasi awal untuk {rv} unit dengan tarif {} per unit adalah {}.",
                         format_idr(up),
                         format_idr(naive)
                     ),
-                    status: EpistemicStatus::UncertainHypothesis,
-                    rule_ids: vec!["CS_STEP1_SHALLOW_ESTIMATE".into()],
-                    evidence_fact_ids: vec!["premise_unit_price".into()],
-                    confidence: 0.65,
-                });
+                    EpistemicStatus::UncertainHypothesis,
+                    EpistemicGrade::Assumed,
+                    vec!["CS_STEP1_SHALLOW_ESTIMATE".into()],
+                    vec!["premise_unit_price".into()],
+                    vec!["premise_arithmetic".into()],
+                    vec![QueryFacet::VolumeCalculation, QueryFacet::ServicePrice],
+                    0.65,
+                ));
             }
             return sol;
         }
@@ -165,8 +169,8 @@ pub fn solve_constraints(
         if max_depth == 2 && (budget_idr.is_some() || discount_pct.is_some()) {
             sol.requires_deeper_budget = true;
             sol.derived_final_cost = Some(gross_total);
-            sol.conclusions.push(DerivedConclusion {
-                statement: if under_min {
+            sol.conclusions.push(DerivedConclusion::with_provenance(
+                if under_min {
                     format!(
                         "Tarif {} per unit dengan minimum {mv} unit menghasilkan transaksi minimum {}. Kebutuhan {rv} unit masih di bawah batas minimum.",
                         format_idr(up),
@@ -179,11 +183,14 @@ pub fn solve_constraints(
                         format_idr(gross_total)
                     )
                 },
-                status: EpistemicStatus::DerivedConclusion,
-                rule_ids: vec!["CS_STEP1_UNIT_COST".into(), "CS_STEP2_MIN_FLOOR".into()],
-                evidence_fact_ids: vec!["premise_unit_price".into(), "premise_min_volume".into()],
-                confidence: 0.86,
-            });
+                EpistemicStatus::DerivedConclusion,
+                if under_min { EpistemicGrade::Conflicted } else { EpistemicGrade::Inferred },
+                vec!["CS_STEP1_UNIT_COST".into(), "CS_STEP2_MIN_FLOOR".into()],
+                vec!["premise_unit_price".into(), "premise_min_volume".into()],
+                vec!["https://jokiin.my.id/#harga".into()],
+                vec![QueryFacet::VolumeCalculation, QueryFacet::ServicePrice],
+                0.86,
+            ));
             return sol;
         }
 
@@ -261,13 +268,16 @@ pub fn solve_constraints(
             }
         }
 
-        sol.conclusions.push(DerivedConclusion {
-            statement: parts.join(" "),
-            status: EpistemicStatus::DeterministicToolResult,
+        sol.conclusions.push(DerivedConclusion::with_provenance(
+            parts.join(" "),
+            EpistemicStatus::DeterministicToolResult,
+            if sol.contradictions_found > 0 { EpistemicGrade::Conflicted } else { EpistemicGrade::Inferred },
             rule_ids,
-            evidence_fact_ids: evidence_ids,
-            confidence: 0.99,
-        });
+            evidence_ids,
+            vec!["https://jokiin.my.id/#harga".into()],
+            vec![QueryFacet::VolumeCalculation, QueryFacet::BudgetTradeoff, QueryFacet::ServicePrice],
+            0.99,
+        ));
     }
 
     // Extended multi-step Trading consecutive-loss compounding check
@@ -303,18 +313,21 @@ pub fn solve_constraints(
             let fixed_rem = (c_amt - fixed_loss).max(0.0);
             let comp_rem = c_amt * (1.0 - f64::from(rp) / 100.0).powi(k as i32);
             let comp_loss = c_amt - comp_rem;
-            sol.conclusions.push(DerivedConclusion {
-                statement: format!(
+            sol.conclusions.push(DerivedConclusion::with_provenance(
+                format!(
                     "Jika terjadi {k} kali rugi beruntun dengan risiko {rp:.2}% dari modal ${c_amt:.2}: pada risiko tetap (fixed fractional awal) total rugi ${fixed_loss:.2} (sisa ekuitas ${fixed_rem:.2}); pada risiko majemuk (compounding) total rugi ${comp_loss:.2} (sisa ekuitas ${comp_rem:.2})."
                 ),
-                status: EpistemicStatus::DeterministicToolResult,
-                rule_ids: vec![
+                EpistemicStatus::DeterministicToolResult,
+                EpistemicGrade::Inferred,
+                vec![
                     "CS_TRADE_RISK_BASE".into(),
                     "CS_TRADE_CONSECUTIVE_LOSS_COMPOUND".into(),
                 ],
-                evidence_fact_ids: vec!["premise_capital".into(), "premise_risk_pct".into()],
-                confidence: 1.0,
-            });
+                vec!["premise_capital".into(), "premise_risk_pct".into()],
+                vec!["trading_risk_math".into()],
+                vec![],
+                1.0,
+            ));
         }
     }
 

@@ -1,0 +1,35 @@
+{
+  "version": "5.3.0",
+  "created_at": "2026-12-01T20:50:44.576Z",
+  "leakage_verified_overlaps": 0,
+  "forbidden_excluded_count": 1635,
+  "teacher_models": [
+    {
+      "id": "Xenova/multilingual-e5-small",
+      "license": "MIT",
+      "role": "384-d semantic embedding alignment anchors"
+    },
+    {
+      "id": "Qwen/Qwen2.5-1.5B-Instruct (V5.1 validated subset)",
+      "license": "Apache-2.0",
+      "role": "multi-turn conversational distillation subset"
+    }
+  ],
+  "splits": {
+    "v53_train": {
+      "count": 20486,
+      "sha256": "ed7ef80fb5a9d91a9cbb74eb7d807eb2c31f97172740fdf5681f94a291bbabd1",
+      "bytes": 3760020
+    },
+    "v53_val": {
+      "count": 187,
+      "sha256": "00ba453ca99a087006c7ba516ee82d75db15aff4a4ed7ebeb6e96900d575bee5",
+      "bytes": 33923
+    },
+    "v53_e5_anchors": {
+      "count": 980,
+      "sha256": "a62b46092fe3cfd55b095cf6e5ec9b8c8722a6dc6530c142804f030622fcd46b",
+      "encode_ms": 9803
+    }
+  }
+}

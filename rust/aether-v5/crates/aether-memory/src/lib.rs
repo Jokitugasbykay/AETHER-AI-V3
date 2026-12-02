@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_EPISODIC_TURNS: usize = 20;
 pub const MAX_SEMANTIC_SLOTS: usize = 28;
+pub const MAX_MENTIONED_SERVICES: usize = 8;
+pub const MAX_TOPIC_STACK: usize = 4;
+pub const MAX_ESCALATED_KEYS: usize = 16;
+pub const MAX_ACTIVE_SESSIONS: usize = 128;
 pub const STALE_TURN_DECAY_LIMIT: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,8 +65,11 @@ pub struct CognitiveSessionState {
     pub session_id: String,
     pub turn_count: usize,
     pub active_service: Option<String>,
-    /// Ordered history of distinct services discussed in this session (enables "yang pertama", "yang kedua", "yang murah", "semuanya").
+    /// Ordered history of distinct services in exact user-spoken order.
     pub mentioned_services: Vec<String>,
+    /// Bounded stack allowing clean recovery when returning after a temporary topic switch.
+    #[serde(default)]
+    pub topic_return_stack: Vec<String>,
     pub active_product: Option<String>,
     pub active_order_code: Option<String>,
     pub purchase_days_ago: Option<u32>,
@@ -86,6 +93,7 @@ impl CognitiveSessionState {
             turn_count: 0,
             active_service: None,
             mentioned_services: Vec::new(),
+            topic_return_stack: Vec::new(),
             active_product: None,
             active_order_code: None,
             purchase_days_ago: None,
@@ -115,10 +123,17 @@ impl CognitiveSessionState {
     pub fn record_mentioned_service(&mut self, svc_id: &str) {
         self.active_service = Some(svc_id.to_string());
         if !self.mentioned_services.iter().any(|s| s == svc_id) {
-            if self.mentioned_services.len() >= 8 {
+            if self.mentioned_services.len() >= MAX_MENTIONED_SERVICES {
                 self.mentioned_services.remove(0);
             }
             self.mentioned_services.push(svc_id.to_string());
+        }
+    }
+
+    pub fn remove_mentioned_service(&mut self, svc_id: &str) {
+        self.mentioned_services.retain(|s| s != svc_id);
+        if self.active_service.as_deref() == Some(svc_id) {
+            self.active_service = self.mentioned_services.last().cloned();
         }
     }
 
@@ -126,17 +141,14 @@ impl CognitiveSessionState {
     /// "itu", "tadi", "yang pertama", "yang kedua", "yang murah", "satunya", "semuanya", "yang sebelumnya".
     pub fn resolve_service_references(&self, target: ReferenceTarget) -> Vec<String> {
         let price_rank = |id: &str| -> u64 {
-            match id {
-                "makalah" => 2_000,
-                "artikel" => 8_000,
-                "turnitin" | "pembuatan-cv" => 10_000,
-                "ppt" => 13_000,
-                "poster" => 45_000,
-                "gemini-pro-18-bulan" => 50_000,
-                "editing" => 60_000,
-                "jurnal" => 80_000,
-                "skripsi" => 16_000_000,
-                _ => 999_999,
+            if let Some(svc) = aether_domains::lookup_service(id) {
+                if svc.id == "makalah" {
+                    20_000
+                } else {
+                    svc.price_num
+                }
+            } else {
+                999_999_999
             }
         };
         match target {
@@ -166,19 +178,36 @@ impl CognitiveSessionState {
                     self.active_service.clone().into_iter().collect()
                 }
             }
-            ReferenceTarget::LastEntity | ReferenceTarget::PreviousTopic => self
+            ReferenceTarget::PreviousTopic => self
+                .topic_return_stack
+                .last()
+                .cloned()
+                .or_else(|| self.active_service.clone())
+                .or_else(|| self.mentioned_services.last().cloned())
+                .into_iter()
+                .collect(),
+            ReferenceTarget::LastEntity => self
                 .active_service
                 .clone()
+                .or_else(|| self.topic_return_stack.last().cloned())
                 .or_else(|| self.mentioned_services.last().cloned())
                 .into_iter()
                 .collect(),
         }
     }
 
-    /// Clears stale task context on explicit TopicSwitch without erasing user identity.
+    /// Clears stale task context on explicit TopicSwitch without erasing user identity,
+    /// while pushing the outgoing active service onto a bounded return stack in case user returns ("balik ke ...").
     pub fn invalidate_stale_context(&mut self) {
         self.working.previous_goal = self.working.active_goal;
-        self.active_service = None;
+        if let Some(prev_svc) = self.active_service.take()
+            && self.topic_return_stack.last().map(String::as_str) != Some(prev_svc.as_str())
+        {
+            if self.topic_return_stack.len() >= MAX_TOPIC_STACK {
+                self.topic_return_stack.remove(0);
+            }
+            self.topic_return_stack.push(prev_svc);
+        }
         self.active_product = None;
         self.purchase_days_ago = None;
         self.working.active_goal = None;
@@ -306,15 +335,19 @@ impl CognitiveSessionState {
         if let Some(k) = escalation_key
             && !self.escalated_keys.iter().any(|x| x == k)
         {
+            if self.escalated_keys.len() >= MAX_ESCALATED_KEYS {
+                self.escalated_keys.remove(0);
+            }
             self.escalated_keys.push(k.to_string());
         }
     }
 }
 
-/// Strictly isolated per `(domain, user_id, session_id)` memory store.
+/// Strictly isolated per `(domain, user_id, session_id)` memory store with hard LRU bound.
 #[derive(Debug, Default)]
 pub struct NamespacedMemoryStore {
     sessions: HashMap<(DomainId, String, String), CognitiveSessionState>,
+    access_order: Vec<(DomainId, String, String)>,
 }
 
 impl NamespacedMemoryStore {
@@ -325,6 +358,15 @@ impl NamespacedMemoryStore {
         session_id: &str,
     ) -> &mut CognitiveSessionState {
         let key = (domain, user_id.to_string(), session_id.to_string());
+        if !self.sessions.contains_key(&key) {
+            if self.sessions.len() >= MAX_ACTIVE_SESSIONS
+                && let Some(oldest) = self.access_order.first().cloned()
+            {
+                self.access_order.remove(0);
+                self.sessions.remove(&oldest);
+            }
+            self.access_order.push(key.clone());
+        }
         self.sessions
             .entry(key)
             .or_insert_with(|| CognitiveSessionState::new(domain, user_id, session_id))
@@ -341,8 +383,9 @@ impl NamespacedMemoryStore {
     }
 
     pub fn reset(&mut self, domain: DomainId, user_id: &str, session_id: &str) {
-        self.sessions
-            .remove(&(domain, user_id.to_string(), session_id.to_string()));
+        let key = (domain, user_id.to_string(), session_id.to_string());
+        self.sessions.remove(&key);
+        self.access_order.retain(|k| k != &key);
     }
 
     pub fn session_count(&self) -> usize {
@@ -376,6 +419,25 @@ mod tests {
         assert_eq!(sess.resolve_service_references(ReferenceTarget::SecondEntity), vec!["ppt"]);
         assert_eq!(sess.resolve_service_references(ReferenceTarget::CheapestEntity), vec!["turnitin"]);
         assert_eq!(sess.resolve_service_references(ReferenceTarget::AllMentioned).len(), 3);
+    }
+
+    #[test]
+    fn enforces_bounded_sessions_and_recovers_topic_return() {
+        let mut store = NamespacedMemoryStore::default();
+        for idx in 0..(MAX_ACTIVE_SESSIONS + 10) {
+            let sid = format!("s_{idx}");
+            store.get_or_create(DomainId::Jokiin, "u", &sid);
+        }
+        assert_eq!(store.session_count(), MAX_ACTIVE_SESSIONS);
+
+        let mut sess = CognitiveSessionState::new(DomainId::Jokiin, "u", "mt");
+        sess.record_mentioned_service("artikel-jurnal");
+        sess.invalidate_stale_context();
+        assert!(sess.active_service.is_none());
+        assert_eq!(
+            sess.resolve_service_references(ReferenceTarget::PreviousTopic),
+            vec!["artikel-jurnal"]
+        );
     }
 
     #[test]

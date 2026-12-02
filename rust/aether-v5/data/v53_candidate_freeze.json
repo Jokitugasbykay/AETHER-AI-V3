@@ -1,0 +1,220 @@
+{
+  "candidateVersion": "5.3.0",
+  "frozenAt": "2026-12-02T04:07:02.446Z",
+  "branch": "aether-v5.3",
+  "baseCheckpoint": "df43dcd",
+  "activeProfile": "V53-ContextResMLP-2.4M",
+  "profiles": {
+    "resmlp": {
+      "name": "V53-ContextResMLP-2.4M",
+      "magic": "AETHRM53",
+      "parameters": 2300672,
+      "downloadBytes": 3267677,
+      "downloadMb": 3.1163
+    },
+    "roleAttention": {
+      "name": "V53-RoleAttention-1.1M",
+      "magic": "AETHAT53",
+      "parameters": 1105312,
+      "downloadBytes": 2071963,
+      "downloadMb": 1.976
+    }
+  },
+  "runtimeBudgetCompliance": {
+    "targetDownloadMaxMb": 15,
+    "actualResmlpDownloadMb": 3.1163,
+    "actualRoleAttentionDownloadMb": 1.976,
+    "targetOsPeakRamDeltaMaxMb": 100,
+    "actualOsPeakRamDeltaMb": 7.2,
+    "actualBrowserJsHeapStartMb": {
+      "usedMb": 27.31,
+      "totalMb": 34.55,
+      "limitMb": 4192
+    },
+    "actualBrowserJsHeapEndMb": {
+      "usedMb": 20.48,
+      "totalMb": 50.85,
+      "limitMb": 4192
+    }
+  },
+  "devRegression60Metrics": {
+    "correctCount": 57,
+    "correctPct": 95,
+    "partiallyCorrectCount": 3,
+    "partiallyCorrectPct": 5,
+    "wrongCount": 0,
+    "wrongPct": 0,
+    "hallucinationCount": 0,
+    "hallucinationPct": 0,
+    "coldFirstTurnMs": 21.8,
+    "warmAvgMs": 7.23,
+    "warmP50Ms": 6.7,
+    "warmP95Ms": 11.1,
+    "browserHeapStartMb": {
+      "usedMb": 27.31,
+      "totalMb": 34.55,
+      "limitMb": 4192
+    },
+    "browserHeapEndMb": {
+      "usedMb": 20.48,
+      "totalMb": 50.85,
+      "limitMb": 4192
+    }
+  },
+  "runtimeArtifacts": [
+    {
+      "path": "public/wasm/v53/aether_v53.wasm",
+      "bytes": 729333,
+      "mb": 0.6955,
+      "sha256": "33cc06556eb6988bd367f503d57a99b916d7613704511d7736f0de82ec84f0bb"
+    },
+    {
+      "path": "public/wasm/v53/aether_v53_context_resmlp_int8.aeth",
+      "bytes": 2359973,
+      "mb": 2.2506,
+      "sha256": "d591cc17724b7da99e4116f831135a386f3fc983d21eabd916c789cee8228d44"
+    },
+    {
+      "path": "public/wasm/v53/aether_v53_role_attention_int8.aeth",
+      "bytes": 1164259,
+      "mb": 1.1103,
+      "sha256": "f62acb67709514476d3e8c7f3e4b4e9b45b317dee8b74899e7b83eeeb4f52476"
+    },
+    {
+      "path": "public/wasm/v53/aether_v53_decoder_int8.aethd",
+      "bytes": 178371,
+      "mb": 0.1701,
+      "sha256": "b8c6345e81371778a9ca92acd51cd9b31e094ba231927d0d6f1431634ce2afbd"
+    }
+  ],
+  "dataArtifacts": [
+    {
+      "path": "rust/aether-v5/data/v53_dataset_manifest.json",
+      "bytes": 957,
+      "mb": 0.0009,
+      "sha256": "f98232de88e25fe97aad9553b066f46e54bca573d22fa107ce8b847557e6659b"
+    },
+    {
+      "path": "rust/aether-v5/data/v53_train.jsonl",
+      "bytes": 3760020,
+      "mb": 3.5858,
+      "sha256": "ed7ef80fb5a9d91a9cbb74eb7d807eb2c31f97172740fdf5681f94a291bbabd1"
+    },
+    {
+      "path": "rust/aether-v5/data/v53_val.jsonl",
+      "bytes": 33923,
+      "mb": 0.0324,
+      "sha256": "00ba453ca99a087006c7ba516ee82d75db15aff4a4ed7ebeb6e96900d575bee5"
+    },
+    {
+      "path": "rust/aether-v5/data/v53_e5_train_anchors.bin",
+      "bytes": 1509204,
+      "mb": 1.4393,
+      "sha256": "a62b46092fe3cfd55b095cf6e5ec9b8c8722a6dc6530c142804f030622fcd46b"
+    },
+    {
+      "path": "rust/aether-v5/data/v53_dev_regression_60_raw.json",
+      "bytes": 71573,
+      "mb": 0.0683,
+      "sha256": "491371d9b8542f518a1a32bd7cdf2363da89f34e71656df95b74f711eb0a75c0"
+    },
+    {
+      "path": "rust/aether-v5/data/v53_dev_regression_60.json",
+      "bytes": 81253,
+      "mb": 0.0775,
+      "sha256": "b3e75466d7117004b39f0c4332f38f9389348f2b9189a9058cd6692149623f13"
+    }
+  ],
+  "sourceChecksums": [
+    {
+      "path": "src/aether/v53Bridge.ts",
+      "bytes": 10773,
+      "mb": 0.0103,
+      "sha256": "b4c9580cae2a4388480470b6cc0d268748f5a166572d3234b47e8b0be76e47b6"
+    },
+    {
+      "path": "src/types/llm.ts",
+      "bytes": 1600,
+      "mb": 0.0015,
+      "sha256": "27792fcea3e3342b388ea0f52fb9dae74b2ce81ae45fc4a7390d939af10da0ea"
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 20917,
+      "mb": 0.0199,
+      "sha256": "e00d1cf7c2dc0875c173eb39fe692b00ea539baa02f55ecfb61785bbd95cca2a"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-core/src/lib.rs",
+      "bytes": 22551,
+      "mb": 0.0215,
+      "sha256": "7ec67b873377b12ffac0022ddac2c24c2261088d8fc241e4c235b5b2b5f33b4f"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-domains/src/lib.rs",
+      "bytes": 33104,
+      "mb": 0.0316,
+      "sha256": "a90d3d411da388dc81a139ac1afa988fe1bd0eeeab858a3d3d903f74df31c80f"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-linguistics/src/lib.rs",
+      "bytes": 46294,
+      "mb": 0.0441,
+      "sha256": "bbeb5983f46a0fc84b33b1ee5a321beddc9b6f61ba91ab0274406a6d7f789be8"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-linguistics/src/roles.rs",
+      "bytes": 32442,
+      "mb": 0.0309,
+      "sha256": "c53c159f2541074c2dee119ac756c31275257d620596286731625624f2ba93fc"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-memory/src/lib.rs",
+      "bytes": 17248,
+      "mb": 0.0164,
+      "sha256": "33d317b9e45284b7187e9d45bc078482dc7f6df0cf16318b9277d72c03393983"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-neural/src/model.rs",
+      "bytes": 36684,
+      "mb": 0.035,
+      "sha256": "317d14de33db887a59c7a6c710ed0f311d4b0034b0d9af3c1fbefc9a863ccd52"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-neural/src/attention_model.rs",
+      "bytes": 87072,
+      "mb": 0.083,
+      "sha256": "a30e615e875cbfc6302bb6fad461e612c6d16c7b3daca07f9fb8ec39b394b15d"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-reasoning/src/epistemic.rs",
+      "bytes": 16039,
+      "mb": 0.0153,
+      "sha256": "88feb3eba717ce6bc7fee211488447a7bc7a988ea69c3206dd959279163eb650"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-reasoning/src/symbolic.rs",
+      "bytes": 43994,
+      "mb": 0.042,
+      "sha256": "4286bcbd1379b2ae06f7b47407690c83660fb8a1b6ce8639e592131620851258"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-reasoning/src/probabilistic.rs",
+      "bytes": 10972,
+      "mb": 0.0105,
+      "sha256": "c75ed4beff49d536553513a8a73b6b8c444114f696eaf9a485b30f8f351fa53d"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-cognition/src/lib.rs",
+      "bytes": 37652,
+      "mb": 0.0359,
+      "sha256": "81af31bde1c7dba34090cf7fd409beb5a49113d863fcc875b713614224db9d4b"
+    },
+    {
+      "path": "rust/aether-v5/crates/aether-wasm/src/lib.rs",
+      "bytes": 5984,
+      "mb": 0.0057,
+      "sha256": "b77dfde9077097e771bc49f4024b9e3642ee1e744023f4aa6e680ca7a66879dd"
+    }
+  ]
+}

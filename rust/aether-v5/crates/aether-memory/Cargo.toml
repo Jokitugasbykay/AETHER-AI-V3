@@ -8,6 +8,7 @@ description = "Isolated domain-namespaced cognitive memory with context decay, t
 
 [dependencies]
 aether-core = { path = "../aether-core" }
+aether-domains = { path = "../aether-domains" }
 serde = { version = "1", features = ["derive"] }
 
 [lints]

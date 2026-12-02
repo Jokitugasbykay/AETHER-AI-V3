@@ -2,7 +2,7 @@
 
 use aether_core::{
     CognitiveIntent, DialogueAct, ModelProvenanceManifest, NUM_COG_INTENTS, NUM_DIALOGUE_ACTS,
-    SemanticFrame,
+    QueryFacet, SemanticFrame,
 };
 use crate::tensor::{
     AdamBuf, FrameNeuralInput, QuantMatrix, Rng, STRUCT_DIM, featurize_semantic_frame_buckets,
@@ -71,6 +71,7 @@ pub struct NeuralInference {
     pub dialogue_act: DialogueAct,
     pub dialogue_act_prob: f32,
     pub ranked_acts: Vec<(DialogueAct, f32)>,
+    pub predicted_facets: Vec<(QueryFacet, f32)>,
     pub semantic_vec: Vec<f32>,
     pub max_proto_cos: f32,
     pub best_proto_intent: CognitiveIntent,
@@ -872,6 +873,7 @@ impl QuantMicroClauseEncoder {
             dialogue_act: ranked_acts[0].0,
             dialogue_act_prob: ranked_acts[0].1,
             ranked_acts,
+            predicted_facets: Vec::new(),
             semantic_vec: repr,
             max_proto_cos,
             best_proto_intent,

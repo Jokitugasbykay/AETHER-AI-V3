@@ -1,12 +1,14 @@
 #![forbid(unsafe_code)]
 
 pub mod constraint_solver;
+pub mod epistemic;
 pub mod graph;
 pub mod probabilistic;
 pub mod qualitative_planner;
 pub mod symbolic;
 
 pub use constraint_solver::{ConstraintSolution, solve_constraints};
+pub use epistemic::{EpistemicPlan, run_epistemic_verification};
 pub use graph::{KnowledgeEdge, KnowledgeGraph, RelationType};
 pub use probabilistic::rank_hypotheses;
 pub use qualitative_planner::{QualitativePlanResult, plan_qualitative_reasoning};

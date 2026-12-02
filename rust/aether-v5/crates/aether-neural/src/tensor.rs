@@ -1,10 +1,14 @@
 #![forbid(unsafe_code)]
 
-use aether_core::{ClausePolarity, ConstraintSpec, DialogueAct, EntityKind, SemanticFrame};
+use aether_core::{
+    ClausePolarity, ConstraintSpec, DialogueAct, EmotionalTone, EntityKind, SemanticAction,
+    SemanticFrame, SemanticRole,
+};
 
 pub const SUBWORD_BUCKETS: usize = 8192;
 pub const D_EMB: usize = 128;
 pub const STRUCT_DIM: usize = 16;
+pub const STRUCT_DIM_V53: usize = 32;
 pub const INPUT_ENC_DIM: usize = D_EMB * 2 + STRUCT_DIM; // 272 for baseline 128-d
 pub const HIDDEN_DIM: usize = 384;
 pub const REPR_DIM: usize = 128;
@@ -331,6 +335,53 @@ pub fn featurize_semantic_frame_buckets(frame: &SemanticFrame, buckets: usize) -
         sf[15] = 1.0;
     }
     FrameNeuralInput { full_ids, aff_ids, struct_feats: sf }
+}
+
+pub fn subword_ids_for_single_token(w: &str, buckets: usize) -> Vec<usize> {
+    let mut ids = Vec::with_capacity(12);
+    let key = format!("w:{w}");
+    ids.push((fnv1a_64(key.as_bytes()) as usize) % buckets);
+    let wrapped = format!("<{w}>");
+    let b = wrapped.as_bytes();
+    if b.len() >= 3 {
+        for tri in b.windows(3) {
+            let k = [b'c', b'3', b':', tri[0], tri[1], tri[2]];
+            ids.push((fnv1a_64(&k) as usize) % buckets);
+        }
+    }
+    if b.len() >= 4 {
+        for quad in b.windows(4) {
+            let k = [b'c', b'4', b':', quad[0], quad[1], quad[2], quad[3]];
+            ids.push((fnv1a_64(&k) as usize) % buckets);
+        }
+    }
+    if ids.is_empty() {
+        ids.push(0);
+    }
+    ids
+}
+
+pub fn featurize_v53_context(frame: &SemanticFrame) -> [f32; STRUCT_DIM_V53] {
+    let base = featurize_semantic_frame_buckets(frame, SUBWORD_BUCKETS);
+    let mut out = [0.0f32; STRUCT_DIM_V53];
+    out[..STRUCT_DIM].copy_from_slice(&base.struct_feats);
+    out[16] = if frame.semantic_action == SemanticAction::TransformDocument { 1.0 } else { 0.0 };
+    out[17] = if frame.semantic_action == SemanticAction::CompareDelta { 1.0 } else { 0.0 };
+    out[18] = if frame.semantic_action == SemanticAction::PrivacyPolicyQuery { 1.0 } else { 0.0 };
+    out[19] = if frame.semantic_action == SemanticAction::AttackOrUnauthorized { 1.0 } else { 0.0 };
+    out[20] = if frame.semantic_action == SemanticAction::UnlistedCheck { 1.0 } else { 0.0 };
+    out[21] = if frame.has_raw_xss_or_injection || frame.has_unauthorized_customer_query { 1.0 } else { 0.0 };
+    out[22] = if frame.discourse.is_english_dominant { 1.0 } else { 0.0 };
+    out[23] = if frame.discourse.refers_to_prior_turn { 1.0 } else { 0.0 };
+    out[24] = if frame.discourse.emotional_tone == Some(EmotionalTone::Frustrated) { 1.0 } else { 0.0 };
+    out[25] = if frame.discourse.emotional_tone == Some(EmotionalTone::Hesitant) { 1.0 } else { 0.0 };
+    out[26] = if matches!(frame.discourse.emotional_tone, Some(EmotionalTone::Urgent | EmotionalTone::PriceSensitive)) { 1.0 } else { 0.0 };
+    out[27] = if frame.role_bindings.iter().any(|r| r.role == SemanticRole::NegatedExclude) { 1.0 } else { 0.0 };
+    out[28] = if frame.entities.iter().filter(|e| !e.negated && e.kind == EntityKind::JokiService).count() >= 2 { 1.0 } else { 0.0 };
+    out[29] = if frame.clauses.len() >= 2 { 1.0 } else { 0.0 };
+    out[30] = if frame.temporal.is_some() { 1.0 } else { 0.0 };
+    out[31] = (frame.facets.len() as f32 / 4.0).clamp(0.0, 1.0);
+    out
 }
 
 pub fn softmax_temp(logits: &[f32], temp: f32) -> Vec<f32> {

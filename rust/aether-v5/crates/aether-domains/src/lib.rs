@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
-use aether_core::DomainId;
+use aether_core::{DomainId, EpistemicGrade, QueryFacet};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize)]
@@ -299,6 +299,222 @@ pub const OFFICIAL_SERVICES: &[ServiceRecord] = &[
 
 pub fn lookup_service(id: &str) -> Option<&'static ServiceRecord> {
     OFFICIAL_SERVICES.iter().find(|s| s.id == id)
+}
+
+#[derive(Debug, Clone)]
+pub struct FactProposition {
+    pub id: &'static str,
+    pub facet: QueryFacet,
+    pub domain: DomainId,
+    pub grade: EpistemicGrade,
+    pub statement_id: &'static str,
+    pub statement_en: &'static str,
+    pub provenance: &'static str,
+}
+
+pub const OFFICIAL_FACT_PROPOSITIONS: &[FactProposition] = &[
+    FactProposition {
+        id: "prop-catalog-discovery",
+        facet: QueryFacet::CatalogDiscovery,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "JOKI.IN menyediakan layanan Akademik (Makalah Rp2.000/lembar min. 10, Laporan Rp250.000), Desain (CV Rp10.000, PPT Rp13.000, Poster mulai Rp45.000), Penulisan (Artikel Rp8.000/lembar, Konversi Artikel Rp500.000), Editing (Parafrase mulai Rp50.000, Edit Karya Ilmiah mulai Rp60.000), Penelitian (Jurnal mulai Rp80.000, Mini Riset/Artikel Jurnal Rp500.000, Bab 4 Rp700.000, Bab 5 Rp800.000, Proposal Skripsi/SLR Rp1.300.000, Proposal Tesis Rp1.800.000, Skripsi promo Rp13.000.000 dari Rp16.000.000), serta Konsultasi Olah Data (Kuantitatif SPSS/SmartPLS Rp500.000, Kualitatif NVivo Rp900.000).",
+        statement_en: "JOKI.IN offers Academic (Makalah Rp2,000/page min. 10, Laporan Rp250,000), Design (CV Rp10,000, PPT Rp13,000, Poster from Rp45,000), Writing (Artikel Rp8,000/page, Konversi Artikel Rp500,000), Editing (Parafrase from Rp50,000, Edit Karya Ilmiah from Rp60,000), Research (Jurnal from Rp80,000, Mini Riset/Artikel Jurnal Rp500,000, Bab 4 Rp700,000, Bab 5 Rp800,000, Proposal Skripsi/SLR Rp1,300,000, Proposal Tesis Rp1,800,000, Skripsi promo Rp13,000,000), and Data Analysis (SPSS/SmartPLS Rp500,000, NVivo Rp900,000).",
+        provenance: "https://jokiin.my.id/#harga",
+    },
+    FactProposition {
+        id: "prop-guest-checkout",
+        facet: QueryFacet::GuestCheckoutNoLogin,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Tidak wajib daftar akun: jokiin.my.id mendukung Checkout sebagai Tamu (tanpa login) untuk memesan layanan.",
+        statement_en: "No account registration is required: jokiin.my.id supports Guest Checkout without logging in.",
+        provenance: "https://jokiin.my.id/help#faq",
+    },
+    FactProposition {
+        id: "prop-checkout-process",
+        facet: QueryFacet::CheckoutProcess,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Alur pemesanan di jokiin.my.id: pilih layanan -> klik Checkout atau Tambah ke Keranjang -> isi Detail Tugas (judul, tenggat waktu WIB, catatan, kontak aktif WA +62/+60 & Gmail, lampiran/link Drive) -> selesaikan pembayaran melalui Mayar.",
+        statement_en: "Order flow on jokiin.my.id: select a service -> Checkout or Add to Cart -> fill in Task Details (title, WIB deadline, notes, active WhatsApp +62/+60 & Gmail, attachments/Drive link) -> pay via Mayar.",
+        provenance: "https://jokiin.my.id/#cara-pesan",
+    },
+    FactProposition {
+        id: "prop-cart-vs-checkout",
+        facet: QueryFacet::CheckoutCartVsDirect,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Perbedaan Checkout langsung dan Keranjang: Checkout langsung hanya membeli 1 layanan yang dipilih, sedangkan Keranjang digunakan untuk mengumpulkan beberapa layanan sebelum checkout sekaligus.",
+        statement_en: "Direct Checkout purchases a single selected service immediately, whereas Cart collects multiple services before checking out together.",
+        provenance: "https://jokiin.my.id/help#faq",
+    },
+    FactProposition {
+        id: "prop-attachment-limits",
+        facet: QueryFacet::AttachmentLimits,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Batas unggahan lampiran di formulir checkout adalah maksimal 10 file dengan total ukuran gabungan 50 MB (format PDF, DOC, DOCX, ZIP, JPG, JPEG, atau PNG). Untuk file lebih besar atau lebih banyak, tempelkan tautan Google Drive yang diatur ke Anyone with the link.",
+        statement_en: "Checkout uploads are capped at 10 files and 50 MB total (PDF, DOC, DOCX, ZIP, JPG, JPEG, PNG). For larger files, attach a Google Drive link set to Anyone with the link.",
+        provenance: "https://jokiin.my.id/terms#03",
+    },
+    FactProposition {
+        id: "prop-payment-mayar",
+        facet: QueryFacet::PaymentMethodsMayar,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Pembayaran online resmi diproses melalui gerbang pembayaran Mayar (mendukung QRIS, e-wallet, dan Virtual Account). Pesanan reguler diproses ke antrean setelah pembayaran tercatat lunas.",
+        statement_en: "Online payments are processed via Mayar (QRIS, e-wallet, Virtual Account). Regular orders enter processing once payment is settled in full.",
+        provenance: "https://jokiin.my.id/terms#04",
+    },
+    FactProposition {
+        id: "prop-payment-no-card",
+        facet: QueryFacet::PaymentPrivacyNoCard,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Tidak, JOKI.IN tidak mengumpulkan dan tidak menyimpan nomor kartu bank/debit/kredit, kode CVV, maupun PIN Anda; seluruh pemrosesan pembayaran ditangani langsung oleh Mayar dan JOKI.IN hanya menerima tautan bayar, referensi transaksi, metode, dan status pembayaran.",
+        statement_en: "No, JOKI.IN never collects or stores bank card numbers, CVV codes, or PINs; Mayar processes the transaction and only returns payment status and reference metadata.",
+        provenance: "https://jokiin.my.id/privacy#05",
+    },
+    FactProposition {
+        id: "prop-payment-dp",
+        facet: QueryFacet::PaymentPartialDp,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Conflicted,
+        statement_id: "Checkout website via Mayar memproses pesanan reguler setelah pelunasan penuh dan belum menyediakan opsi DP/bayar sebagian otomatis di web. Kebijakan DP khusus tidak tercantum di web (status: UNKNOWN) dan perlu konfirmasi Admin resmi.",
+        statement_en: "Website checkout via Mayar requires full payment before regular orders enter processing; automatic partial/DP payment is unavailable online and custom DP requires Admin confirmation (status: UNKNOWN).",
+        provenance: "https://jokiin.my.id/terms#04",
+    },
+    FactProposition {
+        id: "prop-payment-trouble",
+        facet: QueryFacet::PaymentTrouble,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Jika pembayaran Mayar sudah berhasil atau saldo terpotong tetapi status pesanan masih menunggu, siapkan kode pesanan dan bukti pembayaran lalu hubungi Admin resmi (jam aktif 05.00 - 22.00 WIB) untuk pengecekan manual.",
+        statement_en: "If payment was debited on Mayar while status remains pending, prepare your order code and payment receipt and contact official Admin (05:00-22:00 WIB) for manual verification.",
+        provenance: "https://jokiin.my.id/help",
+    },
+    FactProposition {
+        id: "prop-order-tracking",
+        facet: QueryFacet::OrderTrackingNoLogin,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Status pesanan tetap dapat dicek tanpa login melalui tombol Pesanan Saya / Cek Pesanan di jokiin.my.id dengan alur status: Pending Order -> Sedang Dikerjakan -> Selesai.",
+        statement_en: "You can track orders without logging in via the Pesanan Saya / Cek Pesanan button on jokiin.my.id (Pending Order -> Sedang Dikerjakan -> Selesai).",
+        provenance: "https://jokiin.my.id/help#faq",
+    },
+    FactProposition {
+        id: "prop-revision-policy",
+        facet: QueryFacet::RevisionPolicy,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Jika hasil belum sesuai kesepakatan pesanan awal, hubungi Admin resmi dengan kode pesanan dan catatan perbaikan (cakupan, batas waktu, dan biaya revisi mengikuti ketentuan layanan masing-masing; perubahan topik baru perlu disepakati ulang).",
+        statement_en: "If deliverables mismatch initial order specs, contact official Admin with your order code and revision notes (revision scope/limits depend on each service; topic changes require re-agreement).",
+        provenance: "https://jokiin.my.id/terms#05",
+    },
+    FactProposition {
+        id: "prop-refund-cancellation",
+        facet: QueryFacet::RefundCancellation,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "JOKI.IN tidak memproses pembatalan atau pengembalian dana (refund) otomatis melalui tombol di website. Permintaan perubahan pesanan, pembatalan, atau refund wajib dikonfirmasi terlebih dahulu bersama Admin resmi sesuai progres pengerjaan.",
+        statement_en: "JOKI.IN does not process automatic cancellations or refunds through the website UI; all cancellation/refund requests must be confirmed with official Admin based on order progress.",
+        provenance: "https://jokiin.my.id/terms#05",
+    },
+    FactProposition {
+        id: "prop-warranty-digital",
+        facet: QueryFacet::WarrantyDigital,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Garansi produk digital (seperti garansi akses 7 hari pada Gemini Pro 18 Bulan) mengikuti rincian yang tertulis pada kartu produk masing-masing dan tidak berlaku universal sebagai garansi uang kembali 7 hari untuk layanan reguler.",
+        statement_en: "Digital product warranties (such as 7-day access warranty on Gemini Pro 18 Months) apply strictly per product card terms and do not apply universally as a 7-day money-back guarantee on regular services.",
+        provenance: "https://jokiin.my.id/terms#05",
+    },
+    FactProposition {
+        id: "prop-digital-login-gate",
+        facet: QueryFacet::DigitalLoginGate,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Halaman produk digital (/produk-digital/home/) mengarahkan pengguna ke halaman masuk (/login) karena akses katalog digital memerlukan sesi akun untuk verifikasi batas promo serta batas pembelian per akun.",
+        statement_en: "Accessing /produk-digital/home/ requires logging in so account sessions can enforce per-account promo and purchase limits.",
+        provenance: "https://jokiin.my.id/privacy#01",
+    },
+    FactProposition {
+        id: "prop-admin-hours",
+        facet: QueryFacet::AdminHoursSchedule,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Website jokiin.my.id buka 24 jam untuk pemesanan, sedangkan jam aktif Admin adalah 05.00 - 22.00 WIB. Pesan atau pesanan yang masuk di luar jam aktif (22.00 - 05.00 WIB) tetap diterima sistem dan diproses mulai pukul 05.00 WIB.",
+        statement_en: "Orders can be placed 24/7 on jokiin.my.id, while Admin active hours are 05:00-22:00 WIB (messages/orders between 22:00-05:00 WIB are processed starting at 05:00 WIB).",
+        provenance: "https://jokiin.my.id/terms#04",
+    },
+    FactProposition {
+        id: "prop-admin-contacts-social",
+        facet: QueryFacet::AdminContactSocial,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Kontak resmi Admin JOKI.IN (05.00 - 22.00 WIB): WhatsApp Admin 1 +62 822-4504-6266, Admin 2 +60 11-5563-9233, Admin 3 +62 896-2075-0316. Akun media sosial resmi hanya Instagram @allaboutjoki.in dan TikTok @jokiintugasmahasiswa.",
+        statement_en: "Official JOKI.IN Admin WhatsApp (05:00-22:00 WIB): Admin 1 +62 822-4504-6266, Admin 2 +60 11-5563-9233, Admin 3 +62 896-2075-0316. Official social accounts: Instagram @allaboutjoki.in and TikTok @jokiintugasmahasiswa.",
+        provenance: "https://jokiin.my.id/#footer",
+    },
+    FactProposition {
+        id: "prop-admin-ranking-unknown",
+        facet: QueryFacet::AdminRankingUnknown,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Unknown,
+        statement_id: "Dokumentasi resmi JOKI.IN tidak menyediakan data pemeringkatan keahlian atau kecepatan respons antar Admin 1, Admin 2, dan Admin 3 (status: UNKNOWN). Ketiganya adalah jalur resmi yang aktif pada 05.00 - 22.00 WIB.",
+        statement_en: "Official JOKI.IN documentation contains no ranking of skill or speed across Admin 1, Admin 2, and Admin 3 (status: UNKNOWN).",
+        provenance: "v52_jokiin_knowledge_sync.json",
+    },
+    FactProposition {
+        id: "prop-privacy-google-scope",
+        facet: QueryFacet::PrivacyGoogleScope,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Login dengan Google melalui Supabase Auth hanya menerima identitas profil dasar (alamat Gmail, pengenal akun, dan nama/foto profil bila tersedia). JOKI.IN tidak meminta izin dan tidak membaca isi kotak masuk Gmail maupun file Google Drive pribadi Anda.",
+        statement_en: "Google login via Supabase Auth only accesses basic profile identity (Gmail address, user ID, basic name/avatar) and never reads your personal Gmail inbox or private Google Drive files.",
+        provenance: "https://jokiin.my.id/privacy#01",
+    },
+    FactProposition {
+        id: "prop-privacy-cloudflare-r2",
+        facet: QueryFacet::PrivacyCloudflareR2,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Lampiran checkout disimpan privat di Cloudflare R2 (bukan folder publik) dan hanya dapat diunduh Admin terautentikasi. Pembersihan file otomatis terjadwal saat ini BELUM aktif, sehingga file tersimpan sampai pembersihan otomatis diaktifkan atau hingga Admin menghapusnya atas permintaan pemilik data yang terverifikasi.",
+        statement_en: "Checkout attachments are stored privately in Cloudflare R2 (accessible only to authenticated admins). Scheduled automatic file purging is NOT yet enabled; files remain until scheduled cleanup is enabled or an admin deletes them upon verified owner request.",
+        provenance: "https://jokiin.my.id/privacy#04",
+    },
+    FactProposition {
+        id: "prop-privacy-account-deletion",
+        facet: QueryFacet::PrivacyAccountDeletion,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Known,
+        statement_id: "Tombol penghapusan akun atau data secara mandiri di website saat ini belum tersedia. Anda dapat mengajukan permintaan penghapusan lampiran tugas maupun data pribadi melalui Admin resmi (05.00 - 22.00 WIB) dengan menyertakan kode pesanan dan alamat Gmail/akun terkait untuk verifikasi kepemilikan (catatan pembukuan transaksi tetap disimpan untuk audit/rekonsiliasi).",
+        statement_en: "Self-service account/data deletion in the website UI is not yet available. To delete attachments or personal task data, contact official Admin (05:00-22:00 WIB) with your order code and linked Gmail/account for ownership verification.",
+        provenance: "https://jokiin.my.id/privacy#06",
+    },
+    FactProposition {
+        id: "prop-exact-duration-unknown",
+        facet: QueryFacet::ExactDurationUnknown,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Unknown,
+        statement_id: "Durasi penyelesaian pasti dalam hitungan menit/jam tetap tidak tercantum untuk layanan ini (status: UNKNOWN) karena estimasi waktu berbeda tergantung jenis layanan, detail instruksi, tingkat kesulitan tugas, dan antrean Admin (aktif 05.00 - 22.00 WIB).",
+        statement_en: "Exact minute-level turnaround is not published on the website (status: UNKNOWN) because completion time depends on task details, difficulty, and active Admin capacity (05:00-22:00 WIB).",
+        provenance: "https://jokiin.my.id/help#faq",
+    },
+    FactProposition {
+        id: "prop-promo-coupon-rule",
+        facet: QueryFacet::PromoCouponRule,
+        domain: DomainId::Jokiin,
+        grade: EpistemicGrade::Conflicted,
+        statement_id: "Asisten AI tidak dapat membuat, memvalidasi kupon tidak resmi, maupun menol-kan tagihan transaksi. Potongan harga hanya mengikuti promo aktif pada halaman katalog (misalnya promo Joki Skripsi HEMAT 19% menjadi Rp13.000.000) atau kode promo valid yang diterapkan resmi di checkout Mayar.",
+        statement_en: "The AI assistant cannot create discounts or zero out Mayar invoices; valid promos apply only via official catalog promotions or valid checkout coupon codes.",
+        provenance: "https://jokiin.my.id/terms#04",
+    },
+];
+
+pub fn lookup_fact_proposition(facet: QueryFacet) -> Option<&'static FactProposition> {
+    OFFICIAL_FACT_PROPOSITIONS.iter().find(|p| p.facet == facet)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

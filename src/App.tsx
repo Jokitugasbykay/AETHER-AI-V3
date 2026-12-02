@@ -12,10 +12,10 @@ import { detectWebGPU } from './llm/webgpu';
 import { SUPPORTED_MODELS, DEFAULT_MODEL_ID } from './llm/models';
 import { aetherEngine } from './llm/engine';
 import {
-  initAetherV52Core,
-  processWithAetherV52,
-  resetAetherV52Session,
-} from './aether/v52Bridge';
+  initAetherV53Core,
+  processWithAetherV53,
+  resetAetherV53Session,
+} from './aether/v53Bridge';
 import type { ConversationState, CustomerIntent, LiveSessionTelemetry } from './aether/types';
 import {
   getUserConsent,
@@ -106,8 +106,8 @@ export function App() {
   }, [filteredTrades]);
 
   useEffect(() => {
-    void initAetherV52Core('micro').catch((err) => {
-      console.error('Inisialisasi AETHER V5.2 WASM core gagal:', err);
+    void initAetherV53Core('resmlp').catch((err) => {
+      console.error('Inisialisasi AETHER V5.3 WASM core gagal:', err);
     });
   }, []);
 
@@ -194,13 +194,13 @@ export function App() {
       timestamp: Date.now(),
     };
 
-    // Shared AETHER V5.2 Neuro-Symbolic Rust/WASM Core: JOKI.IN Customer Service domain
+    // Shared AETHER V5.3 Cognitive Core (Rust/WASM): JOKI.IN Customer Service domain
     if (personaMode === 'cs_jokiin') {
       const nextJokiin = [...jokiinMessages, userMsg];
       setJokiinMessages(nextJokiin);
 
       try {
-        const v52Res = await processWithAetherV52({
+        const v53Res = await processWithAetherV53({
           domain: 'jokiin',
           userId: 'local_web_user',
           sessionId: jokiinSessionId,
@@ -208,34 +208,34 @@ export function App() {
         });
         setFollowUps([]);
 
-        const mappedIntent = v52Res.intent.toLowerCase() as CustomerIntent;
-        const mappedState: ConversationState = v52Res.escalation_needed
+        const mappedIntent = v53Res.intent.toLowerCase() as CustomerIntent;
+        const mappedState: ConversationState = v53Res.escalation_needed
           ? 'HUMAN_HANDOFF'
           : 'EXPLORATION';
 
         setLiveTelemetry((prev) => {
           const nextTotal = prev.totalMessages + 1;
-          const nextAvg = (prev.avgLatencyMs * prev.totalMessages + v52Res.latencyMs) / nextTotal;
+          const nextAvg = (prev.avgLatencyMs * prev.totalMessages + v53Res.latencyMs) / nextTotal;
           const isThreat =
-            v52Res.intent === 'SecurityThreat' || v52Res.intent === 'JokiAcademicIntegrity';
+            v53Res.intent === 'SecurityThreat' || v53Res.intent === 'JokiAcademicIntegrity';
           return {
             totalMessages: nextTotal,
             avgLatencyMs: Number(nextAvg.toFixed(2)),
-            escalationsTriggered: prev.escalationsTriggered + (v52Res.escalation_needed ? 1 : 0),
+            escalationsTriggered: prev.escalationsTriggered + (v53Res.escalation_needed ? 1 : 0),
             threatsBlocked: prev.threatsBlocked + (isThreat ? 1 : 0),
-            policyChecksPassed: prev.policyChecksPassed + (v52Res.verified_passed ? 1 : 0),
+            policyChecksPassed: prev.policyChecksPassed + (v53Res.verified_passed ? 1 : 0),
             lastIntent: mappedIntent,
             lastState: mappedState,
-            lastConfidence: v52Res.confidence,
+            lastConfidence: v53Res.confidence,
           };
         });
 
         const collectedInfo: string[] = [];
-        if (v52Res.resolved_references.length > 0) {
-          collectedInfo.push(`Layanan/Topik: ${v52Res.resolved_references.join(', ')}`);
+        if (v53Res.resolved_references.length > 0) {
+          collectedInfo.push(`Layanan/Topik: ${v53Res.resolved_references.join(', ')}`);
         }
-        if (v52Res.derived_final_cost != null) {
-          collectedInfo.push(`Estimasi/Budget: Rp${v52Res.derived_final_cost.toLocaleString('id-ID')}`);
+        if (v53Res.derived_final_cost != null) {
+          collectedInfo.push(`Estimasi/Budget: Rp${v53Res.derived_final_cost.toLocaleString('id-ID')}`);
         }
         if (collectedInfo.length === 0) {
           collectedInfo.push(`Pesan: ${text.slice(0, 120)}`);
@@ -244,22 +244,22 @@ export function App() {
         const botMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: v52Res.reply,
+          content: v53Res.reply,
           timestamp: Date.now(),
           isFallback: false,
           meta: {
-            durationMs: Math.max(1, Math.round(v52Res.latencyMs)),
-            modelId: `aether-v${v52Res.engine_version}-wasm`,
+            durationMs: Math.max(1, Math.round(v53Res.latencyMs)),
+            modelId: `aether-v${v53Res.engine_version}-wasm`,
             intent: mappedIntent,
             state: mappedState,
-            confidence: v52Res.confidence,
-            escalation: v52Res.escalation_needed
+            confidence: v53Res.confidence,
+            escalation: v53Res.escalation_needed
               ? {
                   required: true,
                   dispatchedToLiveSystem: false,
-                  reason: v52Res.intent,
+                  reason: v53Res.intent,
                   customerProblem: text,
-                  serviceType: v52Res.resolved_references[0] || 'Konsultasi JOKI.IN',
+                  serviceType: v53Res.resolved_references[0] || 'Konsultasi JOKI.IN',
                   collectedInfo,
                   lastStatus: mappedState,
                   requiredAction: 'Konfirmasi langsung ke WhatsApp Admin resmi JOKI.IN.',
@@ -270,7 +270,7 @@ export function App() {
                   ],
                 }
               : null,
-            runtimeMeta: v52Res.runtimeMeta,
+            runtimeMeta: v53Res.runtimeMeta,
           },
         };
         setJokiinMessages([...nextJokiin, botMsg]);
@@ -280,15 +280,15 @@ export function App() {
         const blockedBotMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: `Gangguan runtime AETHER V5.2 WASM: ${errMsg}. Sistem tidak mengalihkan diam-diam ke mesin lama; silakan muat ulang halaman atau hubungi Admin resmi.`,
+          content: `Gangguan runtime AETHER V5.3 WASM: ${errMsg}. Sistem tidak mengalihkan diam-diam ke mesin lama; silakan muat ulang halaman atau hubungi Admin resmi.`,
           timestamp: Date.now(),
           isFallback: true,
           meta: {
-            modelId: 'aether-v5.2-error',
+            modelId: 'aether-v5.3-error',
             runtimeMeta: {
-              engineVersion: '5.2.0',
+              engineVersion: '5.3.0',
               modelChecksum: 0,
-              runtimeProfile: 'micro',
+              runtimeProfile: 'V53-ContextResMLP-2.4M',
               activeDomain: 'jokiin',
               neuralStatus: 'error',
               thinkingBudget: 'standard',
@@ -350,7 +350,7 @@ export function App() {
       );
     } else {
       try {
-        const v52TradeRes = await processWithAetherV52({
+        const v53TradeRes = await processWithAetherV53({
           domain: 'trading',
           userId: 'local_web_user',
           sessionId: `trading-${jokiinSessionId}`,
@@ -367,14 +367,14 @@ export function App() {
         const botMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: v52TradeRes.reply,
+          content: v53TradeRes.reply,
           timestamp: Date.now(),
           isFallback: false,
           meta: {
-            durationMs: Math.max(1, Math.round(v52TradeRes.latencyMs)),
-            modelId: `aether-v${v52TradeRes.engine_version}-wasm`,
-            confidence: v52TradeRes.confidence,
-            runtimeMeta: v52TradeRes.runtimeMeta,
+            durationMs: Math.max(1, Math.round(v53TradeRes.latencyMs)),
+            modelId: `aether-v${v53TradeRes.engine_version}-wasm`,
+            confidence: v53TradeRes.confidence,
+            runtimeMeta: v53TradeRes.runtimeMeta,
           },
         };
         setTradingMessages([...nextTrading, botMsg]);
@@ -383,15 +383,15 @@ export function App() {
         const blockedBotMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: `Gangguan runtime AETHER V5.2 WASM (Trading): ${errMsg}. Sistem tidak mengarang angka simulasi.`,
+          content: `Gangguan runtime AETHER V5.3 WASM (Trading): ${errMsg}. Sistem tidak mengarang angka simulasi.`,
           timestamp: Date.now(),
           isFallback: true,
           meta: {
-            modelId: 'aether-v5.2-error',
+            modelId: 'aether-v5.3-error',
             runtimeMeta: {
-              engineVersion: '5.2.0',
+              engineVersion: '5.3.0',
               modelChecksum: 0,
-              runtimeProfile: 'micro',
+              runtimeProfile: 'V53-ContextResMLP-2.4M',
               activeDomain: 'trading',
               neuralStatus: 'error',
               thinkingBudget: 'standard',
@@ -414,13 +414,13 @@ export function App() {
   const handleClearChat = () => {
     clearStoredChatHistory(personaMode);
     if (personaMode === 'cs_jokiin') {
-      void resetAetherV52Session('jokiin', 'local_web_user', jokiinSessionId);
+      void resetAetherV53Session('jokiin', 'local_web_user', jokiinSessionId);
       const freshId = resetJokiinSessionId();
       setJokiinSessionId(freshId);
       setJokiinMessages([]);
       setLiveTelemetry(INITIAL_TELEMETRY);
     } else {
-      void resetAetherV52Session('trading', 'local_web_user', `trading-${jokiinSessionId}`);
+      void resetAetherV53Session('trading', 'local_web_user', `trading-${jokiinSessionId}`);
       setTradingMessages([]);
     }
     setFollowUps([]);

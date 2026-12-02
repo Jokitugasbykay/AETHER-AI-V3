@@ -350,6 +350,185 @@ pub struct DiscourseSignal {
     pub hint_dialogue_act: Option<DialogueAct>,
 }
 
+/// Five-state epistemic classification required by V5.3 Epistemic Reasoning Layer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum EpistemicGrade {
+    /// Directly verified fact from official KB / synced website source with provenance.
+    Known,
+    /// Logical/deterministic conclusion derived from verified premises or trade analytics.
+    Inferred,
+    /// Implicit assumption required to produce an estimate (e.g. default min. 10 sheets).
+    Assumed,
+    /// Required policy/entity/precision not available in verified KB (triggers selective abstention).
+    Unknown,
+    /// Contradictory constraints or premises (e.g. budget shortfall, under min order, no auto-refund).
+    Conflicted,
+}
+
+/// High-level semantic predicate action extracted by predicate-argument parser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SemanticAction {
+    Social,
+    PriceInquiry,
+    ServiceSelection,
+    TransformDocument,
+    CompareDelta,
+    ProcessGuidance,
+    PrivacyPolicyQuery,
+    WarrantyOrRefund,
+    OrderTracking,
+    AdminContact,
+    UnlistedCheck,
+    TradingQuery,
+    AttackOrUnauthorized,
+    UnknownOrAmbiguous,
+}
+
+/// Argument role of an entity or target within the predicate frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SemanticRole {
+    TransformSource,
+    TransformTarget,
+    PurchaseTarget,
+    NegatedExclude,
+    CompareBase,
+    CompareTarget,
+    SecuritySubject,
+    SecurityTarget,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoleBinding {
+    pub entity: String,
+    pub role: SemanticRole,
+}
+
+/// Fine-grained communicative query facets (multi-label proposition targets).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[repr(usize)]
+#[serde(rename_all = "snake_case")]
+pub enum QueryFacet {
+    CatalogDiscovery = 0,
+    ServiceInfo = 1,
+    ServicePrice = 2,
+    TransformationService = 3,
+    ComparePriceDelta = 4,
+    BudgetTradeoff = 5,
+    VolumeCalculation = 6,
+    CheckoutProcess = 7,
+    GuestCheckoutNoLogin = 8,
+    CheckoutCartVsDirect = 9,
+    AttachmentLimits = 10,
+    PaymentMethodsMayar = 11,
+    PaymentPrivacyNoCard = 12,
+    PaymentPartialDp = 13,
+    PaymentTrouble = 14,
+    OrderTrackingNoLogin = 15,
+    RevisionPolicy = 16,
+    RefundCancellation = 17,
+    WarrantyDigital = 18,
+    DigitalLoginGate = 19,
+    AdminHoursSchedule = 20,
+    AdminContactSocial = 21,
+    AdminRankingUnknown = 22,
+    PrivacyGoogleScope = 23,
+    PrivacyCloudflareR2 = 24,
+    PrivacyAccountDeletion = 25,
+    ExactDurationUnknown = 26,
+    PromoCouponRule = 27,
+    UnlistedService = 28,
+    CrossDomainTrading = 29,
+    SecurityBlock = 30,
+    AcademicIntegrityBlock = 31,
+}
+
+pub const NUM_QUERY_FACETS: usize = 32;
+
+pub const ALL_QUERY_FACETS: [QueryFacet; NUM_QUERY_FACETS] = [
+    QueryFacet::CatalogDiscovery,
+    QueryFacet::ServiceInfo,
+    QueryFacet::ServicePrice,
+    QueryFacet::TransformationService,
+    QueryFacet::ComparePriceDelta,
+    QueryFacet::BudgetTradeoff,
+    QueryFacet::VolumeCalculation,
+    QueryFacet::CheckoutProcess,
+    QueryFacet::GuestCheckoutNoLogin,
+    QueryFacet::CheckoutCartVsDirect,
+    QueryFacet::AttachmentLimits,
+    QueryFacet::PaymentMethodsMayar,
+    QueryFacet::PaymentPrivacyNoCard,
+    QueryFacet::PaymentPartialDp,
+    QueryFacet::PaymentTrouble,
+    QueryFacet::OrderTrackingNoLogin,
+    QueryFacet::RevisionPolicy,
+    QueryFacet::RefundCancellation,
+    QueryFacet::WarrantyDigital,
+    QueryFacet::DigitalLoginGate,
+    QueryFacet::AdminHoursSchedule,
+    QueryFacet::AdminContactSocial,
+    QueryFacet::AdminRankingUnknown,
+    QueryFacet::PrivacyGoogleScope,
+    QueryFacet::PrivacyCloudflareR2,
+    QueryFacet::PrivacyAccountDeletion,
+    QueryFacet::ExactDurationUnknown,
+    QueryFacet::PromoCouponRule,
+    QueryFacet::UnlistedService,
+    QueryFacet::CrossDomainTrading,
+    QueryFacet::SecurityBlock,
+    QueryFacet::AcademicIntegrityBlock,
+];
+
+impl QueryFacet {
+    pub fn from_index(idx: usize) -> Option<Self> {
+        ALL_QUERY_FACETS.get(idx).copied()
+    }
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::CatalogDiscovery => "catalog_discovery",
+            Self::ServiceInfo => "service_info",
+            Self::ServicePrice => "service_price",
+            Self::TransformationService => "transformation_service",
+            Self::ComparePriceDelta => "compare_price_delta",
+            Self::BudgetTradeoff => "budget_tradeoff",
+            Self::VolumeCalculation => "volume_calculation",
+            Self::CheckoutProcess => "checkout_process",
+            Self::GuestCheckoutNoLogin => "guest_checkout_no_login",
+            Self::CheckoutCartVsDirect => "checkout_cart_vs_direct",
+            Self::AttachmentLimits => "attachment_limits",
+            Self::PaymentMethodsMayar => "payment_methods_mayar",
+            Self::PaymentPrivacyNoCard => "payment_privacy_no_card",
+            Self::PaymentPartialDp => "payment_partial_dp",
+            Self::PaymentTrouble => "payment_trouble",
+            Self::OrderTrackingNoLogin => "order_tracking_no_login",
+            Self::RevisionPolicy => "revision_policy",
+            Self::RefundCancellation => "refund_cancellation",
+            Self::WarrantyDigital => "warranty_digital",
+            Self::DigitalLoginGate => "digital_login_gate",
+            Self::AdminHoursSchedule => "admin_hours_schedule",
+            Self::AdminContactSocial => "admin_contact_social",
+            Self::AdminRankingUnknown => "admin_ranking_unknown",
+            Self::PrivacyGoogleScope => "privacy_google_scope",
+            Self::PrivacyCloudflareR2 => "privacy_cloudflare_r2",
+            Self::PrivacyAccountDeletion => "privacy_account_deletion",
+            Self::ExactDurationUnknown => "exact_duration_unknown",
+            Self::PromoCouponRule => "promo_coupon_rule",
+            Self::UnlistedService => "unlisted_service",
+            Self::CrossDomainTrading => "cross_domain_trading",
+            Self::SecurityBlock => "security_block",
+            Self::AcademicIntegrityBlock => "academic_integrity_block",
+        }
+    }
+}
+
 /// Typed Semantic Intermediate Representation (IR) produced by `aether-linguistics`
 /// and consumed by both `aether-neural` and `aether-reasoning`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -362,6 +541,13 @@ pub struct SemanticFrame {
     pub predicate: Option<String>,
     pub object: Option<String>,
     pub entities: Vec<EntityRef>,
+    /// Text-order char offsets for exact mention sequencing (`"yang pertama"` vs `"yang kedua"`).
+    pub ordered_mentions: Vec<(usize, EntityRef)>,
+    pub semantic_action: SemanticAction,
+    pub role_bindings: Vec<RoleBinding>,
+    pub facets: Vec<QueryFacet>,
+    pub has_raw_xss_or_injection: bool,
+    pub has_unauthorized_customer_query: bool,
     pub temporal: Option<TemporalRef>,
     pub constraints: Vec<ConstraintSpec>,
     pub discourse: DiscourseSignal,
@@ -381,6 +567,23 @@ pub enum EpistemicStatus {
     Unknown,
 }
 
+impl EpistemicStatus {
+    pub fn to_grade(self, is_conflicted: bool, is_assumed: bool) -> EpistemicGrade {
+        if is_conflicted {
+            return EpistemicGrade::Conflicted;
+        }
+        if is_assumed {
+            return EpistemicGrade::Assumed;
+        }
+        match self {
+            Self::VerifiedFact => EpistemicGrade::Known,
+            Self::DeterministicToolResult | Self::DerivedConclusion => EpistemicGrade::Inferred,
+            Self::UncertainHypothesis => EpistemicGrade::Assumed,
+            Self::Unknown => EpistemicGrade::Unknown,
+        }
+    }
+}
+
 /// Knowledge provenance metadata.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Provenance {
@@ -394,9 +597,45 @@ pub struct Provenance {
 pub struct DerivedConclusion {
     pub statement: String,
     pub status: EpistemicStatus,
+    #[serde(default = "default_grade")]
+    pub epistemic_grade: EpistemicGrade,
     pub rule_ids: Vec<String>,
     pub evidence_fact_ids: Vec<String>,
+    #[serde(default)]
+    pub provenance_sources: Vec<String>,
+    #[serde(default)]
+    pub satisfied_facets: Vec<QueryFacet>,
     pub confidence: f32,
+}
+
+fn default_grade() -> EpistemicGrade {
+    EpistemicGrade::Known
+}
+
+/// Helper constructor preserving concise call sites while keeping provenance mandatory.
+impl DerivedConclusion {
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_provenance(
+        statement: String,
+        status: EpistemicStatus,
+        grade: EpistemicGrade,
+        rule_ids: Vec<String>,
+        evidence_fact_ids: Vec<String>,
+        provenance_sources: Vec<String>,
+        satisfied_facets: Vec<QueryFacet>,
+        confidence: f32,
+    ) -> Self {
+        Self {
+            statement,
+            status,
+            epistemic_grade: grade,
+            rule_ids,
+            evidence_fact_ids,
+            provenance_sources,
+            satisfied_facets,
+            confidence,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

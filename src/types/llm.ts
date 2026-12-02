@@ -39,6 +39,10 @@ export interface AetherRuntimeMeta {
   fallbackStatus: 'none' | 'error_blocked';
   dialogueAct?: string;
   resolvedReferences?: string[];
+  epistemicGrade?: string;
+  provenanceSources?: string[];
+  semanticAction?: string;
+  alternativesConsidered?: number;
 }
 
 export interface ChatMessage {

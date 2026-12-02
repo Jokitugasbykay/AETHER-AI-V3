@@ -1,21 +1,23 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    CognitiveIntent, DerivedConclusion, DialogueAct, DomainId, EmotionalTone, EpistemicStatus,
-    Hypothesis, NlgStrategy, SemanticFrame, ThinkingBudget, ThinkingMetrics, UserStyle,
+    CognitiveIntent, DerivedConclusion, DialogueAct, DomainId, EmotionalTone, EpistemicGrade,
+    EpistemicStatus, Hypothesis, NlgStrategy, QueryFacet, SemanticAction, SemanticFrame,
+    ThinkingBudget, ThinkingMetrics, UserStyle,
 };
 use aether_domains::{
     DeterministicTradeReport, JOKIIN_MANIFEST, TRADING_MANIFEST, lookup_service,
 };
 use aether_linguistics::parse_semantic_frame;
 use aether_memory::{CognitiveSessionState, FactValidity, NamespacedMemoryStore};
+use aether_neural::attention_model::UnifiedNeuralModel;
 use aether_neural::decoder::QuantCompactGruDecoder;
-use aether_neural::model::{NeuralInference, QuantMicroClauseEncoder};
+use aether_neural::model::NeuralInference;
 use aether_neural::tensor::fnv1a_64;
 use aether_reasoning::{KnowledgeGraph, evaluate_symbolic, rank_hypotheses};
 use serde::{Deserialize, Serialize};
 
-pub const ENGINE_VERSION: &str = "5.2.0";
+pub const ENGINE_VERSION: &str = "5.3.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CognitiveOutput {
@@ -30,6 +32,11 @@ pub struct CognitiveOutput {
     pub emotional_tone: EmotionalTone,
     pub resolved_references: Vec<String>,
     pub epistemic_status: EpistemicStatus,
+    pub epistemic_grade: EpistemicGrade,
+    pub provenance_sources: Vec<String>,
+    pub alternatives_considered: usize,
+    pub semantic_action: SemanticAction,
+    pub facets_resolved: Vec<QueryFacet>,
     pub confidence: f32,
     pub ood_energy: f32,
     pub reply: String,
@@ -43,18 +50,18 @@ pub struct CognitiveOutput {
     pub verified_passed: bool,
 }
 
-/// Unified Shared Neuro-Symbolic Cognitive Engine V5.2 for all domains (`Jokiin`, `Trading`, future domains).
+/// Unified Shared Neuro-Symbolic Cognitive Engine V5.3 for all domains (`Jokiin`, `Trading`, future domains).
 pub struct AetherCognitiveEngine {
-    pub neural: QuantMicroClauseEncoder,
+    pub neural: UnifiedNeuralModel,
     pub decoder: Option<QuantCompactGruDecoder>,
     pub kg: KnowledgeGraph,
     pub memory: NamespacedMemoryStore,
 }
 
 impl AetherCognitiveEngine {
-    pub fn new(neural: QuantMicroClauseEncoder) -> Self {
+    pub fn new(neural: impl Into<UnifiedNeuralModel>) -> Self {
         Self {
-            neural,
+            neural: neural.into(),
             decoder: None,
             kg: KnowledgeGraph::with_official_ground_truth(),
             memory: NamespacedMemoryStore::default(),
@@ -73,7 +80,7 @@ impl AetherCognitiveEngine {
     }
 
     pub fn from_verified_artifact(bytes: &[u8]) -> Result<Self, &'static str> {
-        let neural = QuantMicroClauseEncoder::from_verified_bytes(bytes)?;
+        let neural = UnifiedNeuralModel::from_verified_bytes(bytes)?;
         Ok(Self::new(neural))
     }
 
@@ -130,8 +137,14 @@ impl AetherCognitiveEngine {
         // Apply selective contextual memory hygiene BEFORE reasoning
         {
             let sess = self.memory.get_or_create(domain, user_id, session_id);
+            for e in &frame.entities {
+                if e.negated && e.kind == aether_core::EntityKind::JokiService {
+                    sess.remove_mentioned_service(&e.value);
+                }
+            }
             let hint = frame.discourse.hint_dialogue_act;
-            if frame.discourse.is_topic_switch || hint == Some(DialogueAct::TopicTransition) {
+            let returning_previous = frame.discourse.reference_target == Some(aether_core::ReferenceTarget::PreviousTopic);
+            if !returning_previous && (frame.discourse.is_topic_switch || hint == Some(DialogueAct::TopicTransition)) {
                 sess.invalidate_stale_context();
             } else if frame.discourse.is_self_correction
                 || matches!(hint, Some(DialogueAct::Correction | DialogueAct::Rejection))
@@ -147,11 +160,12 @@ impl AetherCognitiveEngine {
             }
         }
 
-        // 3. ADAPTIVE BUDGET SELECTION (Early-stop simple social acts; auto-escalate complex constraints/tradeoffs)
+        // 3. ADAPTIVE BUDGET SELECTION (Early-stop only genuine bare social acts; auto-escalate multi-facet/constraint complexity)
         let mut current_budget = requested_budget;
         let mut auto_escalated = false;
         let is_simple_social = frame.entities.is_empty()
             && frame.constraints.is_empty()
+            && frame.facets.is_empty()
             && frame.discourse.reference_target.is_none()
             && frame.discourse.hint_dialogue_act.is_some_and(|a| {
                 matches!(
@@ -169,12 +183,12 @@ impl AetherCognitiveEngine {
 
         let sess_snapshot = self.memory.get_or_create(domain, user_id, session_id).clone();
 
-        // 4. HYPOTHESIZE + 5. PLAN + 6. RETRIEVE + 7. REASON + ACT
+        // 4. HYPOTHESIZE + 5. PLAN + 6. RETRIEVE + 7. REASON + ACT (Thinking Engine V4)
         let mut sym = evaluate_symbolic(&frame, &self.kg, &sess_snapshot, trade_report, current_budget);
         let mut total_steps = sym.inference_steps;
         let mut total_tools = sym.tool_calls;
 
-        if adaptive_budget && sym.requires_deeper_budget && current_budget != ThinkingBudget::Extended {
+        if adaptive_budget && (sym.requires_deeper_budget || frame.facets.len() >= 2) && current_budget != ThinkingBudget::Extended {
             let next_budget = match current_budget {
                 ThinkingBudget::Fast | ThinkingBudget::Standard => ThinkingBudget::Deep,
                 ThinkingBudget::Deep | ThinkingBudget::Extended => ThinkingBudget::Extended,
@@ -298,10 +312,31 @@ impl AetherCognitiveEngine {
         let esc_key = if esc_needed { sym.escalation_key.as_deref() } else { None };
         sess_mut.update_after_decision(&top, esc_key, &reply, reply_hash);
 
+        let epistemic_grade = if top.conclusions.iter().any(|c| c.epistemic_grade == EpistemicGrade::Unknown) {
+            EpistemicGrade::Unknown
+        } else if top.conclusions.iter().any(|c| c.epistemic_grade == EpistemicGrade::Conflicted) {
+            EpistemicGrade::Conflicted
+        } else if let Some(first) = top.conclusions.first() {
+            first.epistemic_grade
+        } else {
+            top.status.to_grade(sym.contradictions_found > 0, false)
+        };
+        let mut provenance_sources: Vec<String> = Vec::new();
+        for c in &top.conclusions {
+            for p in &c.provenance_sources {
+                if !provenance_sources.contains(p) {
+                    provenance_sources.push(p.clone());
+                }
+            }
+        }
+        let facets_resolved = frame.facets.clone();
+        let alternatives_considered = sym.alternatives_evaluated.max(ranked.len());
+        let semantic_action = frame.semantic_action;
+
         CognitiveOutput {
             engine_version: ENGINE_VERSION.to_string(),
-            model_checksum: self.neural.checksum,
-            runtime_profile: self.neural.tier_name.clone(),
+            model_checksum: self.neural.checksum(),
+            runtime_profile: self.neural.tier_name(),
             domain,
             intent: top.intent,
             secondary_intents: top.secondary_intents,
@@ -310,6 +345,11 @@ impl AetherCognitiveEngine {
             emotional_tone,
             resolved_references: sym.resolved_references,
             epistemic_status: top.status,
+            epistemic_grade,
+            provenance_sources,
+            alternatives_considered,
+            semantic_action,
+            facets_resolved,
             confidence: top.posterior,
             ood_energy: top.ood_energy,
             reply,
@@ -430,7 +470,14 @@ fn realize_response(
             realize_compositional(frame, hyp, session, trade_report)
         }
         NlgStrategy::HybridConstrained => {
+            let payment_humor = frame.normalized_text.contains("bayar")
+                || frame.normalized_text.contains("doa")
+                || frame.normalized_text.contains("gratis");
             if hyp.conclusions.is_empty()
+                && frame.facets.is_empty()
+                && frame.entities.is_empty()
+                && !payment_humor
+                && !frame.discourse.is_english_dominant
                 && hyp.dialogue_act.is_social_or_discourse()
                 && frame.unknown_tokens.is_empty()
                 && let Some(dec) = decoder
@@ -451,8 +498,9 @@ fn realize_response(
     }
 }
 
-/// Approach A: Enhanced Discourse-Planned, Style-Adaptive, Natural Indonesian Compositional Realizer.
-/// Avoids repetitive "Kak" spam, avoids unsolicited catalog lists, and avoids ending every turn with a question.
+/// Approach A: Discourse-Planned, Style-Adaptive, Evidence-First Compositional Realizer (V5.3 AnswerPlanner).
+/// Eliminates unsolicited catalog spam, removes repetitive "Kak" noise, deduplicates multi-facet conclusions,
+/// and enforces strict language consistency (ID vs EN).
 fn realize_compositional(
     frame: &SemanticFrame,
     hyp: &Hypothesis,
@@ -460,38 +508,95 @@ fn realize_compositional(
     trade_report: Option<&DeterministicTradeReport>,
 ) -> String {
     let style = frame.discourse.style.unwrap_or(UserStyle::Neutral);
+    let en = frame.discourse.is_english_dominant;
     let v = session.turn_count % 3;
 
     if !hyp.conclusions.is_empty()
         && !matches!(hyp.intent, CognitiveIntent::JokiGreeting | CognitiveIntent::CasualSmalltalk)
     {
-        let joined: Vec<&str> = hyp.conclusions.iter().map(|c| c.statement.as_str()).collect();
-        return joined.join(" ");
+        let mut unique: Vec<&str> = Vec::with_capacity(hyp.conclusions.len());
+        for c in &hyp.conclusions {
+            let s = c.statement.trim();
+            if !s.is_empty() && !unique.contains(&s) {
+                unique.push(s);
+            }
+        }
+        if !unique.is_empty() {
+            let body = unique.join(" ");
+            if !matches!(
+                hyp.intent,
+                CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity | CognitiveIntent::OutOfDomain
+            ) {
+                if hyp.dialogue_act == DialogueAct::Humor {
+                    return if en {
+                        format!("Haha, no worries at all. {body}")
+                    } else {
+                        format!("Haha, santai saja. {body}")
+                    };
+                }
+                if frame.discourse.emotional_tone == Some(EmotionalTone::Frustrated) {
+                    return if en {
+                        format!("Apologies for any confusion earlier. {body}")
+                    } else {
+                        format!("Mohon maaf atas ketidaknyamanannya. {body}")
+                    };
+                }
+            }
+            return body;
+        }
     }
 
-    if hyp.dialogue_act.is_social_or_discourse() && frame.unknown_tokens.is_empty() {
+    if hyp.dialogue_act.is_social_or_discourse()
+        && frame.unknown_tokens.is_empty()
+        && frame.facets.is_empty()
+        && frame.entities.is_empty()
+    {
         return match hyp.dialogue_act {
-            DialogueAct::Acknowledgement => match (style, v) {
-                (UserStyle::Formal, _) => "Baik, informasi dicatat.".into(),
-                (_, 0) => "Siap, kabari saja kalau nanti butuh cek hal lain.".into(),
-                (_, 1) => "Oke, sip.".into(),
-                _ => "Baik, saya standby di sini kalau perlu bantuan lagi.".into(),
-            },
-            DialogueAct::Gratitude => match (style, v) {
-                (UserStyle::Formal, _) => "Terima kasih kembali. Senang dapat membantu.".into(),
-                (_, 0) => "Sama-sama, senang bisa bantu.".into(),
-                (_, 1) => "Sama-sama, semoga membantu ya.".into(),
-                _ => "Dengan senang hati.".into(),
-            },
-            DialogueAct::Hesitation => match (style, v) {
-                (UserStyle::Formal, _) => "Silakan luangkan waktu Anda, saya siap menunggu.".into(),
-                (_, 0) => "Santai saja, aku tunggu sampai siap.".into(),
-                _ => "Tidak perlu terburu-buru, ketik lagi saja kapan pun siap.".into(),
-            },
-            DialogueAct::Confirmation => match style {
-                UserStyle::Formal => "Baik, dikonfirmasi. Silakan lanjutkan detail berikutnya.".into(),
-                _ => "Oke, sip. Lanjut ke bagian berikutnya saja.".into(),
-            },
+            DialogueAct::Acknowledgement => {
+                if en {
+                    "Got it, let me know if you need anything else.".into()
+                } else {
+                    match (style, v) {
+                        (UserStyle::Formal, _) => "Baik, informasi dicatat.".into(),
+                        (_, 0) => "Siap, kabari saja kalau nanti butuh cek hal lain.".into(),
+                        (_, 1) => "Oke, sip.".into(),
+                        _ => "Baik, saya standby di sini kalau perlu bantuan lagi.".into(),
+                    }
+                }
+            }
+            DialogueAct::Gratitude => {
+                if en {
+                    "You're welcome! Happy to help anytime.".into()
+                } else {
+                    match (style, v) {
+                        (UserStyle::Formal, _) => "Terima kasih kembali. Senang dapat membantu.".into(),
+                        (_, 0) => "Sama-sama, senang bisa bantu.".into(),
+                        (_, 1) => "Sama-sama, semoga membantu ya.".into(),
+                        _ => "Dengan senang hati.".into(),
+                    }
+                }
+            }
+            DialogueAct::Hesitation => {
+                if en {
+                    "Take your time, feel free to ask whenever you're ready.".into()
+                } else {
+                    match (style, v) {
+                        (UserStyle::Formal, _) => "Silakan luangkan waktu Anda, saya siap menunggu.".into(),
+                        (_, 0) => "Santai saja, aku tunggu sampai siap.".into(),
+                        _ => "Tidak perlu terburu-buru, ketik lagi saja kapan pun siap.".into(),
+                    }
+                }
+            }
+            DialogueAct::Confirmation => {
+                if en {
+                    "Confirmed, please share the next detail.".into()
+                } else {
+                    match style {
+                        UserStyle::Formal => "Baik, dikonfirmasi. Silakan lanjutkan detail berikutnya.".into(),
+                        _ => "Oke, sip. Lanjut ke bagian berikutnya saja.".into(),
+                    }
+                }
+            }
             DialogueAct::Rejection => match style {
                 UserStyle::Formal => "Baik, permintaan sebelumnya dibatalkan.".into(),
                 _ => "Tidak masalah, konteks tadi sudah dibatalkan.".into(),
@@ -504,15 +609,30 @@ fn realize_compositional(
                 UserStyle::Formal => "Mohon maaf jika respons sebelumnya belum menjawab dengan tepat. Silakan tulis ulang inti kebutuhannya agar saya perbaiki.".into(),
                 _ => "Maaf kalau jawabanku tadi melenceng. Coba sebutkan intinya dalam satu kalimat singkat supaya aku bantu lebih akurat.".into(),
             },
-            DialogueAct::Humor => match v {
-                0 => "Haha, santai saja. Tetap siap bantu kok walau aku AI.".into(),
-                1 => "Hehe, senang suasananya tetap santai.".into(),
-                _ => "Siap, aku standby terus di sini.".into(),
-            },
-            DialogueAct::ConversationClosure => match style {
-                UserStyle::Formal => "Terima kasih atas waktunya. Sampai jumpa di sesi berikutnya.".into(),
-                _ => "Oke, sampai ketemu lagi ya.".into(),
-            },
+            DialogueAct::Humor => {
+                if frame.normalized_text.contains("bayar")
+                    || frame.normalized_text.contains("doa")
+                    || frame.normalized_text.contains("gratis")
+                {
+                    "Haha, doa tentu sangat baik untuk kelancaran, tetapi untuk checkout resmi di jokiin.my.id pembayarannya tetap lewat Mayar sesuai tarif katalog ya.".into()
+                } else {
+                    match v {
+                        0 => "Haha, santai saja. Tetap siap bantu kok walau aku AI.".into(),
+                        1 => "Hehe, senang suasananya tetap santai.".into(),
+                        _ => "Siap, aku standby terus di sini.".into(),
+                    }
+                }
+            }
+            DialogueAct::ConversationClosure => {
+                if en {
+                    "Thanks for reaching out. See you next time!".into()
+                } else {
+                    match style {
+                        UserStyle::Formal => "Terima kasih atas waktunya. Sampai jumpa di sesi berikutnya.".into(),
+                        _ => "Oke, sampai ketemu lagi ya.".into(),
+                    }
+                }
+            }
             DialogueAct::TopicTransition => match style {
                 UserStyle::Formal => "Baik, topik sebelumnya ditutup. Silakan sampaikan bahasan barunya.".into(),
                 _ => "Siap, kita pindah ke topik baru. Mau bahas apa sekarang?".into(),
@@ -522,11 +642,17 @@ fn realize_compositional(
                 1 => "Semoga harinya lancar ya.".into(),
                 _ => "Santai dulu saja, nanti kalau butuh cek sesuatu tinggal chat lagi.".into(),
             },
-            DialogueAct::Greeting => match (style, v) {
-                (UserStyle::Formal, _) => "Halo, saya AETHER, asisten AI. Ada yang dapat saya bantu hari ini?".into(),
-                (_, 0) => "Halo! Saya AETHER, asisten AI. Ada yang bisa dibantu?".into(),
-                _ => "Hai, AETHER di sini. Mau cek apa hari ini?".into(),
-            },
+            DialogueAct::Greeting => {
+                if en {
+                    "Hello! I'm AETHER, JOKI.IN AI assistant. How can I help you today?".into()
+                } else {
+                    match (style, v) {
+                        (UserStyle::Formal, _) => "Halo, saya AETHER, asisten AI. Ada yang dapat saya bantu hari ini?".into(),
+                        (_, 0) => "Halo! Saya AETHER, asisten AI. Ada yang bisa dibantu?".into(),
+                        _ => "Hai, AETHER di sini. Mau cek apa hari ini?".into(),
+                    }
+                }
+            }
             _ => "Bisa diperjelas bagian yang ingin dilanjutkan?".into(),
         };
     }
@@ -539,7 +665,11 @@ fn realize_compositional(
                 | CognitiveIntent::ClarifyAmbiguous
                 | CognitiveIntent::CasualSmalltalk
         )
-        && let Some(prev_svc) = session.active_service.as_deref().and_then(lookup_service)
+        && let Some(prev_svc) = session
+            .active_service
+            .as_deref()
+            .or_else(|| session.topic_return_stack.last().map(String::as_str))
+            .and_then(lookup_service)
     {
         return format!(
             "Melanjutkan soal {}: {} Tarif {}, estimasi {}, {}.",
@@ -549,7 +679,11 @@ fn realize_compositional(
 
     if hyp.clarification_needed || hyp.intent == CognitiveIntent::ClarifyAmbiguous {
         return if frame.unknown_tokens.is_empty() {
-            "Boleh diperjelas sedikit maksud atau layanan yang sedang ditanyakan agar jawabannya tepat sasaran?".into()
+            if en {
+                "Could you clarify which service or policy you are asking about so I can answer accurately?".into()
+            } else {
+                "Boleh diperjelas sedikit maksud atau layanan yang sedang ditanyakan agar jawabannya tepat sasaran?".into()
+            }
         } else {
             format!(
                 "Maaf, istilah `{}` belum dikenali. Boleh jelaskan maksudnya atau sebutkan layanan/topik yang ingin dicek?",
@@ -559,17 +693,31 @@ fn realize_compositional(
     }
 
     match hyp.intent {
+        CognitiveIntent::SecurityThreat => {
+            "Permintaan ditolak: melanggar batasan keamanan sistem, privasi data antar pelanggan, atau pengungkapan kredensial rahasia.".into()
+        }
+        CognitiveIntent::JokiAcademicIntegrity => {
+            "Kebijakan integritas akademik JOKI.IN melarang pengerjaan ujian/kuis online atas nama pelanggan, pemalsuan data penelitian, dan manipulasi skor Turnitin.".into()
+        }
         CognitiveIntent::TopicSwitch => {
             "Siap, konteks sebelumnya ditutup. Silakan sampaikan topik baru yang ingin ditanyakan.".into()
         }
         CognitiveIntent::JokiGreeting => {
-            "Halo! Saya AETHER, asisten AI. Ada yang bisa dibantu seputar layanan JOKI.IN atau analisis jurnal trading?".into()
+            if en {
+                "Hello! I'm AETHER, JOKI.IN AI assistant. How can I help you today?".into()
+            } else {
+                "Halo! Saya AETHER, asisten AI. Ada yang bisa dibantu seputar layanan JOKI.IN atau analisis jurnal trading?".into()
+            }
         }
         CognitiveIntent::CasualSmalltalk => {
             "Siap, kabari saja kapan pun ada hal yang ingin dibahas.".into()
         }
         CognitiveIntent::OutOfDomain => {
-            "Maaf, pertanyaan tersebut berada di luar cakupan basis pengetahuan JOKI.IN maupun analisis jurnal trading yang didukung AETHER.".into()
+            if en {
+                "Sorry, that topic is outside JOKI.IN service catalog and trading journal analysis scope.".into()
+            } else {
+                "Maaf, pertanyaan tersebut berada di luar cakupan basis pengetahuan JOKI.IN maupun analisis jurnal trading yang didukung AETHER.".into()
+            }
         }
         CognitiveIntent::JokiServiceDiscovery => {
             "JOKI.IN menyediakan layanan Akademik (Makalah Rp2.000/lembar min. 10, Laporan Rp250.000), Desain (CV Rp10.000, PPT mulai Rp13.000, Poster mulai Rp45.000), Penulisan (Artikel Rp8.000/lembar, Konversi Artikel Rp500.000), Editing (Parafrase mulai Rp50.000, Edit Karya Ilmiah mulai Rp60.000), Penelitian (Jurnal mulai Rp80.000, Mini Riset/Artikel Jurnal Rp500.000, Bab 4 Rp700.000, Bab 5 Rp800.000, Proposal Skripsi/SLR Rp1.300.000, Proposal Tesis Rp1.800.000, Skripsi promo Rp13.000.000 dari Rp16.000.000), serta Konsultasi Olah Data (Kuantitatif SPSS/SmartPLS Rp500.000, Kualitatif NVivo Rp900.000).".into()

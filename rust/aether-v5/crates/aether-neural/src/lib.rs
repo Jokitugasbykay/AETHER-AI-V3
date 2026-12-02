@@ -1,15 +1,21 @@
 #![forbid(unsafe_code)]
 
+pub mod attention_model;
 pub mod decoder;
 pub mod model;
 pub mod tensor;
 pub mod train_corpus;
 
 use std::collections::HashMap;
-use aether_core::{CognitiveIntent, DialogueAct, UserStyle};
+use aether_core::{ALL_QUERY_FACETS, CognitiveIntent, DialogueAct, QueryFacet, UserStyle};
 use aether_linguistics::parse_semantic_frame;
 use serde::Deserialize;
 
+use crate::attention_model::{
+    AttentionConfig, CompactRoleAttentionEncoder, ContextResAdam, ContextResConfig,
+    ContextResMlpV53, QuantContextResMlpV53, QuantRoleAttentionEncoder, RoleAttentionAdam,
+    featurize_attention_seq, featurize_context_res,
+};
 use crate::decoder::{CompactGruDecoder, DecoderSample, QuantCompactGruDecoder};
 use crate::model::{
     EncoderAdamOpt, MicroClauseEncoder, QuantMicroClauseEncoder, StudentConfig, TEACHER_E5_DIM,
@@ -25,6 +31,8 @@ pub struct JsonlTrainRow {
     pub dialogue_act: String,
     #[serde(default)]
     pub secondary: Vec<String>,
+    #[serde(default)]
+    pub facets: Vec<String>,
     #[serde(default)]
     pub source: String,
 }
@@ -63,6 +71,10 @@ pub fn parse_style_label(s: &str) -> UserStyle {
         "formal" => UserStyle::Formal,
         _ => UserStyle::Neutral,
     }
+}
+
+pub fn parse_facet_label(s: &str) -> Option<QueryFacet> {
+    ALL_QUERY_FACETS.into_iter().find(|q| q.label() == s)
 }
 
 /// Parses raw float32 `[N * 384]` offline E5 teacher distillation blob if present.
@@ -255,6 +267,190 @@ pub fn train_and_quantize_v51(
     let val_int_acc = (val_int_ok as f32 / feat_val_full.len().max(1) as f32) * 100.0;
     let val_act_acc = (val_act_ok as f32 / feat_val_full.len().max(1) as f32) * 100.0;
     (enc.quantize(), last_loss, val_int_acc, val_act_acc)
+}
+
+/// Trains & quantizes V5.3 Candidate A: `ContextualResMlpV53` (`STRUCT_DIM_V53 = 32` + 32-Facet Head).
+#[allow(clippy::too_many_arguments)]
+pub fn train_and_quantize_v53_context_res(
+    cfg: ContextResConfig,
+    train_rows: &[JsonlTrainRow],
+    val_rows: &[JsonlTrainRow],
+    e5_anchors: &HashMap<usize, Vec<f32>>,
+    use_distillation: bool,
+    epochs: usize,
+    seed: u64,
+) -> (QuantContextResMlpV53, f32, f32, f32) {
+    let mut feat_train = Vec::with_capacity(train_rows.len());
+    for (idx, row) in train_rows.iter().enumerate() {
+        if !use_distillation && (row.source == "qwen_teacher" || row.source == "qwen_selective") {
+            continue;
+        }
+        let f = parse_semantic_frame(&row.text);
+        let inp = featurize_context_res(&f, cfg.buckets);
+        let y_pri = parse_intent_label(&row.intent).index();
+        let y_act = parse_act_label(&row.dialogue_act).index();
+        let y_sec: Vec<usize> = row.secondary.iter().map(|s| parse_intent_label(s).index()).collect();
+        let mut y_fac: Vec<usize> = row
+            .facets
+            .iter()
+            .filter_map(|s| parse_facet_label(s).map(|q| q.index()))
+            .collect();
+        if y_fac.is_empty() {
+            for &qf in &f.facets {
+                y_fac.push(qf.index());
+            }
+        }
+        let tvec = if use_distillation {
+            e5_anchors.get(&idx).map(Vec::as_slice)
+        } else {
+            None
+        };
+        feat_train.push((inp, y_pri, y_act, y_sec, y_fac, tvec));
+    }
+
+    let cent_train: Vec<_> = feat_train
+        .iter()
+        .step_by((feat_train.len() / 2400).max(1))
+        .map(|(inp, y, _, _, _, _)| (inp.clone(), *y))
+        .collect();
+
+    let feat_val: Vec<_> = val_rows
+        .iter()
+        .map(|row| {
+            let f = parse_semantic_frame(&row.text);
+            (
+                featurize_context_res(&f, cfg.buckets),
+                parse_intent_label(&row.intent).index(),
+                parse_act_label(&row.dialogue_act).index(),
+            )
+        })
+        .collect();
+    let val_int_only: Vec<_> = feat_val.iter().map(|(i, y, _)| (i.clone(), *y)).collect();
+
+    let tag = if use_distillation {
+        "V5.3 Multi-Teacher: Qwen2.5-1.5B + multilingual-e5-small (MIT) + Symbolic"
+    } else {
+        "Ablation No-Distill (Supervised Labels Only)"
+    };
+    let mut enc = ContextResMlpV53::new(cfg, seed, tag);
+    let mut opt = ContextResAdam::new(&enc);
+    let mut rng = Rng::new(seed ^ 0x53a0_0001);
+    let mut step = 0usize;
+    let mut last_loss = 0.0f32;
+
+    for ep in 0..epochs {
+        let lr = 3.0e-3 * 0.5 * (1.0 + (std::f32::consts::PI * (ep as f32) / (epochs.max(1) as f32)).cos());
+        let order = shuffle_indices(feat_train.len(), &mut rng);
+        let shuffled: Vec<_> = order.into_iter().map(|i| feat_train[i].clone()).collect();
+        last_loss = enc.train_epoch(&shuffled, &mut opt, lr.max(2e-4), &mut step);
+    }
+    enc.recompute_centroids(&cent_train);
+    enc.calibrate(&val_int_only);
+
+    let mut int_ok = 0usize;
+    let mut act_ok = 0usize;
+    for (inp, yi, ya) in &feat_val {
+        let (logits, _, a_logits, _, _) = enc.forward_f32(inp);
+        let pi = logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap_or(0);
+        let pa = a_logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap_or(0);
+        if pi == *yi { int_ok += 1; }
+        if pa == *ya { act_ok += 1; }
+    }
+    let acc_i = int_ok as f32 / feat_val.len().max(1) as f32 * 100.0;
+    let acc_a = act_ok as f32 / feat_val.len().max(1) as f32 * 100.0;
+    (enc.quantize(), last_loss, acc_i, acc_a)
+}
+
+/// Trains & quantizes V5.3 Candidate B: `CompactRoleAttentionEncoder` (Clause-Polar 4-Head Self-Attention).
+#[allow(clippy::too_many_arguments)]
+pub fn train_and_quantize_v53_attention(
+    cfg: AttentionConfig,
+    train_rows: &[JsonlTrainRow],
+    val_rows: &[JsonlTrainRow],
+    e5_anchors: &HashMap<usize, Vec<f32>>,
+    use_distillation: bool,
+    epochs: usize,
+    seed: u64,
+) -> (QuantRoleAttentionEncoder, f32, f32, f32) {
+    let mut feat_train = Vec::with_capacity(train_rows.len());
+    for (idx, row) in train_rows.iter().enumerate() {
+        if !use_distillation && (row.source == "qwen_teacher" || row.source == "qwen_selective") {
+            continue;
+        }
+        let f = parse_semantic_frame(&row.text);
+        let seq = featurize_attention_seq(&f, cfg.buckets);
+        let y_pri = parse_intent_label(&row.intent).index();
+        let y_act = parse_act_label(&row.dialogue_act).index();
+        let y_sec: Vec<usize> = row.secondary.iter().map(|s| parse_intent_label(s).index()).collect();
+        let mut y_fac: Vec<usize> = row
+            .facets
+            .iter()
+            .filter_map(|s| parse_facet_label(s).map(|q| q.index()))
+            .collect();
+        if y_fac.is_empty() {
+            for &qf in &f.facets {
+                y_fac.push(qf.index());
+            }
+        }
+        let tvec = if use_distillation {
+            e5_anchors.get(&idx).map(Vec::as_slice)
+        } else {
+            None
+        };
+        feat_train.push((seq, y_pri, y_act, y_sec, y_fac, tvec));
+    }
+
+    let cent_train: Vec<_> = feat_train
+        .iter()
+        .step_by((feat_train.len() / 2400).max(1))
+        .map(|(seq, y, _, _, _, _)| (seq.clone(), *y))
+        .collect();
+
+    let feat_val: Vec<_> = val_rows
+        .iter()
+        .map(|row| {
+            let f = parse_semantic_frame(&row.text);
+            (
+                featurize_attention_seq(&f, cfg.buckets),
+                parse_intent_label(&row.intent).index(),
+                parse_act_label(&row.dialogue_act).index(),
+            )
+        })
+        .collect();
+    let val_int_only: Vec<_> = feat_val.iter().map(|(i, y, _)| (i.clone(), *y)).collect();
+
+    let tag = if use_distillation {
+        "V5.3 RoleAttention Multi-Teacher: Qwen2.5-1.5B + multilingual-e5-small (MIT) + Symbolic"
+    } else {
+        "V5.3 RoleAttention Ablation No-Distill (Supervised Labels Only)"
+    };
+    let mut enc = CompactRoleAttentionEncoder::new(cfg, seed, tag);
+    let mut opt = RoleAttentionAdam::new(&enc);
+    let mut rng = Rng::new(seed ^ 0x53b0_0002);
+    let mut step = 0usize;
+    let mut last_loss = 0.0f32;
+
+    for ep in 0..epochs {
+        let lr = 2.4e-3 * 0.5 * (1.0 + (std::f32::consts::PI * (ep as f32) / (epochs.max(1) as f32)).cos());
+        let order = shuffle_indices(feat_train.len(), &mut rng);
+        let shuffled: Vec<_> = order.into_iter().map(|i| feat_train[i].clone()).collect();
+        last_loss = enc.train_epoch(&shuffled, &mut opt, lr.max(2e-4), &mut step);
+    }
+    enc.recompute_centroids(&cent_train);
+    enc.calibrate(&val_int_only);
+
+    let mut int_ok = 0usize;
+    let mut act_ok = 0usize;
+    for (seq, yi, ya) in &feat_val {
+        let (logits, _, a_logits, _, _) = enc.forward_f32(seq);
+        let pi = logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap_or(0);
+        let pa = a_logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap_or(0);
+        if pi == *yi { int_ok += 1; }
+        if pa == *ya { act_ok += 1; }
+    }
+    let acc_i = int_ok as f32 / feat_val.len().max(1) as f32 * 100.0;
+    let acc_a = act_ok as f32 / feat_val.len().max(1) as f32 * 100.0;
+    (enc.quantize(), last_loss, acc_i, acc_a)
 }
 
 /// Trains & quantizes the Phase 6 Compact Neural GRU Language Decoder on validated conversational pairs.
