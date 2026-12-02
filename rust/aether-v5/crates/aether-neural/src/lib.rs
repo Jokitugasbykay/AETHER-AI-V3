@@ -2,6 +2,7 @@
 
 pub mod attention_model;
 pub mod decoder;
+pub mod genesis;
 pub mod model;
 pub mod tensor;
 pub mod train_corpus;

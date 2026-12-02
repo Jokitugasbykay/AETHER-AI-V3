@@ -2,11 +2,79 @@ use std::cell::RefCell;
 use aether_cognition::AetherCognitiveEngine;
 use aether_core::{DomainId, NlgStrategy, ThinkingBudget};
 use aether_domains::{TradeEntry, evaluate_trades_deterministic};
+use aether_neural::genesis::{MAX_ARTIFACT_BYTES, Stream};
 use serde::Deserialize;
 
 thread_local! {
     static ENGINE: RefCell<Option<AetherCognitiveEngine>> = const { RefCell::new(None) };
     static LAST_RESPONSE: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static GENESIS_INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static GENESIS_STREAM: RefCell<Option<Stream>> = const { RefCell::new(None) };
+}
+
+/// Single staging buffer. Write exactly `len` bytes before the next Genesis call.
+#[unsafe(no_mangle)]
+pub extern "C" fn genesis_input(len: usize) -> *mut u8 {
+    if len == 0 || len > MAX_ARTIFACT_BYTES {
+        return std::ptr::null_mut();
+    }
+    GENESIS_INPUT.with(|buffer| {
+        let mut buffer = buffer.borrow_mut();
+        buffer.clear();
+        buffer.resize(len, 0);
+        buffer.as_mut_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn genesis_load() -> i32 {
+    let bytes = GENESIS_INPUT.with(|buffer| std::mem::take(&mut *buffer.borrow_mut()));
+    let ok = ENGINE.with(|engine| {
+        engine.borrow_mut().as_mut().is_some_and(|engine| engine.load_genesis(&bytes).is_ok())
+    });
+    if ok {
+        GENESIS_STREAM.with(|stream| *stream.borrow_mut() = None);
+        0
+    } else {
+        -1
+    }
+}
+
+/// Unverified token stream for offline evaluation. Use v5_process_json for verified replies.
+#[unsafe(no_mangle)]
+pub extern "C" fn genesis_start_raw(limit: usize) -> i32 {
+    let bytes = GENESIS_INPUT.with(|buffer| std::mem::take(&mut *buffer.borrow_mut()));
+    let mut next = None;
+    if bytes.len() <= 4096 && (1..=64).contains(&limit) && let Ok(prompt) = std::str::from_utf8(&bytes) {
+        next = ENGINE.with(|engine| {
+            engine.borrow().as_ref()?.genesis.as_ref().map(|model| model.start(prompt, limit))
+        });
+    }
+    let status = if next.is_some() { 0 } else { -1 };
+    GENESIS_STREAM.with(|stream| *stream.borrow_mut() = next);
+    status
+}
+
+/// Pack ephemeral token bytes as (pointer << 32) | length. Zero ends the stream.
+#[unsafe(no_mangle)]
+pub extern "C" fn genesis_next_raw() -> u64 {
+    GENESIS_STREAM.with(|stream| {
+        let mut stream = stream.borrow_mut();
+        ENGINE.with(|engine| {
+            let engine = engine.borrow();
+            let Some(model) = engine.as_ref().and_then(|core| core.genesis.as_ref()) else { return 0; };
+            let Some(token) = stream.as_mut().and_then(|state| model.next_token(state)) else {
+                *stream = None;
+                return 0;
+            };
+            LAST_RESPONSE.with(|response| {
+                let mut response = response.borrow_mut();
+                response.clear();
+                response.extend_from_slice(model.piece(token));
+                ((response.as_ptr() as u64) << 32) | response.len() as u64
+            })
+        })
+    })
 }
 
 #[derive(Deserialize)]
@@ -59,6 +127,7 @@ pub unsafe extern "C" fn v5_load_model_bytes(ptr: *const u8, len: usize) -> i32 
     match AetherCognitiveEngine::from_verified_artifact(slice) {
         Ok(engine) => {
             ENGINE.with(|cell| *cell.borrow_mut() = Some(engine));
+            GENESIS_STREAM.with(|stream| *stream.borrow_mut() = None);
             0
         }
         Err(_) => -1,

@@ -12,6 +12,7 @@ use aether_linguistics::parse_semantic_frame;
 use aether_memory::{CognitiveSessionState, FactValidity, NamespacedMemoryStore};
 use aether_neural::attention_model::UnifiedNeuralModel;
 use aether_neural::decoder::QuantCompactGruDecoder;
+use aether_neural::genesis::Genesis;
 use aether_neural::model::NeuralInference;
 use aether_neural::tensor::fnv1a_64;
 use aether_reasoning::{KnowledgeGraph, evaluate_symbolic, rank_hypotheses};
@@ -48,12 +49,15 @@ pub struct CognitiveOutput {
     pub thinking: ThinkingMetrics,
     pub escalation_needed: bool,
     pub verified_passed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub genesis_accepted: Option<bool>,
 }
 
 /// Unified Shared Neuro-Symbolic Cognitive Engine V5.3 for all domains (`Jokiin`, `Trading`, future domains).
 pub struct AetherCognitiveEngine {
     pub neural: UnifiedNeuralModel,
     pub decoder: Option<QuantCompactGruDecoder>,
+    pub genesis: Option<Genesis>,
     pub kg: KnowledgeGraph,
     pub memory: NamespacedMemoryStore,
 }
@@ -63,6 +67,7 @@ impl AetherCognitiveEngine {
         Self {
             neural: neural.into(),
             decoder: None,
+            genesis: None,
             kg: KnowledgeGraph::with_official_ground_truth(),
             memory: NamespacedMemoryStore::default(),
         }
@@ -76,6 +81,11 @@ impl AetherCognitiveEngine {
     pub fn load_verified_decoder(&mut self, bytes: &[u8]) -> Result<(), &'static str> {
         let dec = QuantCompactGruDecoder::from_verified_bytes(bytes)?;
         self.decoder = Some(dec);
+        Ok(())
+    }
+
+    pub fn load_genesis(&mut self, bytes: &[u8]) -> Result<(), &'static str> {
+        self.genesis = Some(Genesis::from_verified_bytes(bytes)?);
         Ok(())
     }
 
@@ -280,6 +290,31 @@ impl AetherCognitiveEngine {
             };
         }
 
+        let mut genesis_accepted = None;
+        if let Some(model) = &self.genesis
+            && nlg_strategy == NlgStrategy::HybridConstrained
+            && verified_passed
+            && !sym.blocked_by_safety
+            && !matches!(top.intent, CognitiveIntent::OutOfDomain | CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity)
+            && frame.raw_text.len() <= 1024 && reply.len() <= 220
+        {
+            let context = sess_snapshot.episodic.last().filter(|turn| !turn.invalidated)
+                .map(|turn| turn.reply_preview.as_str()).unwrap_or("");
+            let evidence = if top.conclusions.is_empty() { "" } else { &reply };
+            let candidate = model.generate(&format!("C:{context}\nE:{evidence}\nU:{}\nA:", frame.raw_text), 40);
+            let candidate = candidate.trim();
+            let social = evidence.is_empty() && frame.entities.is_empty() && frame.constraints.is_empty() && frame.facets.is_empty();
+            let allowed = if social {
+                permitted_social(top.dialogue_act, frame.discourse.is_english_dominant, candidate)
+            } else {
+                preserves_evidence(evidence, candidate, frame.discourse.is_english_dominant)
+            };
+            let accepted = allowed && verify_consistency(domain, &frame, &top, candidate);
+            if accepted {
+                reply = candidate.to_string();
+            }
+            genesis_accepted = Some(accepted);
+        }
         // 10. RESPOND & 11. UPDATE MEMORY
         let reply_hash = fnv1a_64(reply.as_bytes());
         let sess_mut = self.memory.get_or_create(domain, user_id, session_id);
@@ -397,7 +432,41 @@ impl AetherCognitiveEngine {
             },
             escalation_needed: esc_needed,
             verified_passed,
+            genesis_accepted,
         }
+    }
+}
+
+fn preserves_evidence(evidence: &str, candidate: &str, english: bool) -> bool {
+    if evidence.is_empty() {
+        return false;
+    }
+    let prefix = if english { "Sure. " } else { "Baik. " };
+    candidate == evidence || candidate.strip_prefix(prefix) == Some(evidence)
+}
+
+fn permitted_social(act: DialogueAct, english: bool, text: &str) -> bool {
+    match (act, english) {
+        (DialogueAct::Greeting, false) => matches!(text, "Halo! Aku siap membantu." | "Selamat pagi! Tentu, ada yang bisa kubantu?"),
+        (DialogueAct::Greeting, true) => text == "Hi! What can I help you with?",
+        (DialogueAct::Gratitude, false) => text == "Sama-sama! Senang bisa membantu.",
+        (DialogueAct::Gratitude, true) => text == "You're welcome! Happy to help.",
+        (DialogueAct::ConversationClosure, false) => text == "Sampai jumpa!",
+        (DialogueAct::ConversationClosure, true) => text == "See you later!",
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod genesis_tests {
+    use super::preserves_evidence;
+
+    #[test]
+    fn generation_cannot_add_or_replace_claims() {
+        assert!(preserves_evidence("Biaya Rp42.000.", "Baik. Biaya Rp42.000.", false));
+        assert!(!preserves_evidence("Biaya Rp42.000.", "Biaya Rp40.000.", false));
+        assert!(!preserves_evidence("Biaya Rp42.000.", "Biaya Rp42.000. Gratis besok.", false));
+        assert!(!preserves_evidence("", "Gratis besok.", false));
     }
 }
 

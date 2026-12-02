@@ -505,6 +505,59 @@ impl QuantCompactGruDecoder {
         self.to_bytes().len()
     }
 
+    fn step_logits(&self, prev_tok: usize, cond: &[f32; DEC_COND_DIM], h: &mut [f32]) -> Vec<f32> {
+        let mut cat = vec![0.0f32; GRU_CONCAT];
+        let mut e_vec = vec![0.0f32; DEC_EMB_DIM];
+        self.emb.row_dequant_add(prev_tok, 1.0, &mut e_vec);
+        cat[..DEC_EMB_DIM].copy_from_slice(&e_vec);
+        cat[DEC_EMB_DIM..DEC_IN_DIM].copy_from_slice(cond);
+        cat[DEC_IN_DIM..].copy_from_slice(h);
+
+        let mut z = self.b_z.clone();
+        self.w_z.matvec_add(&cat, &mut z);
+        for v in &mut z { *v = sigmoid(*v); }
+
+        let mut r = self.b_r.clone();
+        self.w_r.matvec_add(&cat, &mut r);
+        for v in &mut r { *v = sigmoid(*v); }
+
+        let mut rcat = cat.clone();
+        for j in 0..DEC_HID_DIM {
+            rcat[DEC_IN_DIM + j] = r[j] * h[j];
+        }
+        let mut ht = self.b_h.clone();
+        self.w_h.matvec_add(&rcat, &mut ht);
+        for j in 0..DEC_HID_DIM {
+            let th = ht[j].tanh();
+            h[j] = (1.0 - z[j]) * h[j] + z[j] * th;
+        }
+
+        let mut logits = self.b_out.clone();
+        self.w_out.matvec_add(h, &mut logits);
+        logits
+    }
+
+    /// Teacher-forced reply loss using the legacy word vocabulary.
+    pub fn reply_loss(&self, act: DialogueAct, intent: CognitiveIntent, style: UserStyle, reply: &str) -> (f64, usize, usize) {
+        let cond = build_cond_vec(act, intent, style);
+        let mut state = vec![0.0; DEC_HID_DIM];
+        let mut previous = BOS_ID;
+        let mut loss = 0.0;
+        let mut count = 0;
+        let mut unknown = 0;
+        let tokens = tokenize_reply(reply);
+        for id in tokens.iter().map(|token| self.vocab.iter().position(|v| v == token).unwrap_or(UNK_ID)).chain(std::iter::once(EOS_ID)) {
+            let logits = self.step_logits(previous, &cond, &mut state);
+            let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let total: f64 = logits.iter().map(|value| f64::from(*value - max).exp()).sum();
+            loss += total.ln() + f64::from(max - logits[id]);
+            previous = id;
+            count += 1;
+            unknown += usize::from(id == UNK_ID);
+        }
+        (loss, count, unknown)
+    }
+
     /// Autoregressively decodes a natural Bahasa Indonesia response conditioned on `(act, intent, style)`.
     /// Uses `variant_idx` (e.g. turn_count % 3) for subtle anti-repetition top-2 branching on step 0.
     pub fn generate(
@@ -522,34 +575,7 @@ impl QuantCompactGruDecoder {
         let mut seen_toks: Vec<usize> = Vec::new();
 
         for step in 0..max_tokens.min(36) {
-            let mut cat = vec![0.0f32; GRU_CONCAT];
-            let mut e_vec = vec![0.0f32; DEC_EMB_DIM];
-            self.emb.row_dequant_add(prev_tok, 1.0, &mut e_vec);
-            cat[..DEC_EMB_DIM].copy_from_slice(&e_vec);
-            cat[DEC_EMB_DIM..DEC_IN_DIM].copy_from_slice(&cond);
-            cat[DEC_IN_DIM..].copy_from_slice(&h);
-
-            let mut z = self.b_z.clone();
-            self.w_z.matvec_add(&cat, &mut z);
-            for v in &mut z { *v = sigmoid(*v); }
-
-            let mut r = self.b_r.clone();
-            self.w_r.matvec_add(&cat, &mut r);
-            for v in &mut r { *v = sigmoid(*v); }
-
-            let mut rcat = cat.clone();
-            for j in 0..DEC_HID_DIM {
-                rcat[DEC_IN_DIM + j] = r[j] * h[j];
-            }
-            let mut ht = self.b_h.clone();
-            self.w_h.matvec_add(&rcat, &mut ht);
-            for j in 0..DEC_HID_DIM {
-                let th = ht[j].tanh();
-                h[j] = (1.0 - z[j]) * h[j] + z[j] * th;
-            }
-
-            let mut logits = self.b_out.clone();
-            self.w_out.matvec_add(&h, &mut logits);
+            let mut logits = self.step_logits(prev_tok, &cond, &mut h);
             logits[BOS_ID] = -1e9;
             logits[UNK_ID] = -1e9;
             // Mild repetition penalty on non-punctuation content words

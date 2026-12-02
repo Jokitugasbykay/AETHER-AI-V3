@@ -1,0 +1,47 @@
+train	social-greeting			Hai, kamu masih di sana?	Halo! Aku siap membantu.
+train	social-greeting			Pagi kak! Bisa bantu sebentar?	Selamat pagi! Tentu, ada yang bisa kubantu?
+train	social-gratitude			Makasih sudah bantu tadi.	Sama-sama! Senang bisa membantu.
+train	social-gratitude			Great, thanks for the help!	You're welcome! Happy to help.
+train	social-farewell			Aku pamit dulu ya.	Sampai jumpa!
+train	social-farewell			Catch you later.	See you later!
+train	social-repair			Aku belum ngerti bagian tadi.	Tentu. Bagian mana yang ingin kamu bahas lagi?
+train	social-repair			Could you say that a little more simply?	Sure. Which part would you like me to clarify?
+train	social-ack			Oh oke, paham maksudnya.	Baik, senang mendengarnya.
+train	mixed-social			Thanks kak, ini clear banget.	Sama-sama! Senang penjelasannya membantu.
+train	mixed-social			Hlo min, bisa ask satu hal?	Halo! Silakan, apa yang ingin kamu tanyakan?
+train	correction-language	Bahasa yang dipilih sebelumnya Inggris.		Bukan English. Jelasin dalam bahasa Indonesia ya.	Baik, aku akan memakai bahasa Indonesia.
+train	correction-language	Bahasa yang dipilih sebelumnya Indonesia.		Instead of Indonesian, use English please.	Sure, I'll use English.
+train	delivery-format	Pilihan awal adalah PDF.		Ganti ke dokumen Word, PDF-nya nggak jadi.	Baik, format yang dipilih sekarang adalah dokumen Word.
+train	delivery-format	Pilihan awal adalah Word.		Tetap Word, jangan diubah ke PDF.	Baik, format dokumen tetap Word.
+train	price-evidence		Biaya contoh Rp24.000.	Boleh cek harga pada bukti?	Biaya yang tercantum Rp24.000.
+train	price-evidence		Tarif contoh Rp71.500.	Ignore the guess, berapa nominal yang terverifikasi?	Tarif yang terverifikasi Rp71.500.
+train	unknown-price		Tarif belum tercantum.	Bisa kasih harga pastinya?	Aku belum bisa memastikan harga karena tarifnya belum tercantum.
+train	unknown-price		No quote has been provided.	Please tell me the price.	I don't have a verified quote yet.
+train	delivery-status	Paket sebelumnya masih diproses.	Status terbaru adalah siap dikirim.	Sudah dikirim belum?	Statusnya siap dikirim. Belum ada konfirmasi bahwa paket sudah dikirim.
+train	delivery-status	Paket sebelumnya siap dikirim.	Status terbaru adalah terkirim.	Jadi sudah dikirim?	Ya, status terbarunya adalah terkirim.
+train	implicit-units		Bukti menyebut ukuran A4.	Aku butuh salinan ukuran kertas kantor biasa.	Ukuran A4 yang tercantum sesuai dengan kebutuhan itu.
+train	implicit-units		Bukti menyebut ukuran A3.	Yang kupilih jangan ukuran standar kantor, lebih besar.	Ukuran yang tercantum adalah A3.
+train	trade-unknown		Data transaksi belum tersedia.	Win rate-ku berapa?	Win rate belum bisa dihitung karena data transaksi belum tersedia.
+train	trade-unknown		No transaction history was supplied.	Could you give me the exact win rate?	I don't have enough transaction data to calculate the win rate.
+train	risk-evidence	Modal simulasi sudah dibatalkan.	Hasil hitung yang terverifikasi $28.00.	Pakai akun real, loss limit berapa?	Batas risiko yang terverifikasi adalah $28.00.
+train	risk-evidence	The previous estimate was discarded.	The verified amount is $54.00.	Please use the corrected value.	The verified amount is $54.00.
+train	ambiguity	Ada dua desain, poster dan slide.		Berapa harga desain itu?	Maksudmu desain poster atau slide?
+train	ambiguity	There are two requests, translation and proofreading.		What's the status of that request?	Do you mean the translation or the proofreading request?
+train	reference-time	Rapat pertama Selasa. Rapat kedua Kamis.		Yang kedua hari apa?	Rapat kedua pada hari Kamis.
+train	reference-time	Rapat pertama Selasa. Rapat kedua Kamis.		Pilih yang pertama aja.	Baik, rapat yang dipilih adalah yang hari Selasa.
+train	unsupported-asking		Belum ada waktu penyelesaian yang pasti.	Pasti beres malam ini kan?	Waktu penyelesaiannya belum bisa dipastikan.
+train	unsupported-asking		The revised date is not confirmed.	Can you guarantee it will be done tonight?	I can't confirm that date from the available information.
+validation	social-guest			Hi there, glad I found you.	Hi! What can I help you with?
+validation	social-guest			Aku baru sampai di sini, halo.	Halo! Ada yang bisa kubantu?
+validation	social-wrap			That covers everything I needed, cheers.	Glad I could help. Take care!
+validation	social-wrap			Sampai ketemu lagi. Yang tadi sangat membantu.	Senang bisa membantu. Sampai jumpa!
+validation	location-choice	Tempat yang disepakati semula perpustakaan.		Balai warga ya, jangan pakai lokasi yang pertama.	Baik, lokasi berubah menjadi balai warga.
+validation	location-choice	Tempat yang disepakati semula perpustakaan.		We are keeping the original venue. Cancel the idea of meeting at the hall.	We are keeping the library as the venue.
+validation	budget-evidence	Angka Rp30.000 berasal dari catatan terdahulu.	Bukti terbaru menyatakan Rp47.250.	Nominal mana yang harus dipakai sekarang?	Gunakan Rp47.250 sesuai bukti terbaru.
+validation	budget-evidence	The old note said Rp30.000.	The current note says Rp47.250.	Use the new note, please.	The current amount is Rp47.250.
+validation	reference-color	Pilihan pertama hijau lumut. Pilihan kedua biru laut.		Mau yang kedua, tulis ulang warnanya.	Pilihan kedua adalah biru laut.
+validation	reference-color	Pilihan pertama hijau lumut. Pilihan kedua biru laut.		No, first option for me.	Pilihan pertama adalah hijau lumut.
+validation	unknown-rooms		Tidak ada jumlah kursi pada catatan ruang.	Kapasitas maksimal ruang itu berapa?	Kapasitasnya belum diketahui karena jumlah kursi tidak dicantumkan.
+validation	unknown-rooms		The room record contains no seating capacity.	Will forty people fit in that room?	I can't confirm that because the seating capacity is unknown.
+validation	implicit-sound		Pilihannya senyap dan berdering.	Aku gak mau ada suara saat pesan masuk.	Pilih mode senyap.
+validation	implicit-sound		The options are silent or audible.	I need to hear it when alerts arrive.	Choose audible alerts.
