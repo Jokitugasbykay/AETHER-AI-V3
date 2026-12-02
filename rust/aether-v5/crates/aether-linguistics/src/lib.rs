@@ -507,6 +507,10 @@ fn parse_capital_amount(token: &str) -> Option<f64> {
     digits.parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0)
 }
 
+fn is_risk_label(token: &str) -> bool {
+    token == "risk" || token.starts_with("risiko") && stem_indonesian(token) == "risiko"
+}
+
 fn extract_risk_constraints(clauses: &[SyntacticClause], out: &mut Vec<ConstraintSpec>) {
     let mut capitals = Vec::new();
     let mut risks = Vec::new();
@@ -534,10 +538,9 @@ fn extract_risk_constraints(clauses: &[SyntacticClause], out: &mut Vec<Constrain
                 capitals.push(value);
             }
             let percentage = token.strip_suffix('%').or_else(|| matches!(next, "%" | "persen" | "percent").then_some(token.as_str()));
-            let risk_label = |t| matches!(t, "risk" | "risiko");
             let after_percentage = if token.ends_with('%') { next } else { token_at(i + 2) };
-            if (risk_label(previous) || risk_label(after_percentage)
-                || matches!(previous, "is" | "sebesar") && risk_label(token_at(i.wrapping_sub(2))))
+            if (is_risk_label(previous) || is_risk_label(after_percentage)
+                || matches!(previous, "is" | "sebesar") && is_risk_label(token_at(i.wrapping_sub(2))))
                 && let Some(pct) = percentage.and_then(|p| p.replace(',', ".").parse::<f32>().ok())
                 && pct > 0.0 && pct <= 100.0 && !risks.contains(&pct)
             {
@@ -918,7 +921,7 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         constraints.push(ConstraintSpec::PaymentFraction(0.5));
     }
     extract_numeric_constraints(&all_tokens, &mut constraints);
-    if all_tokens.iter().any(|t| matches!(t.as_str(), "risk" | "risiko")) {
+    if all_tokens.iter().any(|t| is_risk_label(t)) {
         extract_risk_constraints(&clauses, &mut constraints);
     }
     let is_comparative = affirmative_text.contains("bandingkan")
@@ -1152,6 +1155,7 @@ mod tests {
         for (text, expected) in [
             ("Jangan hitung memakai modal simulasi $10.000, hitungkan risiko 0.75% dari modal realku $16.000!", (Some(16_000.0), Some(0.75))),
             ("Risiko 1,75 persen dari modal USD 2.000,50, dengan target profit 5%", (Some(2_000.50), Some(1.75))),
+            ("Risikonya 2,25 persen dari modal USD 1.250,25", (Some(1_250.25), Some(2.25))),
             ("Calculate 2.5% risk on capital $8,250.40. Do not use capital $10,000", (Some(8_250.40), Some(2.5))),
             ("Do not use capital $10,000, calculate 2.5% risk on capital $8,250.40", (Some(8_250.40), Some(2.5))),
             ("Risiko 1% untuk modal $800 atau modal $900", (None, Some(1.0))),

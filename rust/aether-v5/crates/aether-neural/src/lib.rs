@@ -378,7 +378,7 @@ pub fn train_and_quantize_v53_attention(
             continue;
         }
         let f = parse_semantic_frame(&row.text);
-        let seq = featurize_attention_seq(&f, cfg.buckets);
+        let seq = featurize_attention_seq(&f, cfg.buckets, cfg.max_seq);
         let y_pri = parse_intent_label(&row.intent).index();
         let y_act = parse_act_label(&row.dialogue_act).index();
         let y_sec: Vec<usize> = row.secondary.iter().map(|s| parse_intent_label(s).index()).collect();
@@ -411,7 +411,7 @@ pub fn train_and_quantize_v53_attention(
         .map(|row| {
             let f = parse_semantic_frame(&row.text);
             (
-                featurize_attention_seq(&f, cfg.buckets),
+                featurize_attention_seq(&f, cfg.buckets, cfg.max_seq),
                 parse_intent_label(&row.intent).index(),
                 parse_act_label(&row.dialogue_act).index(),
             )

@@ -9,6 +9,9 @@ const [model, decoder, development] = await Promise.all([
 ]);
 const experimental = process.argv[2];
 assert.ok(experimental, 'Pass the path to the locally built WASM binary');
+const experimentalModel = process.argv[3] ? await readFile(process.argv[3]) : model;
+const soakTurns = Number(process.env.AETHER_SOAK_TURNS ?? 0);
+assert.ok(Number.isSafeInteger(soakTurns) && soakTurns >= 0);
 
 const tests = [
   ['contrast', 'trading', 'Jangan hitung memakai modal simulasi $10.000, hitungkan risiko 0.75% dari modal realku $16.000!', /\$120\.00/],
@@ -20,7 +23,7 @@ const tests = [
   ['domain', 'jokiin', 'Hitung risiko 3% dari modal $700', /terisolasi/i],
 ];
 
-async function evaluate(path) {
+async function evaluate(path, weights) {
   const { instance } = await WebAssembly.instantiate(await readFile(path), {});
   const wasm = instance.exports;
   function call(method, data) {
@@ -28,7 +31,7 @@ async function evaluate(path) {
     new Uint8Array(wasm.memory.buffer, pointer, data.length).set(data);
     return wasm[method](pointer, data.length);
   }
-  assert.equal(call('v5_load_model_bytes', model), 0);
+  assert.equal(call('v5_load_model_bytes', weights), 0);
   assert.equal(call('v5_load_decoder_bytes', decoder), 0);
   function turn(input) {
     const packed = call('v5_process_json', Buffer.from(JSON.stringify(input)));
@@ -49,11 +52,16 @@ async function evaluate(path) {
     responses.push({ id: item.id, reply: response.reply, intent: response.intent });
   }
   timing.sort((a, b) => a - b);
-  return { cases, responses, p95Ms: timing[Math.ceil(timing.length * 0.95) - 1], linearMemoryBytes: wasm.memory.buffer.byteLength };
+  const linearMemoryBytes = wasm.memory.buffer.byteLength;
+  for (let i = 0; i < soakTurns; i++) {
+    turn({ domain: 'trading', userId: 'soak', sessionId: 'same-session', message: 'Risiko 1% dari modal USD 750.' });
+  }
+  return { cases, responses, p95Ms: timing[Math.ceil(timing.length * 0.95) - 1], linearMemoryBytes,
+    soak: { turns: soakTurns, growthBytes: wasm.memory.buffer.byteLength - linearMemoryBytes } };
 }
 
-const baseline = await evaluate(new URL('aether_v53.wasm', assets));
-const candidate = await evaluate(experimental);
+const baseline = await evaluate(new URL('aether_v53.wasm', assets), model);
+const candidate = await evaluate(experimental, experimentalModel);
 const changed = candidate.responses.filter((row, i) =>
   row.reply !== baseline.responses[i].reply || row.intent !== baseline.responses[i].intent);
 console.log(JSON.stringify({

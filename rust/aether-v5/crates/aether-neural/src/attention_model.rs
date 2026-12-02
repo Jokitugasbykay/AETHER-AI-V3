@@ -56,8 +56,8 @@ pub struct AttentionSeqInput {
     pub ctx_feats: [f32; STRUCT_DIM_V53],
 }
 
-pub fn featurize_attention_seq(frame: &SemanticFrame, buckets: usize) -> AttentionSeqInput {
-    let mut tokens = Vec::with_capacity(MAX_SEQ_LEN);
+pub fn featurize_attention_seq(frame: &SemanticFrame, buckets: usize, max_seq: usize) -> AttentionSeqInput {
+    let mut tokens = Vec::with_capacity(max_seq);
     for cl in &frame.clauses {
         let pol_idx = match cl.polarity {
             ClausePolarity::Affirmative => 0,
@@ -66,7 +66,7 @@ pub fn featurize_attention_seq(frame: &SemanticFrame, buckets: usize) -> Attenti
             ClausePolarity::Conditional => 3,
         };
         for w in &cl.tokens {
-            if tokens.len() >= MAX_SEQ_LEN {
+            if tokens.len() >= max_seq {
                 break;
             }
             tokens.push(SeqToken {
@@ -74,12 +74,12 @@ pub fn featurize_attention_seq(frame: &SemanticFrame, buckets: usize) -> Attenti
                 pol_idx,
             });
         }
-        if tokens.len() >= MAX_SEQ_LEN {
+        if tokens.len() >= max_seq {
             break;
         }
     }
     if tokens.is_empty() {
-        for w in frame.normalized_text.split_whitespace().take(MAX_SEQ_LEN) {
+        for w in frame.normalized_text.split_whitespace().take(max_seq) {
             tokens.push(SeqToken {
                 subwords: subword_ids_for_single_token(w, buckets),
                 pol_idx: 0,
@@ -1978,7 +1978,7 @@ impl QuantRoleAttentionEncoder {
     }
 
     pub fn infer_frame(&self, frame: &SemanticFrame) -> NeuralInference {
-        let seq = featurize_attention_seq(frame, self.buckets);
+        let seq = featurize_attention_seq(frame, self.buckets, self.max_seq);
         let t_len = seq.tokens.len().min(self.max_seq).max(1);
         let d = self.d_model;
         let nh = self.num_heads;
@@ -2207,7 +2207,7 @@ mod tests {
         };
         let mut enc = CompactRoleAttentionEncoder::new(cfg, 42, "grad_check");
         let frame = parse_semantic_frame("skripsi bukan, poster berapa ya");
-        let seq = featurize_attention_seq(&frame, cfg.buckets);
+        let seq = featurize_attention_seq(&frame, cfg.buckets, cfg.max_seq);
 
         // Compute loss helper at current weights (cross-entropy intent=2)
         let eval_loss = |m: &CompactRoleAttentionEncoder| -> f32 {

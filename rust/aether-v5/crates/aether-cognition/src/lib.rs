@@ -254,6 +254,30 @@ impl AetherCognitiveEngine {
             if verified_passed {
                 break;
             }
+            // Recheck policy and evidence on the next ranked interpretation before answering.
+            // A safety block yields only its mandatory refusal hypothesis.
+            let remaining = max_iter.saturating_sub(verify_iters);
+            if let Some((next, response)) = ranked.iter().skip(1).take(remaining).find_map(|candidate| {
+                verify_iters += 1;
+                let response = realize_compositional(&frame, candidate, &sess_snapshot, trade_report);
+                (verify_consistency(domain, &frame, candidate, &response)
+                    && verify_language_consistency(&frame, &response)).then_some((candidate, response))
+            }) {
+                top = next.clone();
+                reply = response;
+                verified_passed = true;
+                break;
+            }
+        }
+        if !verified_passed {
+            top.status = EpistemicStatus::Unknown;
+            top.conclusions.clear();
+            top.clarification_needed = true;
+            reply = if frame.discourse.is_english_dominant {
+                "I couldn't verify the answer. Could you clarify the part you want me to check?".into()
+            } else {
+                "Jawabannya belum bisa kupastikan. Bagian mana yang ingin kamu cek?".into()
+            };
         }
 
         // 10. RESPOND & 11. UPDATE MEMORY
@@ -458,10 +482,17 @@ fn realize_response(
     strategy: NlgStrategy,
 ) -> String {
     let style = frame.discourse.style.unwrap_or(UserStyle::Neutral);
+    let can_decode = hyp.conclusions.is_empty()
+        && frame.facets.is_empty()
+        && frame.entities.is_empty()
+        && frame.constraints.is_empty()
+        && frame.unknown_tokens.is_empty()
+        && hyp.dialogue_act.is_social_or_discourse()
+        && !matches!(hyp.intent, CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity | CognitiveIntent::OutOfDomain);
     match strategy {
         NlgStrategy::Compositional => realize_compositional(frame, hyp, session, trade_report),
         NlgStrategy::NeuralDecoder => {
-            if let Some(dec) = decoder {
+            if can_decode && let Some(dec) = decoder {
                 let generated = dec.generate(hyp.dialogue_act, hyp.intent, style, 32, session.turn_count);
                 if !generated.trim().is_empty() {
                     return generated;
@@ -473,13 +504,9 @@ fn realize_response(
             let payment_humor = frame.normalized_text.contains("bayar")
                 || frame.normalized_text.contains("doa")
                 || frame.normalized_text.contains("gratis");
-            if hyp.conclusions.is_empty()
-                && frame.facets.is_empty()
-                && frame.entities.is_empty()
+            if can_decode
                 && !payment_humor
                 && !frame.discourse.is_english_dominant
-                && hyp.dialogue_act.is_social_or_discourse()
-                && frame.unknown_tokens.is_empty()
                 && let Some(dec) = decoder
             {
                 let generated = dec.generate(hyp.dialogue_act, hyp.intent, style, 32, session.turn_count);
