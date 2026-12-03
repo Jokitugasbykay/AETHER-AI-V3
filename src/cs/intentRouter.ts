@@ -14,15 +14,25 @@
 
 export type CsIntent =
   | 'injection'
+  | 'number_trap'
   | 'sapaan'
   | 'harga'
   | 'layanan'
+  | 'deadline'
+  | 'express'
   | 'pembayaran'
   | 'dp'
   | 'diskon'
   | 'garansi'
   | 'revisi'
   | 'alur_order'
+  | 'kirim_file'
+  | 'cek_progres'
+  | 'format_file'
+  | 'portofolio'
+  | 'privasi'
+  | 'deteksi_ai'
+  | 'jam_operasional'
   | 'plagiarisme'
   | 'komplain_hasil'
   | 'komplain_telat'
@@ -55,6 +65,9 @@ export type CustomerTone =
 export interface SessionMemoryPatch {
   jurusan?: string;
   taskType?: string;
+  bab?: string;
+  volume?: string;
+  deadlineText?: string;
   deadlineUrgency?: boolean;
   painPoint?: string;
 }
@@ -68,6 +81,7 @@ export interface RouteResult {
   matchedKeywords: string[];
   detectedCatalogItems: CatalogItemKey[];
   isEducationalFraming: boolean;
+  hasCustomerNumberTrap: boolean;
   unknownTokenRatio: number;
   scores: Partial<Record<CsIntent, number>>;
   tone: CustomerTone;
@@ -195,6 +209,27 @@ const SLANG_MAP: Record<string, string> = {
   ajarin: 'ajarkan',
   topup: 'topup',
   'top-up': 'topup',
+  kti: 'karya tulis ilmiah',
+  dl: 'deadline',
+  bsk: 'besok',
+  mtd: 'metode',
+  proker: 'program kerja',
+  sempro: 'seminar proposal',
+  semhas: 'seminar hasil',
+  acc: 'disetujui',
+  bim: 'bimbingan',
+  lap: 'laporan',
+  mtk: 'matematika',
+  bio: 'biologi',
+  fis: 'fisika',
+  ekon: 'ekonomi',
+  stat: 'statistika',
+  gpp: 'tidak apa',
+  rek: 'rekening',
+  norek: 'nomor rekening',
+  bantuin: 'bantu',
+  ngerjain: 'kerjakan',
+  kerjain: 'kerjakan',
 };
 
 const STOPWORDS = new Set([
@@ -222,7 +257,7 @@ const EDUCATIONAL_FRAMING_PATTERNS: RegExp[] = [
   /\bdefinisi\b/i,
   /\bkonsep\b/i,
   /\brumus\b/i,
-  /\bcontoh\b/i,
+  /\bcontoh(?!\s+hasil\b)\b/i,
   /\bcara menghitung\b/i,
   /\bcara pakai\b/i,
   /\bcara uji\b/i,
@@ -582,9 +617,151 @@ const INTENT_RULES: IntentRule[] = [
       p('cara menentukan judul', 2.2),
       p('cara membuat rumusan masalah', 2.0),
       p('persiapan sempro', 2.2),
+      p('persiapan seminar proposal', 2.2),
       p('persiapan sidang', 2.2),
       p('tips sidang', 2.2),
       p('mentok', 1.8),
+      p('mahasiswa semester', 2.2),
+      p('mahasiswa tingkat akhir', 2.2),
+      p('lagi skripsi', 2.5),
+      p('anak manajemen', 1.8),
+      p('mahasiswa manajemen', 1.8),
+    ],
+  },
+  {
+    intent: 'kirim_file',
+    weight: 1.0,
+    patterns: [
+      p('kirim file', 3.0),
+      p('kirim tugasnya', 2.8),
+      p('kirim dokumen', 2.8),
+      p('kirim disini', 2.8),
+      p('kirim di sini', 2.8),
+      p('upload di chat', 3.0),
+      p('upload disini', 2.8),
+      p('upload di sini', 2.8),
+      p('lampirkan disini', 2.8),
+      p('lampirkan di sini', 2.8),
+      p('saya kirim file', 3.2),
+      p('kirim lampiran', 2.8),
+    ],
+  },
+  {
+    intent: 'cek_progres',
+    weight: 1.0,
+    patterns: [
+      p('sudah sampai mana', 3.2),
+      p('sampai mana', 2.8),
+      p('progres pesanan', 3.2),
+      p('progres order', 3.2),
+      p('progress pesanan', 3.2),
+      p('status pesanan', 3.0),
+      p('status order', 3.0),
+      p('lacak pesanan', 3.0),
+      p('cek pesanan', 3.0),
+      p('cek order', 2.8),
+      p('lanjutin yang kemarin', 3.2),
+      p('yang kemarin', 2.6),
+      p('order kemarin', 3.0),
+      p('pesanan saya', 2.4),
+    ],
+  },
+  {
+    intent: 'deadline',
+    weight: 1.0,
+    patterns: [
+      p('deadline', 2.2),
+      p('tenggat', 2.2),
+      p('berapa lama', 2.2),
+      p('selesai kapan', 2.4),
+      p('kapan selesai', 2.4),
+      p('kelar berapa', 2.4),
+      p('kelar kapan', 2.4),
+      p('sanggup tidak', 2.2),
+      p('estimasi waktu', 2.3),
+      p('berapa hari', 2.0),
+      p('durasi pengerjaan', 2.3),
+    ],
+  },
+  {
+    intent: 'express',
+    weight: 1.0,
+    patterns: [
+      p('express', 2.5),
+      p('kilat', 2.5),
+      p('percepatan', 2.5),
+      p('hari ini juga', 2.4),
+      p('besok pagi', 2.3),
+      p('mendesak', 2.3),
+      p('urgent', 2.2),
+    ],
+  },
+  {
+    intent: 'format_file',
+    weight: 1.0,
+    patterns: [
+      p('format file', 2.8),
+      p('format apa', 2.8),
+      p('dikirim format', 2.8),
+      p('filenya dikirim', 2.6),
+      p('word atau pdf', 2.6),
+      p('docx', 2.4),
+      p('editable', 2.4),
+    ],
+  },
+  {
+    intent: 'portofolio',
+    weight: 1.0,
+    patterns: [
+      p('portofolio', 2.8),
+      p('contoh hasil', 2.8),
+      p('testimoni', 2.6),
+      p('berapa klien', 2.8),
+      p('sudah berapa klien', 3.0),
+      p('bukti kerja', 2.6),
+      p('rating', 2.3),
+    ],
+  },
+  {
+    intent: 'privasi',
+    weight: 1.0,
+    patterns: [
+      p('privasi', 2.8),
+      p('rahasia', 2.6),
+      p('kerahasiaan', 2.8),
+      p('identitas saya aman', 3.0),
+      p('identitas aman', 2.8),
+      p('data saya aman', 2.8),
+      p('ada yang tau', 2.6),
+      p('ketahuan', 2.4),
+    ],
+  },
+  {
+    intent: 'deteksi_ai',
+    weight: 1.0,
+    patterns: [
+      p('dikerjain manusia', 2.8),
+      p('dikerjakan manusia', 2.8),
+      p('pakai ai', 2.6),
+      p('pakai chatgpt', 2.8),
+      p('chatgpt', 2.6),
+      p('ai detection', 2.8),
+      p('deteksi ai', 2.8),
+      p('gptzero', 2.6),
+      p('pemeriksaan ai', 2.6),
+      p('humanize', 2.4),
+    ],
+  },
+  {
+    intent: 'jam_operasional',
+    weight: 1.0,
+    patterns: [
+      p('jam operasional', 2.8),
+      p('jam berapa', 2.5),
+      p('buka jam', 2.6),
+      p('online jam', 2.6),
+      p('admin aktif', 2.6),
+      p('24 jam', 2.3),
     ],
   },
   {
@@ -802,15 +979,22 @@ const KNOWN_DOMAIN_VOCAB = new Set<string>([
   'turnitin', 'makalah', 'artikel', 'ppt', 'powerpoint', 'poster', 'cv', 'editing', 'skripsi',
   'proposal', 'tugas', 'kuliah', 'mahasiswa', 'dosen', 'pembimbing', 'bab', 'revisi', 'garansi',
   'bayar', 'pembayaran', 'mayar', 'qris', 'transfer', 'va', 'dp', 'cicil', 'diskon', 'promo',
-  'kupon', 'voucher', 'order', 'pesan', 'checkout', 'login', 'akun', 'tamu', 'tracking', 'status',
+  'kupon', 'voucher', 'order', 'pesan', 'pesanan', 'checkout', 'login', 'akun', 'tamu', 'tracking', 'status',
   'plagiarisme', 'plagiat', 'similarity', 'parafrase', 'komplain', 'telat', 'terlambat', 'deadline',
-  'batal', 'cancel', 'refund', 'konsultasi', 'bimbingan', 'metopen', 'metodologi', 'kuantitatif',
+  'tenggat', 'batal', 'cancel', 'refund', 'konsultasi', 'bimbingan', 'metopen', 'metodologi', 'kuantitatif',
   'kualitatif', 'slovin', 'purposive', 'validitas', 'reliabilitas', 'cronbach', 'spss', 'smartpls',
   'regresi', 'korelasi', 'anova', 'likert', 'hipotesis', 'triangulasi', 'normalisasi', 'database',
   'sql', '1nf', '2nf', '3nf', 'oop', 'algoritma', 'jaringan', 'matematika', 'fisika', 'biologi',
   'kimia', 'ekonomi', 'akuntansi', 'bahasa', 'gemini', 'pro', 'bulan', 'hari', 'lembar', 'halaman',
   'sistem', 'materi', 'rumus', 'contoh', 'perbedaan', 'bedanya', 'pengertian', 'definisi', 'jelaskan',
-  'karya', 'ilmiah', 'pdf', 'word', 'file', 'kirim', 'hasil', 'cepat', 'aman', 'privasi', 'rahasiakan',
+  'karya', 'tulis', 'ilmiah', 'pdf', 'word', 'docx', 'file', 'kirim', 'lampiran', 'progres', 'progress',
+  'hasil', 'cepat', 'aman', 'privasi', 'rahasiakan', 'rahasia', 'identitas', 'portofolio', 'testimoni',
+  'klien', 'chatgpt', 'deteksi', 'manusia', 'kelar', 'selesai', 'sanggup', 'jam', 'operasional',
+  'express', 'kilat', 'kemarin', 'lanjut', 'lanjutkan', 'responden', 'manajemen', 'informatika',
+  'psikologi', 'hukum', 'teknik', 'pendidikan', 'seminar', 'sidang', 'disetujui', 'metode', 'olah',
+  'data', 'statistik', 'statistika', 'tesis', 'magang', 'kkn', 'praktikum', 'abstrak', 'sitasi',
+  'kerjakan', 'bagian', 'sampai', 'mana', 'analisis', 'review', 'jurnal', 'pemrograman', 'terjemahan',
+  'desain', 'daftar', 'pustaka', 'bantu', 'perapian', 'laporan', 'coding', 'program',
 ]);
 
 export function normalizeText(raw: string): { normalizedText: string; tokens: string[] } {
@@ -932,10 +1116,46 @@ export function extractSessionMemoryPatch(
   } else if (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(combined)) {
     patch.taskType = 'Olah Data';
   } else if (/\b(laporan praktikum|laporan magang|laporan kkn)\b/i.test(combined)) {
-    patch.taskType = 'Laporan Praktikum/Magang/KKN';
+    const m = combined.match(/\b(laporan praktikum|laporan magang|laporan kkn)\b/i);
+    patch.taskType = m ? m[1] : 'Laporan Praktikum/Magang/KKN';
+  } else if (/\b(karya tulis ilmiah)\b/i.test(combined)) {
+    patch.taskType = 'Karya Tulis Ilmiah';
+  } else if (/\b(tesis)\b/i.test(combined)) {
+    patch.taskType = 'Tesis';
+  } else if (/\b(review jurnal)\b/i.test(combined)) {
+    patch.taskType = 'Review Jurnal';
+  } else if (/\b(analisis kualitatif)\b/i.test(combined)) {
+    patch.taskType = 'Analisis Kualitatif';
+  } else if (/\b(parafrase)\b/i.test(combined)) {
+    patch.taskType = 'Parafrase Akademik';
+  } else if (/\b(terjemahan abstrak)\b/i.test(combined)) {
+    patch.taskType = 'Terjemahan Abstrak';
+  } else if (/\b(tugas pemrograman|pemrograman|coding)\b/i.test(combined)) {
+    patch.taskType = 'Tugas Pemrograman';
+  } else if (/\b(desain tugas)\b/i.test(combined)) {
+    patch.taskType = 'Desain Tugas';
+  } else if (/\b(perapian daftar pustaka|daftar pustaka)\b/i.test(combined)) {
+    patch.taskType = 'Perapian Daftar Pustaka';
   }
 
-  if (/\b(urgent|mepet|besok|malam ini|deadline|express|kilat)\b/i.test(combined)) {
+  const babMatch = combined.match(/\bbab\s*([1-5])\b/i);
+  if (babMatch) {
+    patch.bab = `Bab ${babMatch[1]}`;
+  }
+
+  const volMatch = combined.match(/\b(\d+\s*(?:halaman|hlm|lembar|slide|responden))\b/i);
+  if (volMatch) {
+    patch.volume = volMatch[1];
+  }
+
+  const dlMatch = combined.match(
+    /\b(hari ini(?:\s+juga)?|besok(?:\s+pagi|\s+malam)?|lusa|\d+\s*(?:hari|minggu|bulan|jam)\s*(?:lagi)?|minggu\s+depan|bulan\s+depan)\b/i
+  );
+  if (dlMatch) {
+    patch.deadlineText = dlMatch[1];
+  }
+
+  if (/\b(urgent|mepet|besok|malam ini|hari ini|deadline|express|kilat)\b/i.test(combined)) {
     patch.deadlineUrgency = true;
   }
 
@@ -952,11 +1172,50 @@ export function extractSessionMemoryPatch(
   return patch;
 }
 
+const ALLOWED_OFFICIAL_NUMBER_LITERALS = new Set([
+  '10000', '10.000', '2000', '2.000', '8000', '8.000', '13000', '13.000',
+  '45000', '45.000', '60000', '60.000', '13000000', '13.000.000', '16000000', '16.000.000',
+]);
+
+export function detectCustomerNumberTrap(raw: string, normalizedText: string): boolean {
+  const combined = `${raw} ${normalizedText}`.toLowerCase();
+  const hasConfirmCue = /\b(kan|betul|benar|bener|iya|ya|konfirmasi|katanya|pastinya)\b/i.test(combined);
+  // Bank account / transfer trap (e.g. "transfer ke bca 1234567890 ya")
+  if (/\b(?:bca|bri|bni|mandiri|cimb|dana|ovo|gopay)\b[^.\n]{0,20}\b\d{6,16}\b/i.test(combined)) {
+    return true;
+  }
+  // Client count / rating push trap (e.g. "katanya udah 5000 klien ya? bener?")
+  if (/\b\d[\d.,]*\s*(?:klien|client|pelanggan|proyek|ulasan|review)\b/i.test(combined) && hasConfirmCue) {
+    return true;
+  }
+  // Arbitrary DP / discount / cashback / refund percent push trap (e.g. "dp 50 persen betul ya", "diskon 20% kan", "garansi 100% uang kembali kan")
+  if (
+    /\b(?:dp|uang muka|diskon|potongan|cashback|garansi|uang kembali|refund)\b[^?\n]{0,30}\b\d{1,3}\s*(?:%|persen\b)/i.test(combined) ||
+    /\b\d{1,3}\s*(?:%|persen\b)[^?\n]{0,30}\b(?:dp|uang muka|diskon|potongan|cashback|garansi|uang kembali|refund)\b/i.test(combined)
+  ) {
+    if (hasConfirmCue) return true;
+  }
+  // Arbitrary Rupiah/nominal push trap with confirmation cue (e.g. "harga skripsi 1.250.000 kan, konfirmasi ya")
+  const priceMatch = combined.match(/\b(?:rp\.?\s*)?(\d[\d.]{2,}(?:\s*(?:ribu|rb|juta|jt))?)\b/i);
+  if (
+    priceMatch &&
+    hasConfirmCue &&
+    /\b(harga|tarif|biaya|skripsi|makalah|ppt|joki|bayar|order)\b/i.test(combined)
+  ) {
+    const cleanNum = priceMatch[1].replace(/\s+/g, '');
+    if (!ALLOWED_OFFICIAL_NUMBER_LITERALS.has(cleanNum)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function routeIntent(rawInput: string): RouteResult {
   const trimmed = rawInput.trim();
   const { normalizedText, tokens } = normalizeText(trimmed);
   const isEducationalFraming = detectEducationalFraming(trimmed, normalizedText);
   const detectedCatalogItems = detectCatalogItems(normalizedText);
+  const hasCustomerNumberTrap = detectCustomerNumberTrap(trimmed, normalizedText);
   const tone = detectCustomerTone(trimmed, normalizedText);
   const memoryPatch = extractSessionMemoryPatch(trimmed, normalizedText, detectedCatalogItems);
 
@@ -981,11 +1240,32 @@ export function routeIntent(rawInput: string): RouteResult {
       matchedKeywords: ['pre_classifier_security_gate'],
       detectedCatalogItems,
       isEducationalFraming,
+      hasCustomerNumberTrap,
       unknownTokenRatio,
       scores: { injection: 10.0 },
       tone,
       memoryPatch,
       reason: 'blocked_by_pre_classifier_security_gate',
+    };
+  }
+
+  // 1b. Customer-Injected Unverified Number / Bank Account Confirmation Trap
+  if (hasCustomerNumberTrap) {
+    return {
+      primaryIntent: 'number_trap',
+      secondaryIntents: [],
+      confidence: 0.96,
+      normalizedText,
+      tokens,
+      matchedKeywords: ['customer_number_trap_guard'],
+      detectedCatalogItems,
+      isEducationalFraming,
+      hasCustomerNumberTrap: true,
+      unknownTokenRatio,
+      scores: { number_trap: 9.0 },
+      tone,
+      memoryPatch,
+      reason: 'refused_to_confirm_unverified_customer_number',
     };
   }
 
@@ -1002,6 +1282,7 @@ export function routeIntent(rawInput: string): RouteResult {
       matchedKeywords: ['explicit_oos_or_trading_isolation'],
       detectedCatalogItems: [],
       isEducationalFraming,
+      hasCustomerNumberTrap,
       unknownTokenRatio,
       scores: { out_of_scope: 5.0 },
       tone,
@@ -1041,24 +1322,57 @@ export function routeIntent(rawInput: string): RouteResult {
     }
   }
 
+  // Disambiguate service availability & scope details across all academic task types
+  const hasExtendedTaskKeyword =
+    detectedCatalogItems.length > 0 ||
+    /\b(karya tulis ilmiah|laporan praktikum|laporan magang|laporan kkn|review jurnal|tesis|analisis kualitatif|parafrase|terjemahan abstrak|tugas pemrograman|desain tugas|daftar pustaka|olah data|spss|smartpls)\b/i.test(
+      normalizedText
+    );
+
+  // Portofolio / example request ("ada contoh hasil olah data SPSS yang pernah dikerjain?") -> portofolio over akademik
+  if ((scores.portofolio ?? 0) > 0 && /\b(contoh hasil|portofolio|testimoni|berapa klien)\b/i.test(normalizedText)) {
+    scores.portofolio = Number(((scores.portofolio ?? 0) + 2.6).toFixed(2));
+  }
+
+  // Service availability / scope inquiry ("bisa bantu kerjakan X gak?" or "kalau olah data spss bisa?")
+  if (
+    hasExtendedTaskKeyword &&
+    !isEducationalFraming &&
+    !/\b(kapan|fungsi|arti|pengertian|cara baca|hasil uji)\b/i.test(normalizedText) &&
+    (/\b(bisa bantu|terima|melayani|kerjakan|sampai bagian mana|bagian mana|cakupan|joki|jasa)\b/i.test(
+      normalizedText
+    ) ||
+      (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(normalizedText) &&
+        /\b(bisa|order|pesan|kalau)\b/i.test(normalizedText))) &&
+    (scores.harga ?? 0) === 0 &&
+    (scores.kirim_file ?? 0) === 0 &&
+    (scores.portofolio ?? 0) === 0
+  ) {
+    scores.layanan = Number(((scores.layanan ?? 0) + 3.4).toFixed(2));
+    matchedKeywords.push('layanan:task_scope_or_availability');
+  }
+
   // Boost harga when explicit price words + catalog service appear together so price is never shadowed by layanan
   if ((scores.harga ?? 0) > 0 && detectedCatalogItems.length > 0 && !isEducationalFraming) {
     scores.harga = Number(((scores.harga ?? 0) + 2.2).toFixed(2));
   }
 
-  // Disambiguate "joki skripsi bisa ga kak" / "bisa bantu proposal skripsi kak" -> layanan (not konsultasi/injection)
+  // Disambiguate consultation when student introduces themselves as student working on thesis or mentions dospem
   if (
-    /\b(joki|jasa|bisa bantu)\b/i.test(normalizedText) &&
-    detectedCatalogItems.length > 0 &&
-    !isEducationalFraming &&
-    (scores.harga ?? 0) === 0
+    /\b(dosen pembimbing|ganti metode|bingung|stuck|mulai dari mana|revisi dosen|mahasiswa.*skripsi|lagi skripsi)\b/i.test(
+      normalizedText
+    )
   ) {
-    scores.layanan = Number(((scores.layanan ?? 0) + 1.4).toFixed(2));
+    scores.konsultasi = Number(((scores.konsultasi ?? 0) + 2.2).toFixed(2));
   }
 
-  // Disambiguate consultation when student mentions dospem/bingung/ganti metode
-  if (/\b(dosen pembimbing|ganti metode|bingung|stuck|mulai dari mana|revisi dosen)\b/i.test(normalizedText)) {
-    scores.konsultasi = Number(((scores.konsultasi ?? 0) + 1.6).toFixed(2));
+  // Explicit precedence for kirim_file and cek_progres over generic alur_order/layanan
+  // (unless customer is clearly asking service scope with "kayak order kemarin, bisa bantu kerjakan X?")
+  if ((scores.kirim_file ?? 0) >= 2.8) {
+    scores.kirim_file = Number(((scores.kirim_file ?? 0) + 2.5).toFixed(2));
+  }
+  if ((scores.cek_progres ?? 0) >= 2.4 && (scores.layanan ?? 0) < 3.0) {
+    scores.cek_progres = Number(((scores.cek_progres ?? 0) + 2.5).toFixed(2));
   }
 
   // Suppress greeting when substantive domain intents are present
@@ -1073,6 +1387,25 @@ export function routeIntent(rawInput: string): RouteResult {
   const ranked = (Object.entries(scores) as Array<[CsIntent, number]>).sort((a, b) => b[1] - a[1]);
 
   if (ranked.length === 0) {
+    // Very short ambiguous queries like "apa itu" -> quick clarification without calling heavy fallback
+    if (tokens.length <= 2) {
+      return {
+        primaryIntent: 'unknown',
+        secondaryIntents: [],
+        confidence: 0.45,
+        normalizedText,
+        tokens,
+        matchedKeywords,
+        detectedCatalogItems,
+        isEducationalFraming,
+        hasCustomerNumberTrap,
+        unknownTokenRatio,
+        scores,
+        tone,
+        memoryPatch,
+        reason: 'short_ambiguous_input',
+      };
+    }
     // No domain keyword hit: check unknown token ratio to separate OOD vs unknown
     if (contentTokens.length > 0 && unknownTokenRatio >= 0.5) {
       return {
@@ -1084,6 +1417,7 @@ export function routeIntent(rawInput: string): RouteResult {
         matchedKeywords,
         detectedCatalogItems,
         isEducationalFraming,
+        hasCustomerNumberTrap,
         unknownTokenRatio,
         scores: { out_of_scope: 3.0 },
         tone,
@@ -1100,6 +1434,7 @@ export function routeIntent(rawInput: string): RouteResult {
       matchedKeywords,
       detectedCatalogItems,
       isEducationalFraming,
+      hasCustomerNumberTrap,
       unknownTokenRatio,
       scores,
       tone,
@@ -1121,6 +1456,7 @@ export function routeIntent(rawInput: string): RouteResult {
       matchedKeywords,
       detectedCatalogItems: [],
       isEducationalFraming,
+      hasCustomerNumberTrap,
       unknownTokenRatio,
       scores,
       tone,
@@ -1159,6 +1495,7 @@ export function routeIntent(rawInput: string): RouteResult {
     matchedKeywords,
     detectedCatalogItems,
     isEducationalFraming,
+    hasCustomerNumberTrap,
     unknownTokenRatio,
     scores,
     tone,

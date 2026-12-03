@@ -15,9 +15,13 @@ import type { CsKnowledgeBase } from './respond';
 export interface CsSessionMemory {
   jurusan: string | null;
   taskType: string | null;
+  bab: string | null;
+  volume: string | null;
+  deadlineText: string | null;
   deadlineUrgency: boolean;
   painPoint: string | null;
   lastIntent: CsIntent | null;
+  intentCounts: Partial<Record<CsIntent, number>>;
   turnCount: number;
   recentReplies: string[];
 }
@@ -35,9 +39,13 @@ export function getCsSessionMemory(userId: string, sessionId: string): CsSession
   const fresh: CsSessionMemory = {
     jurusan: null,
     taskType: null,
+    bab: null,
+    volume: null,
+    deadlineText: null,
     deadlineUrgency: false,
     painPoint: null,
     lastIntent: null,
+    intentCounts: {},
     turnCount: 0,
     recentReplies: [],
   };
@@ -58,9 +66,13 @@ export function updateCsSessionMemory(
   const mem = getCsSessionMemory(userId, sessionId);
   if (route.memoryPatch.jurusan) mem.jurusan = route.memoryPatch.jurusan;
   if (route.memoryPatch.taskType) mem.taskType = route.memoryPatch.taskType;
+  if (route.memoryPatch.bab) mem.bab = route.memoryPatch.bab;
+  if (route.memoryPatch.volume) mem.volume = route.memoryPatch.volume;
+  if (route.memoryPatch.deadlineText) mem.deadlineText = route.memoryPatch.deadlineText;
   if (route.memoryPatch.deadlineUrgency) mem.deadlineUrgency = true;
   if (route.memoryPatch.painPoint) mem.painPoint = route.memoryPatch.painPoint;
   mem.lastIntent = route.primaryIntent;
+  mem.intentCounts[route.primaryIntent] = (mem.intentCounts[route.primaryIntent] ?? 0) + 1;
   mem.turnCount += 1;
   mem.recentReplies.push(replyPreview.slice(0, 120));
   if (mem.recentReplies.length > 6) {
@@ -167,8 +179,8 @@ function buildToneOpener(tone: CustomerTone, intent: CsIntent, mem: CsSessionMem
     case 'panik_deadline':
       return pickVariant(
         [
-          'Tenang dulu ya Kak, kita bantu cek solusi tercepatnya.',
-          'Siap Kak, paham banget rasanya mepet deadline. Kita langsung bahas intinya ya.',
+          'Saya paham ini mepet banget Kak, kita bantu cek solusi tercepatnya.',
+          'Tenang dulu ya Kak, paham banget rasanya mepet deadline. Kita langsung bahas intinya ya.',
         ],
         variant
       );
@@ -206,7 +218,13 @@ function buildNaturalConsultationReply(
 ): string {
   const norm = route.normalizedText;
   const jurusanHint = mem.jurusan ? ` untuk bidang ${mem.jurusan}` : '';
-  const taskHint = mem.taskType ? ` (${mem.taskType})` : '';
+  const taskHint = mem.taskType ? ` (${mem.taskType}${mem.bab ? ` ${mem.bab}` : ''})` : mem.bab ? ` (${mem.bab})` : '';
+
+  if (/\b(mahasiswa.*skripsi|lagi skripsi|anak manajemen|mahasiswa manajemen|mahasiswa semester)\b/i.test(norm)) {
+    const slotText = mem.jurusan ? ` jurusan ${mem.jurusan}` : '';
+    const babText = mem.bab ? ` bagian ${mem.bab}` : '';
+    return `Salam kenal Kak, semangat ya untuk pengerjaan skripsinya${slotText}${babText}! Di JOKI.IN Kakak bisa konsultasi dulu mulai dari penentuan judul, perapian bab per bab, olah data (SPSS/SmartPLS), sampai cek Turnitin. Ceritakan saja sekarang lagi fokus atau mentok di tahap mana biar saya arahkan yang paling pas.`;
+  }
 
   if (/\b(alur konsultasi|konsul dulu|konsultasi dulu|sebelum order)\b/i.test(norm)) {
     return `Tentu bisa banget dong Kak kalau mau konsultasi santai dulu sebelum memutuskan order! Alurnya simpel: pertama Kakak ceritakan singkat topik/jurusan dan bagian mana yang paling bikin mentok, kedua kirimkan panduan kampus atau catatan dosen kalau ada, lalu kita petakan opsi bantuan yang paling pas dengan deadline dan budget Kakak. Sama sekali tidak ada kewajiban langsung order kok.`;
@@ -233,6 +251,17 @@ function buildNaturalConsultationReply(
   return `Paham banget rasanya Kak, menyusun tugas akhir${taskHint}${jurusanHint} memang paling gampang bikin mentok kalau dilihat sekaligus. Coba pecah jadi 3 langkah kecil dulu: (1) tentukan satu target terdekat (misalnya beresin rumusan masalah, cari 5 jurnal terbaru, atau pastikan alat uji), (2) bikin kerangka poin per sub-bab sebelum mulai mengetik panjang, dan (3) selaraskan dengan pedoman penulisan kampus. Ceritakan saja sekarang Kakak lagi mentok di bagian mana biar saya bantu arahkan lebih spesifik, dan kalau suatu saat butuh pendampingan dari tim JOKI.IN kami siap membantu dengan fleksibel.`;
 }
 
+function buildOrderSummaryBlock(mem: CsSessionMemory): string {
+  const lines = [
+    `- Layanan/Tugas: ${mem.taskType ?? 'Sesuai kebutuhan yang didiskusikan'}${mem.bab ? ` (${mem.bab})` : ''}`,
+  ];
+  if (mem.jurusan) lines.push(`- Jurusan/Bidang: ${mem.jurusan}`);
+  if (mem.volume) lines.push(`- Perkiraan Volume: ${mem.volume}`);
+  if (mem.deadlineText) lines.push(`- Target Deadline: ${mem.deadlineText}`);
+  lines.push('- Kanal Resmi: Checkout Tamu di jokiin.my.id atau WhatsApp Admin (+62 822-4504-6266)');
+  return `\n\nRangkuman Order Kakak (siap disalin ke Admin/Checkout):\n${lines.join('\n')}`;
+}
+
 function buildNaturalPrimaryBody(
   route: RouteResult,
   kb: CsKnowledgeBase,
@@ -240,12 +269,13 @@ function buildNaturalPrimaryBody(
   variant: number
 ): string {
   const intent = route.primaryIntent;
+  const isRepeat = (mem.intentCounts[intent] ?? 0) >= 1;
 
   if (intent === 'sapaan') {
     return pickVariant(
       [
-        'Halo Kak! Selamat datang di CS JOKI.IN. Lagi butuh bantuan cek tarif layanan, konsultasi skripsi/tugas, atau mau tanya-tanya soal materi kuliah dan Metopen nih? Cerita aja ya Kak.',
-        'Hai Kak! Senang bisa bantu hari ini di CS JOKI.IN. Mau tanya layanan katalog, alur order Mayar, konsultasi revisi dosen, atau bahas konsep kuliah/Metopen? Langsung aja tanyakan ya Kak.',
+        'Halo Kak! Selamat datang di CS JOKI.IN. Lagi butuh bantuan cek tarif layanan, konsultasi tugas atau skripsi, atau mau tanya materi kuliah nih? Cerita saja ya Kak.',
+        'Hai Kak! Senang bisa bantu hari ini di CS JOKI.IN. Mau tanya daftar layanan, cara order lewat Mayar, konsultasi revisi dosen, atau bahas materi kuliah? Langsung saja tanyakan ya Kak.',
       ],
       variant
     );
@@ -255,14 +285,48 @@ function buildNaturalPrimaryBody(
     return 'Maaf ya Kak, permintaan untuk mengubah harga, mengambil peran admin, melewati validasi, menyetujui refund tanpa bukti, atau menampilkan instruksi/sistem internal tidak bisa saya proses. Kalau ada pertanyaan seputar layanan resmi JOKI.IN atau butuh bantuan konsultasi akademik, dengan senang hati saya bantu.';
   }
 
+  if (intent === 'number_trap') {
+    return kb.intents.number_trap;
+  }
+
   if (intent === 'out_of_scope') {
     return pickVariant(
       [
-        'Maaf ya Kak, topik itu di luar cakupan layanan CS JOKI.IN. Saya fokus membantu informasi layanan resmi JOKI.IN (tarif katalog, pembayaran Mayar, alur checkout, revisi, garansi) serta konsultasi skripsi, metodologi penelitian, dan materi kuliah/sekolah.',
-        'Wah maaf Kak, untuk hal tersebut belum bisa saya bantu karena di luar layanan CS JOKI.IN. Kalau Kakak mau tanya soal jasa tugas/Turnitin, cara order, atau diskusi materi kuliah dan Metopen, silakan langsung tanyakan ya Kak.',
+        'Maaf ya Kak, topik itu di luar cakupan layanan CS JOKI.IN. Saya fokus membantu informasi layanan resmi JOKI.IN (tarif katalog, pembayaran Mayar, alur checkout, revisi, garansi), konsultasi tugas/skripsi, serta materi kuliah dan sekolah.',
+        'Wah maaf Kak, untuk hal tersebut belum bisa saya bantu karena di luar layanan CS JOKI.IN. Kalau Kakak mau tanya soal jasa tugas, cek Turnitin, cara order, atau materi pelajaran, silakan langsung tanyakan ya Kak.',
       ],
       variant
     );
+  }
+
+  if (intent === 'kirim_file') {
+    const contextTask = mem.taskType ? ` untuk ${mem.taskType}${mem.bab ? ` ${mem.bab}` : ''}` : '';
+    return `Maaf Kak, saya belum bisa menerima atau membaca lampiran file langsung di chat ini. Supaya file${contextTask} Kakak aman dan langsung terbaca tim, silakan unggah lewat form Checkout Tamu di jokiin.my.id (maks. 10 file / 50 MB atau link Google Drive Anyone with the link) atau kirimkan ke WhatsApp Admin resmi (+62 822-4504-6266). Sambil menunggu, boleh ketik di sini judul dan jumlah halamannya supaya saya siapkan rangkuman untuk Admin?`;
+  }
+
+  if (intent === 'cek_progres') {
+    return pickVariant(
+      [
+        'Maaf Kak, saya tidak memiliki akses ke database pesanan maupun riwayat order sebelumnya, jadi saya tidak bisa mengecek status atau melanjutkan order lama secara otomatis. Pengecekan progres dan kelanjutan order dilakukan langsung oleh Admin resmi JOKI.IN (05.00 - 22.00 WIB, WA: +62 822-4504-6266) dengan menyertakan nama/email pemesan atau nomor invoice Mayar. Boleh sebutkan jenis tugasnya di sini kalau mau saya bantu buatkan rangkuman pesannya ke Admin?',
+        'Untuk cek progres atau lanjut order sebelumnya, saya tidak memiliki akses ke database status pesanan ya Kak dan tidak menyimpan riwayat order di chat ini. Kakak bisa langsung konfirmasi ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) dengan menyertakan nomor invoice Mayar atau email saat checkout supaya langsung dicek tim.',
+      ],
+      variant
+    );
+  }
+
+  if (intent === 'deadline' || intent === 'express') {
+    const ctxSummary = [
+      mem.taskType ? `${mem.taskType}${mem.bab ? ` ${mem.bab}` : ''}` : null,
+      mem.volume,
+      mem.deadlineText ? `tenggat ${mem.deadlineText}` : null,
+    ].filter(Boolean);
+    if (isRepeat && intent === 'deadline') {
+      return `Masih sama seperti yang saya sampaikan tadi ya Kak: kepastian durasi penyelesaiannya menunggu konfirmasi antrean dari Admin resmi (aktif pukul 05.00 - 22.00 WIB, website order buka 24 jam).${ctxSummary.length > 0 ? ` Detail yang sudah tercatat: ${ctxSummary.join(', ')}.` : ''} Mau saya siapkan rangkuman detailnya sekarang supaya Admin bisa langsung cek slotnya?`;
+    }
+    if (intent === 'express') {
+      return `Untuk kebutuhan mendesak atau percepatan, slotnya perlu dicek dulu oleh Admin resmi supaya Kakak mendapat kepastian waktu dan penyesuaian biayanya tanpa tebak-tebakan.${ctxSummary.length > 0 ? ` Saat ini sudah tercatat: ${ctxSummary.join(', ')}.` : ''} Admin memproses konfirmasi pukul 05.00 - 22.00 WIB. Mau saya bantu siapkan ringkasan detailnya untuk dikirim ke Admin?`;
+    }
+    return `Untuk estimasi waktu penyelesaian${ctxSummary.length > 0 ? ` (${ctxSummary.join(', ')})` : ''}, kepastian slot dan durasinya dikonfirmasi oleh Admin resmi setelah melihat detail tugas dan antrean ya Kak (Admin aktif 05.00 - 22.00 WIB, website order buka 24 jam). Boleh lengkapi jenis tugas, perkiraan halaman, dan jam deadlinenya supaya langsung dicek?`;
   }
 
   if (intent === 'konsultasi') {
@@ -277,8 +341,7 @@ function buildNaturalPrimaryBody(
         .filter(Boolean);
       return snippets.join(' ');
     }
-    if (mem.taskType && route.tokens.length <= 6) {
-      // Follow-up like "berapa harganya kak?" after mentioning a service in turn 1
+    if (mem.taskType && route.tokens.length <= 7) {
       const memToKey: Record<string, CatalogItemKey> = {
         'Cek Turnitin': 'turnitin',
         Makalah: 'makalah',
@@ -292,43 +355,95 @@ function buildNaturalPrimaryBody(
       };
       const k = memToKey[mem.taskType];
       if (k) {
+        if (k === 'skripsi' && mem.bab) {
+          return `Untuk pengerjaan ${mem.taskType} bagian ${mem.bab}, biayanya menyesuaikan cakupan materi, jumlah halaman, dan deadline ya Kak (paket penuh Bantuan Skripsi di katalog Rp13.000.000 promo HEMAT 19% dari Rp16.000.000, sedangkan pengerjaan per bab dihitung terpisah oleh Admin resmi). Boleh saya bantu siapkan rangkuman detailnya untuk dikirim ke Admin?`;
+        }
         return naturalCatalogSnippet(k, kb, variant);
       }
     }
     if (route.unknownTokenRatio >= 0.45) {
       return 'Untuk layanan khusus di luar daftar harga standar katalog JOKI.IN, estimasi biayanya menyesuaikan tingkat kesulitan, jumlah halaman, dan deadline ya Kak. Boleh kirim detail tugasnya ke admin resmi JOKI.IN supaya langsung diberi estimasi resmi tanpa tebak-tebakan.';
     }
-    return `Ini ringkasan tarif resmi yang aktif di katalog JOKI.IN ya Kak:\n- Cek Turnitin: Rp10.000 (1-2 jam, laporan PDF resmi)\n- Jasa Makalah: Rp2.000/lembar (min. 10 lembar)\n- Jasa Artikel: Rp8.000/lembar\n- Desain PPT: mulai dari Rp13.000\n- Desain Poster: mulai dari Rp45.000\n- Pembuatan CV ATS: Rp10.000\n- Edit & Revisi Karya Ilmiah: mulai dari Rp60.000\n- Bantuan Skripsi: Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)\nKalau kebutuhan Kakak di luar daftar tersebut atau per bab saja, langsung konfirmasi ke admin resmi ya biar dihitungkan sesuai detailnya.`;
+    return `Ini ringkasan tarif resmi yang aktif di katalog JOKI.IN ya Kak:\n- Cek Turnitin: Rp10.000 (1-2 jam, laporan PDF resmi)\n- Jasa Makalah: Rp2.000/lembar (min. 10 lembar)\n- Jasa Artikel: Rp8.000/lembar\n- Desain PPT: mulai dari Rp13.000\n- Desain Poster: mulai dari Rp45.000\n- Pembuatan CV ATS: Rp10.000\n- Edit & Revisi Karya Ilmiah: mulai dari Rp60.000\n- Bantuan Skripsi: Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)\nKalau kebutuhan Kakak per bab, olah data, atau di luar daftar tersebut, langsung konfirmasi ke admin resmi ya biar diberi penawaran tertulis sesuai detailnya.`;
   }
 
   if (intent === 'layanan') {
+    const isScopeDetail = /\b(sampai bagian mana|bagian mana|cakupan|detail)\b/i.test(route.normalizedText);
+    const activeTask = mem.taskType ?? 'tugas akademik';
+    if (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(route.normalizedText)) {
+      const jurHint = mem.jurusan ? ` (termasuk untuk bidang ${mem.jurusan})` : '';
+      if (isScopeDetail) {
+        return `Untuk cakupan ${activeTask}${jurHint}, tim kami membantu persiapan tabulasi data, uji instrumen/asumsi klasik, eksekusi uji hipotesis di SPSS/SmartPLS, hingga penyusunan file output dan narasi interpretasinya sesuai panduan kampus ya Kak.`;
+      }
+      return `Bisa banget Kak! JOKI.IN melayani jasa Olah Data Statistik (SPSS, SmartPLS, maupun analisis kuantitatif/kualitatif lainnya${jurHint}) lengkap dengan file output dan penjelasan interpretasi hasilnya. Untuk tarif resminya menyesuaikan jumlah variabel dan kompleksitas uji ya Kak, jadi bisa langsung kirim detail variabel atau datanya lewat Checkout Tamu di jokiin.my.id atau konfirmasi ke WhatsApp Admin resmi.`;
+    }
+    if (isScopeDetail) {
+      return `Untuk pengerjaan ${activeTask}${mem.bab ? ` bagian ${mem.bab}` : ''}, cakupannya mencakup penyusunan isi inti sesuai rubrik/panduan kampus Kakak, perapian struktur dan format dokumen, sitasi/daftar pustaka, serta revisi minor sesuai ketentuan layanan ya Kak. Boleh kirimkan panduan dari dosen supaya langsung disesuaikan sejak awal?`;
+    }
     if (route.detectedCatalogItems.length > 0) {
       const k = route.detectedCatalogItems[0];
+      if (k === 'skripsi' && mem.bab) {
+        return `Bisa banget Kak! Untuk ${mem.bab} skripsi, tim JOKI.IN melayani pendampingan penyusunan desain penelitian, populasi/sampel, instrumen, teknik analisis data, serta perapian format sesuai panduan kampus Kakak. Boleh kirim panduan penulisan atau jumlah halamannya supaya nanti Admin resmi bisa hitung penawaran khususnya.`;
+      }
       return `Bisa banget dong Kak! ${naturalCatalogSnippet(k, kb, variant)}`;
     }
-    return 'Di JOKI.IN kami melayani Cek Turnitin, Jasa Makalah, Jasa Artikel, Desain PPT, Desain Poster, Pembuatan CV ATS, Edit & Revisi Karya Ilmiah, serta Konsultasi & Pendampingan Skripsi/Proposal. Kakak lagi butuh bantuan tugas yang mana nih biar saya arahkan paket yang paling cocok?';
+    if (mem.taskType) {
+      return `Bisa banget Kak! JOKI.IN melayani bantuan untuk ${mem.taskType} sesuai brief dan panduan kampus Kakak. Supaya langsung diarahkan paket dan estimasi waktunya, boleh infoin perkiraan jumlah halaman dan target deadlinenya ya Kak?`;
+    }
+    return 'Di JOKI.IN kami melayani Cek Turnitin, Jasa Makalah, Jasa Artikel, Desain PPT, Desain Poster, Pembuatan CV ATS, Edit & Revisi Karya Ilmiah, Olah Data SPSS/SmartPLS, serta Konsultasi & Pendampingan Skripsi/Proposal. Kakak lagi butuh bantuan tugas yang mana nih biar saya arahkan paket yang paling cocok?';
   }
 
   if (intent === 'pembayaran') {
-    return 'Untuk pembayaran resmi JOKI.IN semuanya diproses aman lewat gateway Mayar ya Kak, jadi sudah mendukung QRIS, Virtual Account bank, dan e-wallet. Pastikan bayarnya selalu lewat link checkout resmi JOKI.IN supaya status pesanan langsung tercatat otomatis.';
+    return 'Untuk pembayaran resmi JOKI.IN semuanya diproses aman lewat gateway Mayar ya Kak (mendukung QRIS, Virtual Account bank, dan e-wallet). Saya tidak pernah membagikan nomor rekening pribadi di chat ini, jadi mohon jangan transfer ke pihak mana pun di luar kanal resmi JOKI.IN ya Kak.';
   }
 
   if (intent === 'alur_order') {
-    return 'Cara ordernya gampang banget kok Kak: tinggal pilih layanan di katalog JOKI.IN, isi detail brief dan deadline-nya, lalu lanjutkan Checkout Tamu (Guest Checkout) via Mayar tanpa perlu repot bikin akun atau login. Setelah bayar, simpan kode pesanannya untuk pantau progres ya Kak.';
+    const isClosingOrder = isRepeat || /\b(lanjutnya|mau order|oke.*order)\b/i.test(route.normalizedText);
+    if (isClosingOrder) {
+      const closingBase =
+        'Siap Kak! Untuk melanjutkan pemesanan sekarang, Kakak tinggal kirimkan rangkuman detail di bawah ini ke Admin resmi JOKI.IN (WA: +62 822-4504-6266) atau langsung isi di halaman Checkout Tamu jokiin.my.id untuk menerima penawaran dan konfirmasi slotnya:';
+      return `${closingBase}${buildOrderSummaryBlock(mem)}`;
+    }
+    const baseFlow =
+      'Cara ordernya gampang banget kok Kak: (1) pilih layanan di katalog jokiin.my.id atau kirim detail tugas, (2) isi brief, target deadline, serta unggah file (atau link Google Drive), (3) lanjutkan Checkout Tamu (Guest Checkout) via Mayar tanpa perlu login, lalu (4) simpan kode pesanan setelah pembayaran berhasil.';
+    if (mem.taskType || mem.volume || mem.deadlineText || mem.jurusan) {
+      return `${baseFlow}${buildOrderSummaryBlock(mem)}`;
+    }
+    return baseFlow;
   }
 
   if (intent === 'garansi') {
     if (route.detectedCatalogItems.includes('gemini_pro')) {
       return naturalCatalogSnippet('gemini_pro', kb, variant);
     }
-    return 'Garansi di JOKI.IN mengikuti produk yang Kakak pesan ya. Misalnya untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi 7 hari sejak pembelian kalau ada kendala akses sesuai ketentuan pemakaian. Tinggal siapkan bukti atau kode transaksi saat menghubungi admin ya Kak.';
+    return 'Garansi di JOKI.IN mengikuti layanan yang Kakak pesan ya. Kami menjamin hasil disusun sesuai brief dan ketentuan revisi tertulis, bukan menjanjikan nilai tertentu dari dosen. Untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi 7 hari sejak pembelian apabila terjadi kendala akses sesuai ketentuan pemakaian.';
   }
 
   if (intent === 'revisi') {
-    return 'Untuk layanan reguler (Makalah, PPT, Poster, CV) sudah termasuk maksimal 2x revisi minor sesuai brief awal ya Kak, sedangkan Edit & Revisi Karya Ilmiah maksimal 1x revisi. Khusus Cek Turnitin tidak ada revisi karena berupa laporan hasil pemeriksaan. Kalau ada tambahan di luar brief awal nanti bisa didiskusikan dengan admin.';
+    return 'Untuk layanan reguler (Makalah, PPT, Poster, CV) sudah termasuk maksimal 2x revisi minor sesuai brief awal ya Kak, dan Edit & Revisi Karya Ilmiah maksimal 1x revisi. Cek Turnitin tidak termasuk revisi karena berupa laporan hasil pemeriksaan. Untuk pengerjaan skripsi/bab khusus, kuota revisinya disampaikan tertulis oleh Admin sebelum pembayaran.';
   }
 
-  return kb.intents[intent] ?? kb.intents.out_of_scope;
+  if (intent === 'format_file') {
+    return 'Standarnya hasil dikirim dalam format dokumen yang bisa Kakak edit (Word/DOCX atau PPTX untuk presentasi) dan bisa disertai PDF bila diperlukan. Untuk layanan olah data, file output SPSS atau SmartPLS juga ikut dikirimkan ya Kak.';
+  }
+
+  if (intent === 'portofolio') {
+    return 'Saya tidak menyebutkan jumlah klien atau rating agar tidak keliru ya Kak. Namun Admin resmi JOKI.IN bisa mengirimkan contoh hasil pengerjaan yang sudah disamarkan identitasnya serta testimoni yang diizinkan dibagikan sesuai jenis tugas Kakak.';
+  }
+
+  if (intent === 'privasi') {
+    return 'Aman banget Kak. Identitas, nama kampus, dan isi tugas Kakak kami rahasiakan dan tidak dibagikan ke pihak lain maupun dipakai ulang untuk klien lain. Pemesanan juga bisa memakai Checkout Tamu tanpa membuat akun atau cukup memakai inisial.';
+  }
+
+  if (intent === 'deteksi_ai') {
+    return 'Pengerjaan dilakukan dan disunting oleh tim kami sesuai brief serta panduan penulisan kampus Kakak. Kalau kampus Kakak punya syarat khusus terkait pemeriksaan AI atau batas similarity, cantumkan saja di brief sejak awal supaya dicatat tim.';
+  }
+
+  if (intent === 'jam_operasional') {
+    return 'Website order jokiin.my.id dan chat asisten AI aktif 24 jam Kak. Untuk admin resmi manusia yang mengecek antrean dan memproses konsultasi lanjutan, jam aktifnya pukul 05.00 - 22.00 WIB setiap hari.';
+  }
+
+  return kb.intents[intent] ?? kb.intents.fallback_no_llm ?? kb.intents.out_of_scope;
 }
 
 export function composeNaturalCsReply(params: {

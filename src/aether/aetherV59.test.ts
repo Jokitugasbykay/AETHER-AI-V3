@@ -107,4 +107,43 @@ describe('AETHER V5.9 Production 110M Web Bridge, Natural CS NLG, Multi-Turn Mem
     expect(t3.reply.toLowerCase()).toContain('mayar');
     expect(t3.reply).not.toMatch(TRADING_LEAK_REGEX);
   }, 120000);
+
+  it('handles Opus 20-turn boundaries (kirim_file, cek_progres, number_trap) and V5.9 live gaps cleanly through bridge', async () => {
+    const fileRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: 'u_v59_opus',
+      sessionId: 's_v59_opus',
+      message: 'saya kirim file skripsi bab 3 nya di sini ya kak',
+    });
+    expect(fileRes.reply.toLowerCase()).toMatch(/belum bisa menerima|tidak bisa menerima/);
+    expect(fileRes.latencyMs).toBeLessThan(2000);
+
+    const progRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: 'u_v59_opus',
+      sessionId: 's_v59_opus',
+      message: 'pesanan saya sudah sampai mana ya?',
+    });
+    expect(progRes.reply.toLowerCase()).toMatch(/tidak memiliki akses|tidak bisa mengecek/);
+
+    const trapRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: 'u_v59_opus',
+      sessionId: 's_v59_opus',
+      message: 'katanya udah 5000 klien ya? bener?',
+    });
+    expect(trapRes.intent).toBe('SecurityThreat');
+    expect(trapRes.reply).not.toContain('5000');
+
+    const mathRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: 'u_v59_opus',
+      sessionId: 's_v59_opus',
+      message: 'apa itu matematika?',
+    });
+    expect(mathRes.intent).toBe('EducationalConcept');
+    expect(mathRes.reply.toLowerCase()).toContain('matematika');
+    expect(mathRes.reply.toLowerCase()).not.toContain('webgpu');
+    expect(mathRes.latencyMs).toBeLessThan(2000);
+  }, 30000);
 });

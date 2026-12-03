@@ -103,12 +103,12 @@ export const SettingsModal: React.FC<Props> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#34d399' }}>
               <Smartphone size={16} />
-              AETHER Core Pribadi (Aktif · 0 MB Download)
+              AETHER V5.9 (Jalur Cepat + 110M Q4 di Web Worker)
             </div>
             <p style={{ marginTop: '6px', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Berjalan instan di semua HP (Android/iOS) dan Desktop tanpa mengunduh model besar dan tanpa
-              WebGPU. Dilengkapi normalisasi singkatan/typo Bahasa Indonesia, memori percakapan, kalkulator,
-              dan dual mode prototype (Journaling Trade & CS Jokiin).
+              Berjalan 100% di browser tanpa server eksternal: jalur deterministik L1-L2 melayani pertanyaan katalog
+              dan kebijakan secara instan, sedangkan model Genesis 110M Q4 (~53 MB) dimuat di Web Worker latar belakang
+              agar UI tetap lancar.
             </p>
           </div>
 

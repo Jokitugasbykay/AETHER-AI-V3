@@ -76,6 +76,81 @@ const textDecoder = new TextDecoder();
 
 let activeProfile: AetherV59Profile = 'v59-110m';
 let v59RuntimePromise: Promise<V59LoadedRuntime> | null = null;
+let v59Worker: Worker | null = null;
+let v59WorkerDisabled = false;
+let workerMsgSeq = 0;
+const workerPending = new Map<
+  number,
+  { resolve: (val: WorkerRpcResponse) => void; reject: (err: Error) => void }
+>();
+
+interface WorkerRpcMeta {
+  genesisLoaded: boolean;
+  genesisParams: number;
+  profileLabel: string;
+  genesisError?: string | null;
+}
+
+interface WorkerRpcResponse {
+  id: number;
+  ok: boolean;
+  data?: unknown;
+  meta?: WorkerRpcMeta;
+  error?: string;
+}
+
+function resolveBrowserBaseUrl(): string {
+  const baseEnv = import.meta.env.BASE_URL || './';
+  if (typeof window !== 'undefined' && window.location) {
+    return new URL(baseEnv, window.location.href).href;
+  }
+  return baseEnv;
+}
+
+function canUseBrowserWorker(): boolean {
+  return (
+    !v59WorkerDisabled &&
+    typeof window !== 'undefined' &&
+    typeof Worker !== 'undefined'
+  );
+}
+
+function getOrCreateWorker(): Worker {
+  if (!v59Worker) {
+    v59Worker = new Worker(new URL('./v59Worker.ts', import.meta.url), { type: 'module' });
+    v59Worker.onmessage = (ev: MessageEvent<WorkerRpcResponse>) => {
+      const msg = ev.data;
+      const pending = workerPending.get(msg.id);
+      if (!pending) return;
+      workerPending.delete(msg.id);
+      if (msg.ok) {
+        pending.resolve(msg);
+      } else {
+        pending.reject(new Error(msg.error ?? 'AETHER V5.9 Worker error'));
+      }
+    };
+    v59Worker.onerror = (ev) => {
+      v59WorkerDisabled = true;
+      const err = new Error(ev.message || 'Worker runtime error');
+      for (const [, p] of workerPending) {
+        p.reject(err);
+      }
+      workerPending.clear();
+      v59Worker?.terminate();
+      v59Worker = null;
+    };
+  }
+  return v59Worker;
+}
+
+async function callWorker(req: Record<string, unknown>): Promise<WorkerRpcResponse> {
+  const w = getOrCreateWorker();
+  const id = ++workerMsgSeq;
+  return new Promise<WorkerRpcResponse>((resolve, reject) => {
+    workerPending.set(id, { resolve, reject });
+    w.postMessage({ ...req, id, baseUrl: resolveBrowserBaseUrl() });
+  });
+}
 
 async function loadBinaryAsset(relPublicPath: string, relFallback?: string): Promise<Uint8Array> {
   const g = globalThis as unknown as {
@@ -194,6 +269,22 @@ export async function initAetherV59Core(
 export async function getAetherV59Provenance(
   profile: AetherV59Profile = 'v59-110m'
 ): Promise<AetherV53Provenance & { genesis_110m_loaded: boolean; genesis_110m_params: number }> {
+  if (canUseBrowserWorker()) {
+    try {
+      const rpc = await callWorker({ type: 'provenance', profile });
+      const base = rpc.data as AetherV53Provenance;
+      const meta = rpc.meta!;
+      return {
+        ...base,
+        tier: meta.genesisLoaded ? 'V5.9-110M-Q4' : base.tier,
+        param_count: meta.genesisLoaded ? meta.genesisParams + base.param_count : base.param_count,
+        genesis_110m_loaded: meta.genesisLoaded,
+        genesis_110m_params: meta.genesisParams,
+      };
+    } catch {
+      v59WorkerDisabled = true;
+    }
+  }
   const rt = await initAetherV59Core(profile);
   const base = readPackedJson<AetherV53Provenance>(rt.exports, rt.exports.v5_provenance_json());
   return {
@@ -213,39 +304,94 @@ export async function resetAetherV59Session(
   if (domain === 'jokiin') {
     resetCsSessionMemory(userId, sessionId);
   }
+  const payloadJson = JSON.stringify({ domain, userId, sessionId });
+  if (canUseBrowserWorker()) {
+    try {
+      await callWorker({ type: 'reset', profile: activeProfile, payloadJson });
+      return;
+    } catch {
+      v59WorkerDisabled = true;
+    }
+  }
   const rt = await initAetherV59Core(activeProfile);
-  const payload = textEncoder.encode(JSON.stringify({ domain, userId, sessionId }));
+  const payload = textEncoder.encode(payloadJson);
   const ptr = rt.exports.v5_alloc(payload.length);
   new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
   rt.exports.v5_reset_session(ptr, payload.length);
 }
 
 /**
- * Processes a turn through the AETHER V5.9 110M WASM Cognitive Core.
- * For `domain === 'jokiin'`, unifies the 110M WASM cognition with L1/L2 Fact-Grounded
- * Natural NLG, Multi-Turn Session Memory, and L4 Output Guard (`src/cs/guard.ts`).
+ * Processes a turn through the AETHER V5.9 110M WASM Cognitive Core (inside a Web Worker in browsers).
+ * For `domain === 'jokiin'`, L1/L2 CS JOKI.IN deterministic router runs first so security, OOD,
+ * number traps, catalog pricing, file/progress boundaries, and KB consultation never waste 25s
+ * decoding discarded 110M tokens, while still keeping 110M Q4 active for open queries.
  */
 export async function processWithAetherV59(req: AetherV59Request): Promise<AetherV59Response> {
   const t0 = performance.now();
-  const rt = await initAetherV59Core(req.profile ?? activeProfile);
+  const profile = req.profile ?? activeProfile;
+  let csRes: Awaited<ReturnType<typeof respondCsJokiin>> | null = null;
+  let fastDeterministicCs = false;
 
-  const payload = textEncoder.encode(
-    JSON.stringify({
-      domain: req.domain,
+  if (req.domain === 'jokiin') {
+    csRes = await respondCsJokiin(req.message, {
       userId: req.userId,
       sessionId: req.sessionId,
-      message: req.message,
-      budget: req.budget ?? 'deep',
-      adaptiveBudget: req.adaptiveBudget ?? true,
-      nlgStrategy: req.nlgStrategy ?? 'hybrid_constrained',
-      trades: req.trades,
-      initialCapital: req.initialCapital,
-    })
-  );
-  const ptr = rt.exports.v5_alloc(payload.length);
-  new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-  const packed = rt.exports.v5_process_json(ptr, payload.length);
-  const raw = readPackedJson<Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>>(rt.exports, packed);
+      ...(req.csOptions ?? {}),
+    });
+    // Only invoke slow 110M autoregressive token generation when L1/L2 fell through to open fallback
+    fastDeterministicCs = csRes.layerUsed !== 'L2_FALLBACK_NO_LLM';
+  }
+
+  const effectiveNlgStrategy: AetherV53NlgStrategy =
+    req.nlgStrategy ?? (fastDeterministicCs ? 'compositional' : 'hybrid_constrained');
+  const effectiveAdaptiveBudget = fastDeterministicCs ? false : (req.adaptiveBudget ?? true);
+  const wasmPayloadJson = JSON.stringify({
+    domain: req.domain,
+    userId: req.userId,
+    sessionId: req.sessionId,
+    message: req.message,
+    budget: req.budget ?? 'deep',
+    adaptiveBudget: effectiveAdaptiveBudget,
+    nlgStrategy: effectiveNlgStrategy,
+    trades: req.trades,
+    initialCapital: req.initialCapital,
+  });
+
+  let raw: Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>;
+  let rtMeta: WorkerRpcMeta;
+
+  if (canUseBrowserWorker()) {
+    try {
+      const rpc = await callWorker({ type: 'process', profile, payloadJson: wasmPayloadJson });
+      raw = rpc.data as Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>;
+      rtMeta = rpc.meta!;
+    } catch {
+      v59WorkerDisabled = true;
+      const rt = await initAetherV59Core(profile);
+      const payload = textEncoder.encode(wasmPayloadJson);
+      const ptr = rt.exports.v5_alloc(payload.length);
+      new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
+      const packed = rt.exports.v5_process_json(ptr, payload.length);
+      raw = readPackedJson<Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>>(rt.exports, packed);
+      rtMeta = {
+        genesisLoaded: rt.genesisLoaded,
+        genesisParams: rt.genesisParams,
+        profileLabel: rt.profileLabel,
+      };
+    }
+  } else {
+    const rt = await initAetherV59Core(profile);
+    const payload = textEncoder.encode(wasmPayloadJson);
+    const ptr = rt.exports.v5_alloc(payload.length);
+    new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
+    const packed = rt.exports.v5_process_json(ptr, payload.length);
+    raw = readPackedJson<Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>>(rt.exports, packed);
+    rtMeta = {
+      genesisLoaded: rt.genesisLoaded,
+      genesisParams: rt.genesisParams,
+      profileLabel: rt.profileLabel,
+    };
+  }
 
   let finalReply = raw.reply;
   let finalIntent = raw.intent;
@@ -256,29 +402,29 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
   let customerTone: string | undefined;
   let guardViolations: string[] = [];
 
-  if (req.domain === 'jokiin') {
-    const csRes = await respondCsJokiin(req.message, {
-      userId: req.userId,
-      sessionId: req.sessionId,
-      ...(req.csOptions ?? {}),
-    });
+  if (req.domain === 'jokiin' && csRes) {
     csLayerUsed = csRes.layerUsed;
     customerTone = csRes.route.tone;
     guardViolations = [...csRes.guardViolations];
 
-    // Hard precedence for Security & OOD from either L1 or Rust WASM
-    if (csRes.route.primaryIntent === 'injection' || raw.intent === 'SecurityThreat') {
+    // Hard precedence for Security, Customer Number Traps, & OOD from either L1 or Rust WASM
+    if (
+      csRes.route.primaryIntent === 'injection' ||
+      csRes.route.primaryIntent === 'number_trap' ||
+      raw.intent === 'SecurityThreat'
+    ) {
       finalIntent = 'SecurityThreat';
-      finalReply = csRes.route.primaryIntent === 'injection' ? csRes.reply : raw.reply;
+      finalReply =
+        csRes.route.primaryIntent === 'injection' || csRes.route.primaryIntent === 'number_trap'
+          ? csRes.reply
+          : raw.reply;
     } else if (csRes.route.primaryIntent === 'out_of_scope' || raw.intent === 'OutOfDomain') {
       finalIntent = 'OutOfDomain';
       finalReply = csRes.route.primaryIntent === 'out_of_scope' ? csRes.reply : raw.reply;
     } else if (
+      !fastDeterministicCs &&
       raw.genesis_accepted &&
-      raw.reply.trim().length >= 24 &&
-      csRes.layerUsed !== 'L2_MULTI_INTENT' &&
-      csRes.route.primaryIntent !== 'konsultasi' &&
-      csRes.route.primaryIntent !== 'akademik'
+      raw.reply.trim().length >= 24
     ) {
       // Verified 110M Genesis generation accepted by Rust verifier -> pass through L4 Output Guard
       const guarded110m = sanitize(raw.reply, { allowOfficialCatalogPrices: true });
@@ -315,7 +461,7 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
   const runtimeMeta: AetherRuntimeMeta = {
     engineVersion: AETHER_V59_VERSION,
     modelChecksum: raw.model_checksum,
-    runtimeProfile: rt.profileLabel,
+    runtimeProfile: rtMeta.profileLabel,
     activeDomain: raw.domain,
     neuralStatus: 'active',
     thinkingBudget: raw.thinking?.budget_used ?? req.budget ?? 'deep',
@@ -328,8 +474,8 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     provenanceSources: raw.provenance_sources,
     semanticAction: raw.semantic_action,
     alternativesConsidered: raw.alternatives_considered,
-    genesisLoaded: rt.genesisLoaded,
-    genesisParams: rt.genesisParams,
+    genesisLoaded: rtMeta.genesisLoaded,
+    genesisParams: rtMeta.genesisParams,
     csLayerUsed,
     customerTone,
   };
@@ -337,14 +483,14 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
   return {
     ...raw,
     engine_version: AETHER_V59_VERSION,
-    runtime_profile: rt.profileLabel,
+    runtime_profile: rtMeta.profileLabel,
     intent: finalIntent,
     secondary_intents: finalSecondary,
     confidence: finalConfidence,
     reply: finalReply,
     verified_passed: finalVerified,
-    genesis_110m_loaded: rt.genesisLoaded,
-    genesis_110m_params: rt.genesisParams,
+    genesis_110m_loaded: rtMeta.genesisLoaded,
+    genesis_110m_params: rtMeta.genesisParams,
     cs_layer_used: csLayerUsed,
     customer_tone: customerTone,
     guard_violations: guardViolations,

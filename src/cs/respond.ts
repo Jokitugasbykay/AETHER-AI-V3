@@ -166,12 +166,15 @@ export async function respondCsJokiin(
     ...memoryBefore,
     jurusan: route.memoryPatch.jurusan ?? memoryBefore.jurusan,
     taskType: route.memoryPatch.taskType ?? memoryBefore.taskType,
+    bab: route.memoryPatch.bab ?? memoryBefore.bab,
+    volume: route.memoryPatch.volume ?? memoryBefore.volume,
+    deadlineText: route.memoryPatch.deadlineText ?? memoryBefore.deadlineText,
     deadlineUrgency: route.memoryPatch.deadlineUrgency ?? memoryBefore.deadlineUrgency,
     painPoint: route.memoryPatch.painPoint ?? memoryBefore.painPoint,
   };
 
-  // L1 Pre-classifier Security Block
-  if (route.primaryIntent === 'injection') {
+  // L1 Pre-classifier Security Block or Customer-Injected Number Trap
+  if (route.primaryIntent === 'injection' || route.primaryIntent === 'number_trap') {
     const rawReply = composeNaturalCsReply({ route, kb, memory: effectiveMemory });
     const guarded = sanitize(rawReply, { allowOfficialCatalogPrices: true });
     const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
@@ -234,12 +237,21 @@ export async function respondCsJokiin(
     'sapaan',
     'harga',
     'layanan',
+    'deadline',
+    'express',
     'pembayaran',
     'dp',
     'diskon',
     'garansi',
     'revisi',
     'alur_order',
+    'kirim_file',
+    'cek_progres',
+    'format_file',
+    'portofolio',
+    'privasi',
+    'deteksi_ai',
+    'jam_operasional',
     'plagiarisme',
     'komplain_hasil',
     'komplain_telat',

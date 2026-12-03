@@ -187,10 +187,10 @@ export const AetherEvaluationPanel: React.FC<Props> = ({ liveTelemetry }) => {
             <Layers size={17} color="#34d399" />
             <div>
               <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
-                Audit Held-Out Independen (332 Kasus Nyata: V4 Baseline vs V4.1 Rust/WASM)
+                Benchmark Internal Held-Out (332 Kasus Nyata: V4 Baseline vs WASM Core)
               </h3>
               <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Dataset terpisah yang tidak dipakai saat melatih bobot Neural MLP maupun menyusun aturan.
+                Benchmark internal menggunakan evaluator terpasang; dataset terpisah yang tidak dipakai melatih bobot Neural MLP.
               </p>
             </div>
           </div>
@@ -372,12 +372,12 @@ export const AetherEvaluationPanel: React.FC<Props> = ({ liveTelemetry }) => {
         >
           <div style={{ background: 'var(--bg-card)', borderRadius: '10px', padding: '12px' }}>
             <strong style={{ color: '#34d399', display: 'block', marginBottom: '4px' }}>
-              V4.1 Aktif: Rust + WASM Core (~298 KB gzip)
+              V5.9 Aktif: Rust + WASM + 110M Q4 (Web Worker)
             </strong>
-            Menggabungkan normalizer morfologi & slang Indonesia, syntactic negation parser, Neural MLP
-            terlatih pada corpus terpisah, serta pragmatic response synthesizer berbasis fakta katalog resmi.
+            Menggabungkan jalur deterministik L1-L2 (katalog resmi, security & OOD gate, memori 20-giliran) dengan
+            model Genesis 110M Q4 (~53 MB) di Web Worker serta L4 Output Guard agar bebas halusinasi harga.
             <div style={{ marginTop: '6px', color: '#fbbf24' }}>
-              Keterbatasan: bukan generative LLM bebas (fokus tetap pada layanan & kebijakan JOKI.IN).
+              Keterbatasan: tidak mengakses database order live maupun menerima unggahan file langsung di chat.
             </div>
           </div>
           <div style={{ background: 'var(--bg-card)', borderRadius: '10px', padding: '12px' }}>

@@ -51,55 +51,55 @@ const CS_SERVICES: CSServiceItem[] = [
     id: 'makalah',
     name: 'Makalah / Essay / Ringkasan',
     keywords: ['makalah', 'essay', 'esai', 'artikel', 'paper', 'jurnal', 'ringkasan', 'resume', 'rangkuman', 'skripsi', 'bab'],
-    priceStart: 'mulai Rp35.000 (simulasi)',
-    etaNormal: '1-3 hari kerja',
-    etaExpress: '6-24 jam (prioritas)',
-    note: 'Termasuk kerapian format, daftar pustaka, dan pengecekan alur penulisan.',
+    priceStart: 'Rp2.000 / lembar (min. 10 lembar) untuk Makalah; Rp8.000 / lembar untuk Artikel',
+    etaNormal: '1-2 hari kerja',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
+    note: 'Termasuk kerapian format, daftar pustaka, dan maksimal 2x revisi minor sesuai brief awal.',
   },
   {
     id: 'ppt',
     name: 'Presentasi / PowerPoint (PPT)',
     keywords: ['ppt', 'powerpoint', 'presentasi', 'slide', 'canva', 'deck'],
-    priceStart: 'mulai Rp30.000 (simulasi)',
-    etaNormal: '1-2 hari kerja',
-    etaExpress: '4-12 jam (prioritas)',
-    note: 'Desain visual rapi, poin ringkas siap presentasi, tersedia format PPTX/PDF/Canva.',
+    priceStart: 'mulai Rp13.000',
+    etaNormal: '1 hari kerja',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
+    note: 'Desain visual rapi, poin ringkas siap presentasi, file editable (maksimal 2x revisi minor).',
   },
   {
     id: 'coding',
     name: 'Tugas Coding / Web / Praktikum IT',
     keywords: ['coding', 'ngoding', 'program', 'web', 'website', 'aplikasi', 'python', 'javascript', 'react', 'php', 'laravel', 'java', 'cpp', 'sql', 'database', 'praktikum'],
-    priceStart: 'mulai Rp50.000 (simulasi)',
-    etaNormal: '1-4 hari kerja',
-    etaExpress: '12-24 jam (tergantung kompleksitas)',
+    priceStart: 'sesuai detail brief & konfirmasi Admin resmi',
+    etaNormal: 'sesuai kompleksitas & kesepakatan',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
     note: 'Kode bersih, bisa dijalankan, disertai panduan singkat cara run.',
   },
   {
     id: 'desain',
     name: 'Desain Poster / Infografis / CV',
     keywords: ['desain', 'design', 'poster', 'infografis', 'banner', 'cv', 'portofolio', 'flyer', 'brosur'],
-    priceStart: 'mulai Rp25.000 (simulasi)',
-    etaNormal: '1-2 hari kerja',
-    etaExpress: '4-12 jam (prioritas)',
-    note: 'Resolusi tajam, warna selaras, file siap cetak atau unggah.',
+    priceStart: 'Rp10.000 (Pembuatan CV ATS) / mulai Rp45.000 (Poster)',
+    etaNormal: '1 hari kerja',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
+    note: 'Resolusi tajam, file siap cetak atau unggah, termasuk maksimal 2x revisi minor.',
   },
   {
     id: 'data',
     name: 'Olah Data / Excel / Statistik',
-    keywords: ['excel', 'spreadsheet', 'spss', 'statistik', 'olah data', 'hitung data', 'grafik', 'akuntansi'],
-    priceStart: 'mulai Rp45.000 (simulasi)',
-    etaNormal: '1-3 hari kerja',
-    etaExpress: '6-24 jam (prioritas)',
-    note: 'Rumus otomatis rapi dan disertai penjelasan hasil interpretasi data.',
+    keywords: ['excel', 'spreadsheet', 'spss', 'smartpls', 'statistik', 'olah data', 'hitung data', 'grafik', 'akuntansi'],
+    priceStart: 'sesuai jumlah variabel & konfirmasi Admin resmi',
+    etaNormal: 'sesuai kompleksitas & kesepakatan',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
+    note: 'Hasil analisis statistik disertai output SPSS/SmartPLS dan penjelasan interpretasi data.',
   },
   {
     id: 'revisi_doc',
-    name: 'Proofreading / Rapikan Format Dokumen',
-    keywords: ['rapikan', 'format', 'daftar isi', 'margin', 'proofread', 'parafrase', 'parafrasa', 'editing'],
-    priceStart: 'mulai Rp20.000 (simulasi)',
-    etaNormal: '1 hari kerja',
-    etaExpress: '3-8 jam (prioritas)',
-    note: 'Perapian halaman, heading otomatis, daftar isi/tabel, dan ejaan PUEBI.',
+    name: 'Edit Karya Ilmiah / Cek Turnitin / Parafrase',
+    keywords: ['rapikan', 'format', 'daftar isi', 'margin', 'proofread', 'parafrase', 'parafrasa', 'editing', 'turnitin'],
+    priceStart: 'Rp10.000 (Cek Turnitin PDF) / mulai Rp60.000 (Edit Karya Ilmiah)',
+    etaNormal: '1-2 jam (Turnitin) / 1 hari kerja (Editing)',
+    etaExpress: 'sesuai konfirmasi Admin resmi',
+    note: 'Perapian halaman, heading otomatis, daftar isi/tabel, dan pengecekan orisinalitas.',
   },
 ];
 
@@ -635,16 +635,14 @@ function handleCSJokiinMode(
       reply: `Siap ${callName}! Saya sudah catat kebutuhan awal kamu untuk **${matchedService.name}**:
 
 - **Layanan Terdeteksi:** ${matchedService.name}
-- **Estimasi Harga (Simulasi):** ${matchedService.priceStart}
-- **Opsi Waktu:** Normal ${matchedService.etaNormal} / Ekspres ${matchedService.etaExpress}
+- **Referensi Tarif Resmi:** ${matchedService.priceStart}
+- **Estimasi Waktu:** ${matchedService.etaNormal} (kebutuhan mendesak: ${matchedService.etaExpress})
 - **Catatan Kamu:** "${rawTrimmed}"
 
-Untuk lanjut hitung estimasi pastinya, kirim detail singkat ini ya ${callName}:
+Untuk cek ketersediaan slot & estimasi pastinya, kirim detail singkat ini ke Admin resmi atau melalui Checkout Tamu di jokiin.my.id ya ${callName}:
 1. **Topik / instruksi tugas** (atau file rubrik/soal)
 2. **Jumlah halaman / slide / fitur**
-3. **Jam & tanggal deadline pasti**
-
-*(Mode Prototype CS Jokiin: data tarif & alur ini berupa simulasi sebelum disambungkan ke database order asli.)*`,
+3. **Jam & tanggal deadline pasti**`,
       followUps: ['Bagaimana alur pembayarannya?', 'Apakah ada garansi revisi?', 'Apakah privasi data aman?'],
     };
   }
@@ -671,13 +669,11 @@ Untuk lanjut hitung estimasi pastinya, kirim detail singkat ini ya ${callName}:
   ) {
     return {
       intent: 'cs_complaint',
-      reply: `Mohon maaf atas ketidaknyamanannya ya ${callName}. Saya bantu arahkan secepatnya!
+      reply: `Mohon maaf atas ketidaknyamanannya ya ${callName}. Saya tidak memiliki akses ke database pesanan secara langsung, jadi untuk cek status pesanan atau tindak lanjut kendala, silakan hubungi **Admin Resmi JOKI.IN** (05.00 - 22.00 WIB) dengan menyertakan:
+- **Nomor Order / Nama & Email Pemesan**
+- **Ringkasan kendala atau bagian yang perlu ditinjau**
 
-Kalau ingin cek status pesanan, kendala hasil, atau langsung terhubung ke **Admin Manusia**, tolong kirimkan:
-- **Nomor Order / Nama Pemesan**
-- **Ringkasan kendala atau revisi yang dibutuhkan**
-
-Tim admin akan langsung menindaklanjuti sesuai prioritas deadline kamu. Ada detail yang mau dicatat sekarang ${callName}?`,
+Tim admin akan langsung menindaklanjuti sesuai prioritas deadline kamu. Ada detail yang mau dicatat dulu ${callName}?`,
       followUps: ['Bagaimana kebijakan revisi?', 'Jam operasional CS kapan saja?', 'Lihat daftar layanan'],
     };
   }
@@ -697,10 +693,10 @@ Tim admin akan langsung menindaklanjuti sesuai prioritas deadline kamu. Ada deta
   ) {
     return {
       intent: 'cs_revision',
-      reply: `Tenang saja ${callName}, untuk **Garansi Revisi & Kualitas (Simulasi SOP Jokiin)**:
-- **Garansi Revisi Minor:** Gratis 1-2x revisi sesuai brief awal dalam 3 hari setelah file dikirim.
-- **Orisinalitas:** Dikerjakan manual sesuai instruksi/rubrik (bukan copy-paste mentah), bisa request cek kerapian & parafrase.
-- **Revisi di Luar Brief Awal:** Tetap bisa dibantu dengan penyesuaian estimasi waktu dan biaya secara transparan di awal.
+      reply: `Tenang saja ${callName}, berikut **Ketentuan Garansi Revisi & Kualitas Resmi JOKI.IN**:
+- **Layanan Reguler (Makalah, PPT, Poster, CV):** Maksimal **2x revisi minor** sesuai brief awal (Edit Karya Ilmiah maks. **1x revisi**).
+- **Orisinalitas:** Dikerjakan sesuai instruksi/rubrik; Cek Turnitin resmi tersedia seharga **Rp10.000** (hasil PDF, tanpa manipulasi skor atau janji similarity 0%).
+- **Garansi Produk Digital (Gemini Pro 18 Bulan):** Berlaku **7 hari** sejak pembelian sesuai ketentuan pemakaian.
 
 Mau lanjut konsultasi brief tugasnya ${callName}?`,
       followUps: ['Cara order dan format brief', 'Cek estimasi harga layanan', 'Apakah privasi aman?'],
@@ -723,12 +719,10 @@ Mau lanjut konsultasi brief tugasnya ${callName}?`,
   ) {
     return {
       intent: 'cs_privacy',
-      reply: `Keamanan dan privasi klien adalah prioritas utama di **Jokiin**, ${callName}:
-- **Data Rahasia 100%:** Nama, kampus/instansi, dan file tugas tidak pernah dipublikasikan atau dibagikan ke pihak lain.
-- **Pembayaran Bertahap:** Bisa sistem DP dulu saat mulai dan pelunasan setelah preview progres disetujui.
-- **Transparan:** Estimasi biaya, progres pengerjaan, dan tenggat waktu dikonfirmasi jelas sejak awal.
-
-Ada layanan tertentu yang lagi kamu butuhkan hari ini?`,
+      reply: `Keamanan dan privasi klien adalah prioritas utama di **JOKI.IN**, ${callName}:
+- **Data Rahasia:** Identitas, kampus, dan isi tugas tidak dibagikan ke pihak lain atau dipakai ulang.
+- **Gateway Resmi:** Pembayaran hanya melalui checkout resmi **Mayar** (QRIS, Virtual Account, e-wallet) dengan bukti transaksi tercatat.
+- **Transparan:** Estimasi biaya, cakupan revisi, dan tenggat dikonfirmasi jelas sejak awal oleh Admin resmi.`,
       followUps: ['Lihat daftar layanan Jokiin', 'Bagaimana cara pembayaran?', 'Cara order tugas'],
     };
   }
@@ -751,12 +745,10 @@ Ada layanan tertentu yang lagi kamu butuhkan hari ini?`,
   ) {
     return {
       intent: 'cs_payment',
-      reply: `Untuk **Metode & Alur Pembayaran (Simulasi CS Jokiin)**, ${callName}:
-- **Metode:** QRIS, Transfer Bank, dan E-Wallet (DANA/OVO/GoPay).
-- **Skema Aman:** DP **50%** di awal setelah deal estimasi, lalu pelunasan **50%** setelah preview hasil selesai sebelum file final dikirim.
-- **Konfirmasi:** Cukup kirim bukti transfer agar order langsung masuk antrean pengerjaan.
-
-Mau saya bantu buatkan format ordernya sekarang?`,
+      reply: `Untuk **Metode & Alur Pembayaran Resmi JOKI.IN**, ${callName}:
+- **Gateway Resmi:** Pembayaran diproses lewat **Mayar** (mendukung QRIS, Virtual Account bank, dan e-wallet).
+- **Ketentuan Pembayaran:** Layanan reguler dibayar penuh saat checkout Mayar. Untuk paket khusus atau pertanyaan soal DP, wajib konfirmasi langsung dengan **Admin Resmi JOKI.IN** sebelum transaksi.
+- **Keamanan:** Saya tidak pernah membagikan nomor rekening pribadi di chat ini.`,
       followUps: ['Buatkan format order', 'Lihat daftar layanan & estimasi harga', 'Kebijakan revisi'],
     };
   }
@@ -767,13 +759,13 @@ Mau saya bantu buatkan format ordernya sekarang?`,
     (activeService || ctx.lastTopic.startsWith('cs_') || hasOrderIntent || normalized.includes('deadline'))
   ) {
     const svcInfo = activeService
-      ? `Untuk **${activeService.name}**, estimasi normal **${activeService.etaNormal}** dan opsi ekspres **${activeService.etaExpress}**.`
-      : 'Estimasi normal pengerjaan **1-3 hari kerja**, dan tersedia jalur **Ekspres (4-24 jam)** untuk deadline mepet.';
+      ? `Untuk **${activeService.name}**, estimasi normal **${activeService.etaNormal}** dan untuk deadline mepet (${activeService.etaExpress}) perlu cek antrean dulu.`
+      : 'Estimasi waktu bergantung pada jenis dan volume tugas, sedangkan slot deadline mepet perlu konfirmasi antrean Admin resmi terlebih dahulu.';
     return {
       intent: 'cs_deadline',
-      reply: `Bisa dibantu kok ${callName}! ${svcInfo}
+      reply: `Bisa kita cek dulu ke Admin ya ${callName}. ${svcInfo}
 
-Untuk deadline mepet (hari ini/besok), biasanya ada penyesuaian biaya prioritas agar langsung dikerjakan tanpa antre. Kirim saja jenis tugas + jam deadlinenya, biar saya cek estimasinya dulu ya!`,
+Admin memproses konfirmasi slot pukul **05.00 - 22.00 WIB** (website order buka 24 jam). Kirimkan jenis tugas, jumlah halaman, dan jam deadlinenya agar saya siapkan ringkasan untuk dicek Admin.`,
       followUps: ['Lihat estimasi harga', 'Buatkan format order', 'Hubungkan ke admin manusia'],
     };
   }
@@ -783,13 +775,13 @@ Untuk deadline mepet (hari ini/besok), biasanya ada penyesuaian biaya prioritas 
     if (matchedService) {
       return {
         intent: 'cs_price_detail',
-        reply: `Berikut **Estimasi Harga ${matchedService.name} (Simulasi CS Jokiin)**, ${callName}:
-- **Tarif Awal:** ${matchedService.priceStart}
+        reply: `Berikut **Referensi Tarif Resmi ${matchedService.name}**, ${callName}:
+- **Tarif Katalog:** ${matchedService.priceStart}
 - **Estimasi Normal:** ${matchedService.etaNormal}
-- **Opsi Ekspres:** ${matchedService.etaExpress}
+- **Kebutuhan Mendesak:** ${matchedService.etaExpress}
 - **Keterangan:** ${matchedService.note}
 
-Harga pastinya menyesuaikan jumlah halaman/slide, tingkat kesulitan, dan deadline ya. Mau sekalian kirim brief untuk cek estimasi detail?`,
+Untuk kebutuhan di luar standar katalog atau konfirmasi biaya pastinya, Admin resmi JOKI.IN akan memberi penawaran tertulis setelah melihat detail tugas kamu.`,
         followUps: ['Kalau deadline besok bisa?', 'Buatkan format order', 'Lihat semua layanan'],
       };
     }
@@ -800,12 +792,12 @@ Harga pastinya menyesuaikan jumlah halaman/slide, tingkat kesulitan, dan deadlin
 
     return {
       intent: 'cs_price',
-      reply: `### Daftar Estimasi Harga Layanan (Simulasi CS Jokiin)
+      reply: `### Ringkasan Tarif Resmi Katalog JOKI.IN
 
-Halo ${callName}, berikut kisaran tarif prototype layanan kami:
+Halo ${callName}, berikut referensi tarif resmi layanan kami:
 ${priceLines}
 
-*Catatan: Harga akhir disesuaikan dengan panjang tugas, rubrik, dan tenggat waktu. Kamu lagi butuh layanan yang mana?*`,
+*Catatan: Untuk tugas di luar daftar standar di atas, Admin resmi akan mengonfirmasi penawaran sesuai kompleksitas dan deadline.*`,
       followUps: ['Tanya harga joki PPT', 'Kalau deadline besok bisa?', 'Cara order tugas'],
     };
   }
@@ -819,8 +811,8 @@ ${priceLines}
       return {
         intent: 'cs_service_detail',
         reply: `Bisa banget ${callName}! Kami melayani **${matchedService.name}**:
-- **Estimasi Biaya (Simulasi):** ${matchedService.priceStart}
-- **Waktu Pengerjaan:** Normal ${matchedService.etaNormal} | Ekspres ${matchedService.etaExpress}
+- **Referensi Tarif:** ${matchedService.priceStart}
+- **Waktu Pengerjaan:** ${matchedService.etaNormal} (${matchedService.etaExpress})
 - **Yang Didapat:** ${matchedService.note}
 
 Kalau mau langsung konsultasi atau pesan, cukup infoin topik dan deadlinenya ya!`,
@@ -831,9 +823,9 @@ Kalau mau langsung konsultasi atau pesan, cukup infoin topik dan deadlinenya ya!
     const lines = CS_SERVICES.map((s, i) => `${i + 1}. **${s.name}** - ${s.priceStart}`).join('\n');
     return {
       intent: 'cs_services',
-      reply: `### Daftar Layanan Jokiin (Mode Prototype CS)
+      reply: `### Daftar Layanan Resmi JOKI.IN
 
-Halo ${callName}, ini daftar layanan yang bisa saya bantu tangani:
+Halo ${callName}, ini daftar layanan yang bisa saya bantu arahkan:
 ${lines}
 
 Kamu lagi butuh bantuan untuk tugas yang mana nih? Tulis saja topiknya!`,
@@ -845,15 +837,15 @@ Kamu lagi butuh bantuan untuk tugas yang mana nih? Tulis saja topiknya!`,
   if (hasOrderIntent || hasFuzzyMatch(tokens, normalized, ['cara pesan', 'cara order', 'alur order', 'format order', 'mulai order'])) {
     return {
       intent: 'cs_order',
-      reply: `### Alur Pemesanan Jokiin (Simulasi CS)
+      reply: `### Alur Pemesanan Resmi JOKI.IN
 
 Gampang banget ${callName}, cuma 4 langkah:
-1. **Kirim Brief:** Jenis tugas, topik/soal, jumlah halaman/slide, dan deadline.
-2. **Konfirmasi Estimasi:** Saya hitung estimasi biaya & waktu pengerjaan yang transparan.
-3. **DP & Pengerjaan:** DP 50% untuk mulai, lalu kamu dapat update progres berkala.
-4. **Preview & Pelunasan:** Cek hasil preview, pelunasan 50%, lalu file final dikirim + garansi revisi.
+1. **Pilih Layanan & Isi Brief:** Tentukan jenis tugas, topik/soal, jumlah halaman/slide, dan deadline (bisa lewat Checkout Tamu tanpa login di jokiin.my.id).
+2. **Konfirmasi Detail:** Pastikan kontak WA (+62/+60) & Gmail aktif, dan unggah file pendukung (maks. 10 file / 50 MB atau link Drive).
+3. **Pembayaran Resmi Mayar:** Selesaikan pembayaran lewat link Mayar (QRIS, Virtual Account, atau e-wallet).
+4. **Pengerjaan & Revisi:** Simpan kode pesanan, hasil dikirim sesuai jadwal, dan masuk masa revisi sesuai ketentuan layanan.
 
-**Format Order Cepat (tinggal copy & isi):**
+**Format Ringkasan Order (tinggal copy & isi):**
 - Jenis Tugas: ...
 - Topik / Instruksi: ...
 - Jumlah Halaman / Slide: ...
@@ -866,7 +858,7 @@ Gampang banget ${callName}, cuma 4 langkah:
   if (hasFuzzyMatch(tokens, normalized, ['jam buka', 'operasional', 'buka jam', 'tutup jam', 'online'])) {
     return {
       intent: 'cs_hours',
-      reply: `**AETHER CS Jokiin** aktif **24 jam** untuk konsultasi cepat dan penerimaan brief, ${callName}. Untuk konfirmasi admin manusia dan pengerjaan intensif biasanya paling responsif pukul **08.00 - 22.00 WIB**. Mau konsultasi tugas sekarang?`,
+      reply: `Website order JOKI.IN (jokiin.my.id) dan chat asisten AI buka **24 jam**, ${callName}. Untuk respons **Admin resmi manusia**, jam operasionalnya pukul **05.00 - 22.00 WIB**. Mau konsultasi tugas sekarang?`,
       followUps: ['Lihat daftar layanan', 'Cek estimasi harga', 'Cara order'],
     };
   }

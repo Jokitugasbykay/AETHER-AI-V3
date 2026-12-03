@@ -1,8 +1,8 @@
-# AETHER AI V3
+# AETHER AI V5.9
 
-**Standalone On-Device Quantitative Trading Intelligence Assistant**
+**On-Device CS JOKI.IN + Quantitative Trading Intelligence Assistant (Rust/WASM + 110M Q4 Worker)**
 
-AETHER AI V3 adalah prototype asisten kecerdasan kuantitatif trading journal berbasis peramban (web) mandiri yang dirancang dari nol (greenfield development). Aplikasi ini melakukan komputasi statistik trading secara deterministik murni di sisi browser dan memanfaatkan akselerasi hardware WebGPU melalui WebLLM untuk penalaran inferensi bahasa alami tanpa perantara server cloud.
+AETHER AI V5.9 adalah asisten cerdas berbasis peramban (web) mandiri dengan dua mode terisolasi (`CS JOKI.IN` dan `Jurnal Trading`). Mode CS JOKI.IN menggabungkan L1-L2 jalur cepat deterministik (katalog resmi, security & OOD gate, memori percakapan 20-giliran), model Genesis 110M Q4 (`~53 MB`, dimuat di Web Worker agar UI tetap lancar), serta L4 Output Guard untuk mencegah halusinasi harga maupun kebocoran lintas domain.
 
 ---
 

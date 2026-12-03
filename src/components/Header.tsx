@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
 
     return (
       <span
-        title="Engine pribadi ringan tanpa download model besar, berjalan instan di HP maupun Desktop"
+        title="AETHER V5.9: jalur cepat deterministik + model 110M Q4 (53 MB) dimuat di Web Worker tanpa blokir UI"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
         }}
       >
         <Smartphone size={13} />
-        AETHER Core · 0 MB (Mobile-Ready)
+        AETHER V5.9 · 110M Q4 (Worker)
       </span>
     );
   };
@@ -153,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
                 borderRadius: '4px',
               }}
             >
-              V4.1 WASM · JOKI.IN + TRADING
+              V5.9 WASM · JOKI.IN + TRADING
             </span>
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>

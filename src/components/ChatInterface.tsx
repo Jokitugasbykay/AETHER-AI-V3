@@ -361,7 +361,7 @@ export const ChatInterface: React.FC<Props> = ({
                 fontWeight: 500,
               }}
             >
-              Simulasi CS Aktif · 24/7
+              CS JOKI.IN Aktif · 24/7
             </span>
           )}
         </div>
@@ -435,13 +435,13 @@ export const ChatInterface: React.FC<Props> = ({
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
                 {personaMode === 'cs_jokiin'
-                  ? 'AETHER AI V4.1 · Customer Service JOKI.IN'
-                  : 'AETHER Pribadi · Prototype Journaling Trade'}
+                  ? 'AETHER AI V5.9 · Customer Service JOKI.IN'
+                  : 'AETHER V5.9 · Prototype Journaling Trade'}
               </h3>
               <p style={{ fontSize: '12px', lineHeight: 1.55, color: 'var(--text-muted)' }}>
                 {personaMode === 'cs_jokiin'
-                  ? 'Asisten AI resmi JOKI.IN berbasis Rust + WebAssembly (~298 KB gzip, ramah mobile) dengan Neural MLP, syntactic negation, memori terisolasi, dan validasi kebijakan.'
-                  : 'Engine pribadi ringan 0 MB (ramah HP/mobile). Paham singkatan/typo chat, ingat konteks obrolan, hitung cepat, dan analisis data simulasi instan.'}
+                  ? 'Asisten AI resmi JOKI.IN (V5.9: jalur cepat deterministik + 110M Q4 di Web Worker) dengan memori multi-turn, L1-L4 Guardrails, dan jawaban berbasis katalog resmi.'
+                  : 'Asisten analitik trading berbasis Rust + WASM dengan kalkulasi metrik deterministik, memori percakapan, dan deteksi sesi/pair instan.'}
               </p>
             </div>
 
@@ -562,11 +562,13 @@ export const ChatInterface: React.FC<Props> = ({
                           fontWeight: 500,
                         }}
                       >
-                        {m.meta?.modelId === 'aether-v4.1-wasm'
-                          ? `AETHER V4.1 WASM · ${m.meta?.durationMs ?? 1}ms`
-                          : m.isFallback
-                            ? `AETHER Core · ${m.meta?.durationMs ?? 1}ms`
-                            : 'WebLLM Opsional'}
+                        {m.meta?.modelId?.startsWith('aether-v5.9')
+                          ? `AETHER V5.9 · ${m.meta?.durationMs ?? 1}ms`
+                          : m.meta?.modelId?.startsWith('aether-v')
+                            ? `AETHER WASM · ${m.meta?.durationMs ?? 1}ms`
+                            : m.isFallback
+                              ? `AETHER Core · ${m.meta?.durationMs ?? 1}ms`
+                              : 'WebLLM Opsional'}
                       </span>
                     </div>
                     {m.content && (
@@ -757,6 +759,26 @@ export const ChatInterface: React.FC<Props> = ({
               />
             </div>
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{loadingProgress.text}</span>
+          </div>
+        )}
+
+        {engineStatus === 'generating' && (
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              alignSelf: 'flex-start',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '12px',
+              padding: '8px 12px',
+              fontSize: '12px',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <RefreshCw size={13} />
+            <span>AETHER V5.9 sedang menyiapkan jawaban...</span>
           </div>
         )}
 

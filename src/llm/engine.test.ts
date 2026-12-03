@@ -168,7 +168,8 @@ describe('AETHER LLM Engine Guardrails & Privacy Boundaries', () => {
     const csOrder = runAetherCore('mau joki makalah 5 halaman deadline besok', [], metrics, 'cs_jokiin');
     expect(csOrder.intent).toBe('cs_order_intake');
     expect(csOrder.reply).toContain('Makalah');
-    expect(csOrder.reply).toContain('Simulasi');
+    expect(csOrder.reply).toContain('Rp2.000');
+    expect(csOrder.reply.toLowerCase()).not.toContain('simulasi');
 
     const csRev = runAetherCore('bs revisi gk kak?', [], metrics, 'cs_jokiin');
     expect(csRev.reply).toContain('Garansi Revisi');

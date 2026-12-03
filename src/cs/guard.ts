@@ -64,6 +64,18 @@ const GUARD_RULES: GuardRule[] = [
     regex: /\b(?:win\s*rate|profit\s+factor|drawdown|analisis\s+trading|jurnal\s+trading|xauusd|eurusd|gbpusd|usdjpy|btcusd|forex|candlestick|stop\s+loss|take\s+profit)\b/i,
     severity: 'block',
   },
+  // Legacy simulation / unapproved placeholder leak
+  {
+    code: 'simulation_leak',
+    regex: /\(simulasi\)|\bsimulasi\s+(?:sop|cs)\s+jokiin\b/i,
+    severity: 'block',
+  },
+  // WebGPU / local-AI prompt leak to customers
+  {
+    code: 'local_ai_leak',
+    regex: /\b(?:mode\s+ai\s+generatif\s+lokal|aktifkan\s+mode\s+ai\s+lokal)\b/i,
+    severity: 'block',
+  },
 ];
 
 /**
@@ -102,8 +114,18 @@ function maskWhitelistedStatNumbers(input: string): string {
   return input.replace(ACADEMIC_STAT_WHITELIST_REGEX, '__STAT_NUM__');
 }
 
+const OFFICIAL_ADMIN_CHANNELS = [
+  '+62 822-4504-6266',
+  '+60 11-5563-9233',
+  '+62 896-2075-0316',
+];
+
 function maskOfficialCatalogPrices(input: string): string {
-  return input.replace(/\brp\.?\s*\d[\d.]*\b/gi, (match) => {
+  let out = input;
+  for (const ch of OFFICIAL_ADMIN_CHANNELS) {
+    out = out.split(ch).join('__OFFICIAL_ADMIN_WA__');
+  }
+  return out.replace(/\brp\.?\s*\d[\d.]*\b/gi, (match) => {
     const normalized = match.toLowerCase().replace(/\s+/g, '').replace(/^rp\./, 'rp');
     return OFFICIAL_CATALOG_PRICES.has(normalized) ? '__OFFICIAL_PRICE__' : match;
   });
