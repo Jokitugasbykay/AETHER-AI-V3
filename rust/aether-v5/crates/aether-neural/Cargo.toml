@@ -9,10 +9,20 @@ description = "Pure-Rust MICRO INT8 clause-aware neural encoder with offline MIT
 [dependencies]
 aether-core = { path = "../aether-core" }
 aether-linguistics = { path = "../aether-linguistics" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [[bin]]
 name = "train_v5"
 path = "src/bin/train_v5.rs"
+
+[[bin]]
+name = "train_v51"
+path = "src/bin/train_v51.rs"
+
+[[bin]]
+name = "train_v52"
+path = "src/bin/train_v52.rs"
 
 [lints]
 workspace = true

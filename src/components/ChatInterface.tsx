@@ -627,7 +627,7 @@ export const ChatInterface: React.FC<Props> = ({
                             `Layanan: ${esc.serviceType}`,
                             `Permasalahan: ${esc.customerProblem}`,
                             `Alasan Eskalasi: ${esc.reason}`,
-                            `Data Terkumpul: ${esc.collectedInfo.join('; ')}`,
+                            `Data Terkumpul: ${(esc.collectedInfo ?? []).join('; ')}`,
                             `Status Terakhir: ${esc.lastStatus}`,
                             `Tindakan Diperlukan: ${esc.requiredAction}`,
                           ].join('\n');
@@ -651,7 +651,7 @@ export const ChatInterface: React.FC<Props> = ({
                       {m.meta.escalation.lastStatus}
                     </div>
                     <div>
-                      <strong>Data Terkumpul:</strong> {m.meta.escalation.collectedInfo.join(' · ')}
+                      <strong>Data Terkumpul:</strong> {(m.meta.escalation.collectedInfo ?? []).join(' · ')}
                     </div>
                     <div>
                       <strong>Tindakan Diperlukan:</strong> {m.meta.escalation.requiredAction}

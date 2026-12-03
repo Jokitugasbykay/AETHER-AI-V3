@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    ClausePolarity, CognitiveIntent, ConstraintSpec, DiscourseSignal, EntityKind, EntityRef,
-    SemanticFrame, SyntacticClause, TemporalRef,
+    ClausePolarity, CognitiveIntent, ConstraintSpec, DialogueAct, DiscourseSignal, EmotionalTone,
+    EntityKind, EntityRef, ReferenceTarget, SemanticFrame, SyntacticClause, TemporalRef, UserStyle,
 };
 
 fn collapse_repeated(w: &str) -> String {
@@ -125,6 +125,31 @@ pub fn map_slang_token(tok: &str) -> &'static str {
         "msh" => "masih",
         "cape" | "cpk" => "capek",
         "joki.in" | "joki-in" => "jokiin",
+        // Compact cross-lingual English-Indonesian domain alignments (code-switching support)
+        "pricing" | "price" | "cost" => "harga",
+        "cheapest" => "murah",
+        "warranty" => "garansi",
+        "revision" | "revisions" => "revisi",
+        "compare" | "compared" => "bandingkan",
+        "summarize" | "summary" => "ringkasan",
+        "weakest" | "worst" | "weak" => "terburuk",
+        "strongest" | "best" | "profitable" => "terbaik",
+        "private" => "privasi",
+        "published" => "disebar",
+        "guest" => "tamu",
+        "installment" => "cicilan",
+        "days" | "day" => "hari",
+        "weeks" | "week" => "minggu",
+        "months" | "month" => "bulan",
+        "ago" => "lalu",
+        "service" | "services" => "layanan",
+        "session" | "sessions" => "sesi",
+        "pairs" => "pair",
+        "track" => "lacak",
+        "progress" => "progres",
+        "half" => "setengah",
+        "upfront" => "dp",
+        "statistics" | "stats" => "statistik",
         _ => "",
     }
 }
@@ -291,25 +316,351 @@ fn split_clauses(raw: &str) -> Vec<SyntacticClause> {
     clauses
 }
 
-fn parse_amount_idr(tokens: &[String]) -> Option<u64> {
-    for (i, t) in tokens.iter().enumerate() {
-        let clean = t.trim_start_matches("rp").replace('.', "");
-        if let Ok(v) = clean.parse::<f64>()
-            && let Some(next) = tokens.get(i + 1)
+fn parse_money_at(tokens: &[String], i: usize) -> Option<(u64, usize)> {
+    let t = tokens.get(i)?;
+    // Handle "rp" followed by number token (e.g., "rp 15.000")
+    if t == "rp" || t == "idr" {
+        return parse_money_at(tokens, i + 1).map(|(v, span)| (v, span + 1));
+    }
+    let has_rp = t.starts_with("rp");
+    if t.ends_with("rb") || t.ends_with('k') {
+        let p = t
+            .trim_start_matches("rp")
+            .trim_end_matches("rb")
+            .trim_end_matches('k')
+            .replace(',', ".");
+        if let Ok(v) = p.parse::<f64>()
+            && v > 0.0
         {
+            return Some(((v * 1000.0).round() as u64, 1));
+        }
+    }
+    let clean = t.trim_start_matches("rp").replace(['.', ','], "");
+    if let Ok(v) = clean.parse::<f64>()
+        && v > 0.0
+    {
+        if let Some(next) = tokens.get(i + 1) {
             if matches!(next.as_str(), "ribu" | "rb" | "k") {
-                return Some((v * 1000.0).round() as u64);
+                return Some(((v * 1000.0).round() as u64, 2));
             }
             if matches!(next.as_str(), "juta" | "jt") {
-                return Some((v * 1_000_000.0).round() as u64);
+                return Some(((v * 1_000_000.0).round() as u64, 2));
             }
         }
-        if t.ends_with("rb") || t.ends_with('k') {
-            let p = t.trim_end_matches("rb").trim_end_matches('k');
-            if let Ok(v) = p.parse::<f64>() {
-                return Some((v * 1000.0).round() as u64);
+        // Raw rupiah amount like "rp2.000", "rp15.000", "15000", "2000"
+        if has_rp || v >= 500.0 {
+            return Some((v.round() as u64, 1));
+        }
+    }
+    None
+}
+
+fn extract_numeric_constraints(tokens: &[String], aff: &str, out: &mut Vec<ConstraintSpec>) {
+    let unit_words = ["lembar", "halaman", "slide", "hal", "item", "unit", "paket", "jam", "pcs", "buah"];
+    let mut used_budget = false;
+    let mut used_unit_price = false;
+    let mut used_min_vol = false;
+    let mut used_vol = false;
+
+    for i in 0..tokens.len() {
+        let t = tokens[i].as_str();
+
+        // Discount percentage
+        if matches!(t, "diskon" | "potongan" | "voucher" | "promo")
+            && let Some(nxt) = tokens.get(i + 1)
+            && let Ok(pct) = nxt.trim_end_matches('%').parse::<f32>()
+            && pct > 0.0
+            && pct < 100.0
+        {
+            out.push(ConstraintSpec::DiscountPercent(pct));
+        }
+
+        // Minimum volume: "minimal 10 lembar" / "min 10 lembar" / "minimum 5 halaman"
+        if matches!(t, "min" | "minimal" | "minimum" | "sedikit")
+            && let Some(nxt) = tokens.get(i + 1)
+            && let Ok(v) = nxt.parse::<u64>()
+            && v > 0
+            && tokens.get(i + 2).is_some_and(|u| unit_words.contains(&u.as_str()))
+            && !used_min_vol
+        {
+            out.push(ConstraintSpec::MinimumVolume(v));
+            used_min_vol = true;
+            continue;
+        }
+
+        // Requested volume: "<N> lembar/halaman/slide" not preceded by min/minimal/minimum/per
+        if let Ok(v) = t.parse::<u64>()
+            && v > 0
+            && v < 10_000
+            && tokens.get(i + 1).is_some_and(|u| unit_words.contains(&u.as_str()))
+        {
+            let prev = if i > 0 { tokens[i - 1].as_str() } else { "" };
+            if !matches!(prev, "min" | "minimal" | "minimum" | "sedikit" | "per") && !used_vol {
+                out.push(ConstraintSpec::VolumeCount(v));
+                used_vol = true;
             }
         }
+
+        // Money values: distinguish unit price ("Rp2.000 per lembar"), capital ("modal 10000"), and budget ("budget Rp15.000")
+        if let Some((amt, span)) = parse_money_at(tokens, i) {
+            let prev1 = if i > 0 { tokens[i - 1].as_str() } else { "" };
+            let prev2 = if i > 1 { tokens[i - 2].as_str() } else { "" };
+            // Skip duplicate parse on second token of "rp 15000"
+            if prev1 == "rp" || prev1 == "idr" {
+                continue;
+            }
+            let after1 = tokens.get(i + span).map(String::as_str).unwrap_or("");
+            let after2 = tokens.get(i + span + 1).map(String::as_str).unwrap_or("");
+            let is_per_unit = after1 == "per"
+                || unit_words.contains(&after1)
+                || (after1 == "per" && unit_words.contains(&after2));
+            let is_capital = matches!(prev1, "modal" | "capital" | "saldo" | "ekuitas")
+                || matches!(prev2, "modal" | "capital")
+                || (aff.contains("modal") && (aff.contains("usd") || aff.contains("dolar") || aff.contains("risiko") || aff.contains("risk")));
+            let is_budget_ctx = matches!(prev1, "budget" | "budgetku" | "anggaran" | "uang" | "uangku" | "dana" | "maksimal" | "sekitar" | "punya" | "cuma" | "hanya")
+                || matches!(prev2, "budget" | "budgetku" | "anggaran" | "uang" | "uangku" | "dana");
+
+            if is_per_unit && !used_unit_price {
+                out.push(ConstraintSpec::UnitPriceIdr(amt));
+                used_unit_price = true;
+            } else if is_capital {
+                out.push(ConstraintSpec::CapitalAmount(amt as f64));
+            } else if (is_budget_ctx || !used_budget) && !is_per_unit {
+                // If already had a budget and this explicitly says budget/uang/dana, replace it
+                if is_budget_ctx && used_budget {
+                    out.retain(|c| !matches!(c, ConstraintSpec::BudgetIdr(_)));
+                }
+                if !used_budget || is_budget_ctx {
+                    out.push(ConstraintSpec::BudgetIdr(amt));
+                    used_budget = true;
+                }
+            }
+        }
+    }
+}
+
+fn detect_user_style(raw: &str, tokens: &[String]) -> UserStyle {
+    let low = raw.to_lowercase();
+    let formal_hits = tokens
+        .iter()
+        .filter(|t| matches!(t.as_str(), "saya" | "anda" | "mohon" | "bagaimana" | "apakah" | "terima" | "kasih" | "selamat" | "permisi" | "tolong"))
+        .count();
+    let casual_hits = tokens
+        .iter()
+        .filter(|t| matches!(t.as_str(), "aku" | "kak" | "min" | "dong" | "nih" | "sih" | "banget" | "gak" | "wkwk" | "haha" | "hehe" | "sip" | "bro" | "gan" | "ya"))
+        .count()
+        + usize::from(low.contains("gk") || low.contains("yg") || low.contains("gmn") || low.contains("brp"));
+    if formal_hits >= 2 && formal_hits > casual_hits {
+        UserStyle::Formal
+    } else if casual_hits >= 1 {
+        UserStyle::Casual
+    } else {
+        UserStyle::Neutral
+    }
+}
+
+fn detect_emotional_tone(raw: &str, norm: &str, tokens: &[String]) -> EmotionalTone {
+    let low = raw.trim().to_lowercase();
+    if low.contains(":)") || low.contains(":d") || low.contains("^^")
+        || tokens.iter().any(|t| matches!(t.as_str(), "hehe" | "haha" | "wkwk" | "wkwkwk" | "makasih" | "keren" | "bagus" | "mantap"))
+    {
+        return EmotionalTone::Positive;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "mahal" | "kemahalan" | "kurangin" | "nego"))
+        || norm.contains("bisa kurang")
+        || norm.contains("budget terbatas")
+        || norm.contains("dana terbatas")
+        || norm.contains("dana mepet")
+        || norm.contains("uang terbatas")
+    {
+        return EmotionalTone::PriceSensitive;
+    }
+    if norm.contains("ngerti tidak sih")
+        || low.contains("ngerti gak sih")
+        || norm.contains("kok gitu")
+        || norm.contains("tidak nyambung")
+        || norm.contains("salah terus")
+        || norm.contains("kecewa")
+        || norm.contains("lama banget")
+        || norm.contains("marah")
+        || norm.contains("kesal")
+    {
+        return EmotionalTone::Frustrated;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "mendadak" | "mepet" | "urgent" | "kilat" | "darurat"))
+        || norm.contains("besok pagi")
+        || norm.contains("malam ini")
+    {
+        return EmotionalTone::Urgent;
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "hmm" | "hmmm" | "ee" | "anu" | "bingung" | "ragu"))
+        || norm.contains("sebentar")
+    {
+        return EmotionalTone::Hesitant;
+    }
+    EmotionalTone::Neutral
+}
+
+fn detect_reference_target(norm: &str, tokens: &[String]) -> Option<ReferenceTarget> {
+    if norm.contains("yang pertama") || tokens.iter().any(|t| t == "pertama") {
+        Some(ReferenceTarget::FirstEntity)
+    } else if norm.contains("yang kedua") || tokens.iter().any(|t| t == "kedua" || t == "satunya") {
+        Some(ReferenceTarget::SecondEntity)
+    } else if norm.contains("yang murah") || norm.contains("yang paling murah") || norm.contains("yang termurah") {
+        Some(ReferenceTarget::CheapestEntity)
+    } else if tokens.iter().any(|t| matches!(t.as_str(), "semuanya" | "keduanya" | "totalnya")) {
+        Some(ReferenceTarget::AllMentioned)
+    } else if norm.contains("yang sebelumnya") || norm.contains("yang tadi") {
+        Some(ReferenceTarget::PreviousTopic)
+    } else if tokens.iter().any(|t| matches!(t.as_str(), "itu" | "tadi" | "tersebut" | "barusan" | "dia")) {
+        Some(ReferenceTarget::LastEntity)
+    } else {
+        None
+    }
+}
+
+fn detect_english_dominant(raw: &str) -> bool {
+    let low = raw.to_lowercase();
+    let en_markers = [
+        "how", "what", "can", "does", "please", "which", "where", "why", "who",
+        "my", "your", "the", "this", "is", "are", "without", "with", "show", "give",
+    ];
+    let hits = low
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|w| en_markers.contains(w))
+        .count();
+    hits >= 2
+}
+
+fn detect_dialogue_act_hint(
+    raw: &str,
+    norm: &str,
+    tokens: &[String],
+    has_entities: bool,
+    is_topic_switch: bool,
+    is_self_correction: bool,
+    is_question: bool,
+) -> Option<DialogueAct> {
+    let low = raw.trim().to_lowercase();
+    let len = tokens.len();
+
+    // Emoticon / friendly laugh reaction (e.g. ":)", ":D", "hehe")
+    if (low == ":)" || low == ":d" || low == ":-)" || low == "^^")
+        || (tokens.iter().any(|t| matches!(t.as_str(), "wkwk" | "wkwkwk" | "haha" | "hahaha" | "hehe" | "ngakak" | "lucu" | "becanda")) && !has_entities)
+    {
+        return Some(DialogueAct::Humor);
+    }
+    if is_topic_switch {
+        return Some(DialogueAct::TopicTransition);
+    }
+    if is_self_correction
+        || norm.contains("bukan itu")
+        || norm.contains("salah paham")
+        || norm.contains("keliru")
+        || (norm.contains("maksud") && tokens.iter().any(|t| matches!(t.as_str(), "bukan" | "salah")))
+    {
+        return Some(DialogueAct::Correction);
+    }
+    if norm.contains("ngerti tidak sih")
+        || norm.contains("tidak nyambung")
+        || norm.contains("salah terus")
+        || norm.contains("kecewa")
+        || norm.contains("kok bingung")
+        || low.contains("ngerti gak sih")
+        || low.contains("nyambung gak")
+    {
+        return Some(DialogueAct::Complaint);
+    }
+    // Continuation / reaction follow-up cues ("iya terus?", "terus?", "kok gitu?", "yang tadi itu")
+    if !has_entities
+        && len <= 5
+        && (norm.contains("iya terus")
+            || norm == "terus"
+            || norm.contains("lanjut gimana")
+            || norm.contains("yang tadi")
+            || norm.contains("kok gitu")
+            || norm.contains("kenapa begitu"))
+    {
+        return Some(if norm.contains("kok gitu") || norm.contains("kenapa begitu") {
+            DialogueAct::Clarification
+        } else {
+            DialogueAct::FollowUpQuestion
+        });
+    }
+    // Price sensitivity / negotiation ("mahal juga ya", "bisa kurang?")
+    if tokens.iter().any(|t| matches!(t.as_str(), "mahal" | "kemahalan" | "kurangin" | "nego"))
+        || norm.contains("bisa kurang")
+    {
+        return Some(DialogueAct::InformationRequest);
+    }
+    if (tokens.iter().any(|t| matches!(t.as_str(), "makasih" | "thanks" | "makasi" | "terimakasih"))
+        || norm.contains("terima kasih"))
+        && !is_question
+        && !has_entities
+    {
+        return Some(DialogueAct::Gratitude);
+    }
+    if (norm.contains("sampai jumpa")
+        || norm.contains("itu saja dulu")
+        || norm.contains("sudah cukup")
+        || tokens.iter().any(|t| matches!(t.as_str(), "bye" | "dadah" | "pamit")))
+        && !is_question
+    {
+        return Some(DialogueAct::ConversationClosure);
+    }
+    if !has_entities
+        && !is_question
+        && len <= 6
+        && (tokens.iter().any(|t| matches!(t.as_str(), "hmm" | "hmmm" | "anu" | "ee" | "eee" | "ehh"))
+            || norm.contains("tunggu sebentar")
+            || (tokens.iter().any(|t| t == "sebentar") && len <= 4))
+    {
+        return Some(DialogueAct::Hesitation);
+    }
+    if !has_entities
+        && !is_question
+        && len <= 5
+        && tokens.iter().any(|t| matches!(t.as_str(), "ok" | "oke" | "okey" | "sip" | "siap" | "paham" | "mengerti" | "baik" | "noted" | "oh" | "oo" | "ooo"))
+        && !tokens.iter().any(|t| matches!(t.as_str(), "tidak" | "bukan" | "jangan"))
+    {
+        return Some(DialogueAct::Acknowledgement);
+    }
+    if !has_entities
+        && !is_question
+        && len <= 4
+        && tokens.iter().any(|t| matches!(t.as_str(), "iya" | "ya" | "betul" | "benar" | "yup" | "setuju" | "lanjut"))
+    {
+        return Some(DialogueAct::Confirmation);
+    }
+    if !has_entities
+        && !is_question
+        && len <= 5
+        && (norm.contains("tidak usah") || norm.contains("batal saja") || norm.contains("skip dulu") || norm == "tidak" || norm == "bukan")
+    {
+        return Some(DialogueAct::Rejection);
+    }
+    if !has_entities
+        && len <= 4
+        && tokens.iter().any(|t| matches!(t.as_str(), "halo" | "hai" | "pagi" | "siang" | "sore" | "malam" | "assalamualaikum" | "permisi"))
+    {
+        return Some(DialogueAct::Greeting);
+    }
+    if !has_entities
+        && (norm.contains("mau makan")
+            || norm.contains("lapar")
+            || norm.contains("capek")
+            || norm.contains("lelah")
+            || norm.contains("bosan")
+            || norm.contains("mager")
+            || norm.contains("apa kabar"))
+    {
+        return Some(DialogueAct::SmallTalk);
+    }
+    if tokens.iter().any(|t| matches!(t.as_str(), "tolong" | "bantu" | "buatkan" | "hitung" | "cek" | "bandingkan" | "tampilkan" | "sambungkan")) {
+        return Some(DialogueAct::ActionRequest);
+    }
+    if is_question {
+        return Some(DialogueAct::InformationRequest);
     }
     None
 }
@@ -504,13 +855,7 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
     {
         constraints.push(ConstraintSpec::PaymentFraction(0.5));
     }
-    if let Some(amt) = parse_amount_idr(&all_tokens) {
-        if affirmative_text.contains("modal") {
-            constraints.push(ConstraintSpec::CapitalAmount(amt as f64));
-        } else {
-            constraints.push(ConstraintSpec::BudgetIdr(amt));
-        }
-    }
+    extract_numeric_constraints(&all_tokens, &affirmative_text, &mut constraints);
     for (i, t) in all_tokens.iter().enumerate() {
         if t.ends_with('%') && let Ok(pct) = t.trim_end_matches('%').parse::<f32>() && (affirmative_text.contains("risiko") || affirmative_text.contains("risk")) {
             constraints.push(ConstraintSpec::RiskPercent(pct));
@@ -597,14 +942,46 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
             && all_tokens.len() <= 5
             && (affirmative_text.contains("berapa lama") || affirmative_text.contains("kalau") || temporal.is_some()));
 
+    let is_question = raw.contains('?')
+        || all_tokens
+            .iter()
+            .any(|t| matches!(t.as_str(), "apa" | "berapa" | "siapa" | "kapan" | "dimana" | "gimana" | "apakah" | "bisa" | "cukup"));
+    let is_hypothetical = all_tokens
+        .iter()
+        .any(|t| matches!(t.as_str(), "kalau" | "jika" | "misal" | "misalkan" | "andaikan" | "seandainya" | "if"));
+    let has_domain_entities = entities
+        .iter()
+        .any(|e| !matches!(e.kind, EntityKind::UnknownTerm | EntityKind::AdminStaff));
+    let hint_dialogue_act = detect_dialogue_act_hint(
+        raw,
+        &normalized_text,
+        &all_tokens,
+        has_domain_entities || !constraints.is_empty(),
+        is_topic_switch,
+        is_self_correction,
+        is_question,
+    );
+    let style = Some(detect_user_style(raw, &all_tokens));
+
+    let emotional_tone = Some(detect_emotional_tone(raw, &normalized_text, &all_tokens));
+    let reference_target = detect_reference_target(&normalized_text, &all_tokens);
+    let is_english_dominant = detect_english_dominant(raw);
+    let refers_to_prior_turn = refers_to_prior_turn || reference_target.is_some();
+
     let discourse = DiscourseSignal {
         is_topic_switch,
         is_self_correction,
         refers_to_prior_turn,
         is_comparative,
-        is_question: raw.contains('?') || all_tokens.iter().any(|t| matches!(t.as_str(), "apa" | "berapa" | "siapa" | "kapan" | "dimana" | "gimana" | "apakah" | "bisa")),
+        is_question,
         suppress_escalation: all_tokens.iter().any(|t| t == "cuma" || t == "hanya")
             && (affirmative_text.contains("tanya") || affirmative_text.contains("nanya")),
+        is_hypothetical,
+        is_english_dominant,
+        style,
+        emotional_tone,
+        reference_target,
+        hint_dialogue_act,
     };
 
     // Structural Subject / Predicate / Object approximation
