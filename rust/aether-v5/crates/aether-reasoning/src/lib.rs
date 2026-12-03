@@ -10,7 +10,7 @@ pub mod symbolic;
 pub use constraint_solver::{ConstraintSolution, solve_constraints};
 pub use epistemic::{EpistemicPlan, run_epistemic_verification};
 pub use graph::{KnowledgeEdge, KnowledgeGraph, RelationType};
-pub use probabilistic::rank_hypotheses;
+pub use probabilistic::{rank_hypotheses, route_domain};
 pub use qualitative_planner::{QualitativePlanResult, plan_qualitative_reasoning};
 pub use symbolic::{SymbolicEvaluation, evaluate_symbolic};
 

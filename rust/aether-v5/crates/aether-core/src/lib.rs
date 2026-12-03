@@ -233,6 +233,15 @@ impl CognitiveIntent {
         }
     }
 
+    /// Strict domain intent registry membership check.
+    pub fn belongs_to_domain(self, domain: DomainId) -> bool {
+        match domain {
+            DomainId::Jokiin => self.domain_affinity() != DomainId::Trading,
+            DomainId::Trading => self.domain_affinity() != DomainId::Jokiin,
+            DomainId::General => true,
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::JokiGreeting => "joki_greeting",
@@ -755,6 +764,26 @@ pub struct ThinkingMetrics {
     pub retrieval_hits: usize,
     pub tool_calls: usize,
     pub verify_iterations: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DomainRoute {
+    Jokiin,
+    Trading,
+    Ambiguous,
+    OutOfDomain,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DomainRouteDecision {
+    pub route: DomainRoute,
+    pub active_domain: DomainId,
+    pub explicit_switch_requested: bool,
+    pub joki_evidence_score: f32,
+    pub trading_evidence_score: f32,
+    pub ood_evidence: bool,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

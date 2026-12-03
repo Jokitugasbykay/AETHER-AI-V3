@@ -1,11 +1,239 @@
 #![forbid(unsafe_code)]
 
 use aether_core::{
-    CognitiveIntent, DialogueAct, DomainId, EmotionalTone, EpistemicStatus, Hypothesis,
-    InterpretationConfidence, SemanticFrame, ThinkingBudget,
+    CognitiveIntent, DialogueAct, DomainId, DomainRoute, DomainRouteDecision, EmotionalTone,
+    EntityKind, EpistemicStatus, Hypothesis, InterpretationConfidence, SemanticFrame,
+    ThinkingBudget,
 };
 use aether_neural::model::NeuralInference;
 use crate::symbolic::SymbolicEvaluation;
+
+fn has_joki_anchor(frame: &SemanticFrame) -> bool {
+    let has_ent = frame.entities.iter().any(|e| {
+        matches!(
+            e.kind,
+            EntityKind::JokiService
+                | EntityKind::JokiUnlistedService
+                | EntityKind::JokiDigitalProduct
+                | EntityKind::OrderCode
+                | EntityKind::AdminStaff
+        )
+    });
+    if has_ent {
+        return true;
+    }
+    frame.normalized_text.split_whitespace().any(|t| {
+        let base = t.strip_suffix("nya").unwrap_or(t);
+        matches!(
+            base,
+            "jokiin"
+                | "joki"
+                | "mayar"
+                | "qris"
+                | "order"
+                | "pesan"
+                | "pesanan"
+                | "revisi"
+                | "refund"
+                | "garansi"
+                | "penipu"
+                | "turnitin"
+                | "makalah"
+                | "skripsi"
+                | "tesis"
+                | "poster"
+                | "ppt"
+                | "powerpoint"
+                | "parafrase"
+                | "spss"
+                | "nvivo"
+                | "smartpls"
+                | "checkout"
+                | "tarif"
+                | "harga"
+                | "biaya"
+                | "bayar"
+                | "pembayaran"
+                | "estimasi"
+                | "katalog"
+                | "layanan"
+                | "admin"
+                | "dp"
+                | "r2"
+                | "cloudflare"
+                | "gemini"
+                | "lacak"
+                | "deadline"
+        )
+    })
+}
+
+fn has_trading_anchor(frame: &SemanticFrame) -> bool {
+    let has_ent = frame.entities.iter().any(|e| {
+        matches!(
+            e.kind,
+            EntityKind::TradingPair | EntityKind::TradingSession | EntityKind::TradingMetric
+        )
+    });
+    if has_ent {
+        return true;
+    }
+    frame.normalized_text.split_whitespace().any(|t| {
+        matches!(
+            t,
+            "trading"
+                | "trade"
+                | "forex"
+                | "crypto"
+                | "kripto"
+                | "bitcoin"
+                | "btc"
+                | "ekuitas"
+                | "drawdown"
+                | "expectancy"
+                | "winrate"
+                | "pair"
+                | "lot"
+                | "leverage"
+                | "margin"
+                | "stoploss"
+                | "takeprofit"
+                | "scalping"
+                | "swing"
+                | "candlestick"
+                | "market"
+                | "saham"
+                | "eurusd"
+                | "xauusd"
+                | "gbpusd"
+                | "usdjpy"
+                | "btcusd"
+        )
+    })
+}
+
+pub fn detects_explicit_domain_switch(requested_domain: DomainId, frame: &SemanticFrame) -> bool {
+    let norm = frame.normalized_text.as_str();
+    match requested_domain {
+        DomainId::Jokiin => {
+            (norm.contains("pindah") || norm.contains("ganti") || norm.contains("switch") || norm.contains("buka"))
+                && (norm.contains("trading") || norm.contains("mode trading") || norm.contains("domain trading"))
+        }
+        DomainId::Trading => {
+            (norm.contains("pindah") || norm.contains("ganti") || norm.contains("switch") || norm.contains("buka"))
+                && (norm.contains("jokiin") || norm.contains("cs joki") || norm.contains("layanan joki"))
+        }
+        DomainId::General => false,
+    }
+}
+
+/// Explicit Dual-Domain Router returning `jokiin | trading | ambiguous | out_of_domain`.
+/// High neural classifier confidence is NEVER allowed to override negative domain evidence.
+pub fn route_domain(
+    requested_domain: DomainId,
+    frame: &SemanticFrame,
+    sym: &SymbolicEvaluation,
+    neural: &NeuralInference,
+) -> DomainRouteDecision {
+    let (dialogue_act, _) = resolve_dialogue_act(frame, neural);
+    let is_social = dialogue_act.is_social_or_discourse() && sym.conclusions.is_empty() && frame.facets.is_empty();
+    let joki_ent = frame.entities.iter().any(|e| {
+        matches!(
+            e.kind,
+            EntityKind::JokiService
+                | EntityKind::JokiUnlistedService
+                | EntityKind::JokiDigitalProduct
+                | EntityKind::OrderCode
+                | EntityKind::AdminStaff
+        )
+    });
+    let trade_ent = frame.entities.iter().any(|e| {
+        matches!(
+            e.kind,
+            EntityKind::TradingPair | EntityKind::TradingSession | EntityKind::TradingMetric
+        )
+    });
+    let joki_anchor = has_joki_anchor(frame);
+    let trade_anchor = has_trading_anchor(frame);
+    let joki_sym = sym.intent_scores.iter().any(|(it, s)| *s > 0.2 && is_joki_domain_intent(*it));
+    let trade_sym = sym.intent_scores.iter().any(|(it, s)| *s > 0.2 && is_trading_domain_intent(*it));
+
+    let joki_score: f32 = (if joki_ent { 0.55 } else { 0.0 })
+        + (if joki_anchor { 0.25 } else { 0.0 })
+        + (if joki_sym { 0.40 } else { 0.0 });
+    let trade_score: f32 = (if trade_ent { 0.55 } else { 0.0 })
+        + (if trade_anchor { 0.25 } else { 0.0 })
+        + (if trade_sym { 0.40 } else { 0.0 });
+
+    let explicit_switch = detects_explicit_domain_switch(requested_domain, frame);
+    let unclear_typo = frame
+        .typo_analysis
+        .as_ref()
+        .is_some_and(|t| t.confidence == InterpretationConfidence::Low && t.needs_clarification);
+
+    let (route, ood_ev, reason) = match requested_domain {
+        DomainId::Jokiin => {
+            if sym.blocked_by_safety {
+                (DomainRoute::Jokiin, false, "safety_policy_in_jokiin")
+            } else if explicit_switch {
+                (DomainRoute::Trading, false, "explicit_user_domain_switch_to_trading")
+            } else if trade_score > 0.0 && joki_score == 0.0 {
+                (DomainRoute::OutOfDomain, true, "cross_domain_trading_blocked_in_jokiin_cs")
+            } else if joki_score > 0.0 || sym.has_verified_domain_grounding || is_social {
+                (DomainRoute::Jokiin, false, "verified_jokiin_domain_evidence")
+            } else if !frame.unknown_tokens.is_empty() || unclear_typo {
+                (DomainRoute::Ambiguous, false, "unclear_or_unknown_terms_need_clarification")
+            } else if (neural.primary_intent == CognitiveIntent::JokiGreeting
+                || neural.primary_intent == CognitiveIntent::CasualSmalltalk)
+                && frame.normalized_text.split_whitespace().count() <= 4
+            {
+                (DomainRoute::Jokiin, false, "social_dialogue_in_jokiin")
+            } else {
+                (DomainRoute::OutOfDomain, true, "no_jokiin_domain_evidence_override_neural")
+            }
+        }
+        DomainId::Trading => {
+            if sym.blocked_by_safety {
+                (DomainRoute::Trading, false, "safety_policy_in_trading")
+            } else if explicit_switch {
+                (DomainRoute::Jokiin, false, "explicit_user_domain_switch_to_jokiin")
+            } else if joki_score > 0.0 && trade_score == 0.0 {
+                (DomainRoute::OutOfDomain, true, "cross_domain_jokiin_blocked_in_trading")
+            } else if trade_score > 0.0 || sym.has_verified_domain_grounding || is_social {
+                (DomainRoute::Trading, false, "verified_trading_domain_evidence")
+            } else if !frame.unknown_tokens.is_empty() || unclear_typo {
+                (DomainRoute::Ambiguous, false, "unclear_or_unknown_terms_need_clarification")
+            } else {
+                (DomainRoute::OutOfDomain, true, "no_trading_domain_evidence_override_neural")
+            }
+        }
+        DomainId::General => {
+            if joki_score > trade_score && joki_score > 0.0 {
+                (DomainRoute::Jokiin, false, "general_routed_to_jokiin")
+            } else if trade_score > joki_score && trade_score > 0.0 {
+                (DomainRoute::Trading, false, "general_routed_to_trading")
+            } else if joki_score > 0.0 && trade_score > 0.0 {
+                (DomainRoute::Ambiguous, false, "general_mixed_domain_ambiguous")
+            } else if !frame.unknown_tokens.is_empty() || unclear_typo {
+                (DomainRoute::Ambiguous, false, "general_unclear_input")
+            } else if is_social {
+                (DomainRoute::Ambiguous, false, "general_social")
+            } else {
+                (DomainRoute::OutOfDomain, true, "general_out_of_domain")
+            }
+        }
+    };
+
+    DomainRouteDecision {
+        route,
+        active_domain: requested_domain,
+        explicit_switch_requested: explicit_switch,
+        joki_evidence_score: (joki_score.min(1.0) * 100.0).round() / 100.0,
+        trading_evidence_score: (trade_score.min(1.0) * 100.0).round() / 100.0,
+        ood_evidence: ood_ev,
+        reason: reason.to_string(),
+    }
+}
 
 fn is_joki_domain_intent(it: CognitiveIntent) -> bool {
     matches!(
@@ -123,38 +351,28 @@ pub fn rank_hypotheses(
             | CognitiveIntent::JokiPrivacySecurity
             | CognitiveIntent::JokiHumanAdmin
     );
-    let has_broad_domain_anchor = frame.normalized_text.split_whitespace().any(|t| {
-        matches!(
-            t,
-            "jokiin"
-                | "joki"
-                | "mayar"
-                | "qris"
-                | "order"
-                | "pesanan"
-                | "revisi"
-                | "refund"
-                | "garansi"
-                | "penipu"
-                | "trading"
-                | "trade"
-                | "forex"
-                | "ekuitas"
-                | "turnitin"
-                | "makalah"
-                | "skripsi"
-        )
-    });
+    let has_domain_anchor = match sym.domain {
+        DomainId::Jokiin => has_joki_anchor(frame),
+        DomainId::Trading => has_trading_anchor(frame),
+        DomainId::General => has_joki_anchor(frame) || has_trading_anchor(frame),
+    };
+    let cross_domain_blocked = match sym.domain {
+        DomainId::Jokiin => has_trading_anchor(frame) && !has_joki_anchor(frame) && !detects_explicit_domain_switch(DomainId::Jokiin, frame),
+        DomainId::Trading => has_joki_anchor(frame) && !has_trading_anchor(frame) && !detects_explicit_domain_switch(DomainId::Trading, frame),
+        DomainId::General => false,
+    };
 
-    // Multi-signal OOD gate: never misclassify valid social dialogue acts as OutOfDomain!
-    let ood_evidence = !sym.has_verified_domain_grounding
-        && !is_social
-        && frame.unknown_tokens.is_empty()
-        && !has_broad_domain_anchor
-        && (neural.is_ood_neural
-            || (sym_empty && neural_is_specific_domain && neural.max_proto_cos < 0.97))
-        && neural.primary_intent != CognitiveIntent::JokiGreeting
-        && neural.primary_intent != CognitiveIntent::CasualSmalltalk;
+    // Multi-signal OOD gate: high neural confidence CANNOT override missing/cross-domain evidence!
+    let ood_evidence = cross_domain_blocked
+        || (!sym.has_verified_domain_grounding
+            && !is_social
+            && frame.unknown_tokens.is_empty()
+            && !has_domain_anchor
+            && (neural.is_ood_neural
+                || sym_empty
+                || (neural_is_specific_domain && neural.max_proto_cos < 0.97))
+            && neural.primary_intent != CognitiveIntent::JokiGreeting
+            && neural.primary_intent != CognitiveIntent::CasualSmalltalk);
 
     let mut candidates: Vec<Hypothesis> = Vec::new();
     let eval_limit = budget.max_hypotheses().max(3);
@@ -199,10 +417,10 @@ pub fn rank_hypotheses(
         let log_prior = p_neural.max(0.005).ln();
         let sym_llr = s_sym * 6.0;
         let ood_llr = if it == CognitiveIntent::OutOfDomain && ood_evidence {
-            5.0
+            if cross_domain_blocked { 9.0 } else { 6.5 }
         } else if it == CognitiveIntent::OutOfDomain
             && s_sym < 0.5
-            && (sym.has_verified_domain_grounding || has_broad_domain_anchor || is_social)
+            && (sym.has_verified_domain_grounding || has_domain_anchor || is_social)
         {
             -3.5
         } else {

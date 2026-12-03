@@ -89,6 +89,15 @@ export interface AetherV53Response {
   genesis_raw_draft?: string | null;
   genesis_rejection_reason?: string | null;
   response_source?: string | null;
+  domain_route?: {
+    route: 'jokiin' | 'trading' | 'ambiguous' | 'out_of_domain';
+    active_domain: 'jokiin' | 'trading' | 'general';
+    explicit_switch_requested: boolean;
+    joki_evidence_score: number;
+    trading_evidence_score: number;
+    ood_evidence: boolean;
+    reason: string;
+  } | null;
   semantic_frame?: {
     raw_text: string;
     normalized_text: string;
