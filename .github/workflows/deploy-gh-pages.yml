@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: ['main', 'aether-v5.2']
+    branches: ['main', 'aether-v5.2', 'aether-v5.8', 'aether-v5.9']
   workflow_dispatch:
 
 permissions:

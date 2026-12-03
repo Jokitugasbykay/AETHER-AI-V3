@@ -231,6 +231,10 @@ export interface LiveSessionTelemetry {
   lastIntent: CustomerIntent | null;
   lastState: ConversationState;
   lastConfidence: number;
+  runtimeProfile?: string;
+  genesisLoaded?: boolean;
+  genesisParams?: number;
+  thinkingBudget?: string;
 }
 
 export interface BenchmarkMetricsReport {

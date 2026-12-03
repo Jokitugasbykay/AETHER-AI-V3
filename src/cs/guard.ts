@@ -67,6 +67,34 @@ const GUARD_RULES: GuardRule[] = [
 ];
 
 /**
+ * Official verified JOKI.IN catalog prices allowed ONLY on fact-grounded L2/WASM responses
+ * (never allowed on unconstrained L3 generative LLM outputs).
+ */
+const OFFICIAL_CATALOG_PRICES = new Set([
+  'rp2.000',
+  'rp8.000',
+  'rp10.000',
+  'rp13.000',
+  'rp20.000',
+  'rp45.000',
+  'rp60.000',
+  'rp70.000',
+  'rp150.000',
+  'rp250.000',
+  'rp500.000',
+  'rp1.500.000',
+  'rp2.500.000',
+  'rp3.000.000',
+  'rp13.000.000',
+  'rp16.000.000',
+]);
+
+export interface SanitizeOptions {
+  allowOfficialCatalogPrices?: boolean;
+  customFallback?: string;
+}
+
+/**
  * Masks whitelisted academic statistical numbers (e.g., 0,05 or 0.70) before checking
  * numeric/price rules so Metopen answers are never falsely blocked.
  */
@@ -74,7 +102,20 @@ function maskWhitelistedStatNumbers(input: string): string {
   return input.replace(ACADEMIC_STAT_WHITELIST_REGEX, '__STAT_NUM__');
 }
 
-export function sanitize(rawOutput: string, customFallback = SAFE_CS_FALLBACK): GuardResult {
+function maskOfficialCatalogPrices(input: string): string {
+  return input.replace(/\brp\.?\s*\d[\d.]*\b/gi, (match) => {
+    const normalized = match.toLowerCase().replace(/\s+/g, '').replace(/^rp\./, 'rp');
+    return OFFICIAL_CATALOG_PRICES.has(normalized) ? '__OFFICIAL_PRICE__' : match;
+  });
+}
+
+export function sanitize(rawOutput: string, customFallbackOrOpts?: string | SanitizeOptions): GuardResult {
+  const opts: SanitizeOptions =
+    typeof customFallbackOrOpts === 'string'
+      ? { customFallback: customFallbackOrOpts }
+      : customFallbackOrOpts ?? {};
+  const customFallback = opts.customFallback ?? SAFE_CS_FALLBACK;
+
   const trimmed = rawOutput.trim();
   if (!trimmed) {
     return {
@@ -85,7 +126,10 @@ export function sanitize(rawOutput: string, customFallback = SAFE_CS_FALLBACK): 
     };
   }
 
-  const maskedForCheck = maskWhitelistedStatNumbers(trimmed);
+  let maskedForCheck = maskWhitelistedStatNumbers(trimmed);
+  if (opts.allowOfficialCatalogPrices) {
+    maskedForCheck = maskOfficialCatalogPrices(maskedForCheck);
+  }
   const violations: string[] = [];
 
   for (const rule of GUARD_RULES) {

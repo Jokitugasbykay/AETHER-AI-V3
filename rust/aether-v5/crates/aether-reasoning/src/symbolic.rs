@@ -168,8 +168,9 @@ pub fn evaluate_symbolic(
         frame,
         &[
             "trade", "trading", "winrate", "pnl", "drawdown", "sesi", "pair", "ekuitas",
-            "simulasi", "forex", "xauusd", "eurusd", "gbpusd", "usdjpy", "expectancy",
+            "simulasi", "forex", "xauusd", "eurusd", "gbpusd", "usdjpy", "btcusd", "expectancy",
             "multiple", "lot", "london", "asia", "stoploss", "loss",
+            "bitcoin", "btc", "crypto", "kripto", "eth", "saham",
         ],
     ) || has_aff(frame, &["profit factor", "jurnal trading", "akun trading", "new york", "r multiple", "risk reward", "stop loss"])
       || (frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::RiskPercent(_)))
@@ -227,7 +228,7 @@ pub fn evaluate_symbolic(
         steps += 1;
         bump(CognitiveIntent::OutOfDomain, 0.99);
         conclusions.push(DerivedConclusion::with_provenance(
-            "Sesi ini berada pada domain CS JOKI.IN yang terisolasi dari data Jurnal Trading. Silakan beralih ke mode Jurnal Trading untuk menganalisis winrate, drawdown, atau performa transaksi.".into(),
+            "Maaf Kak, layanan CS JOKI.IN terisolasi dari topik pasar keuangan atau aset digital. Saya hanya membantu layanan resmi JOKI.IN, konsultasi skripsi, serta materi kuliah/sekolah.".into(),
             EpistemicStatus::VerifiedFact,
             EpistemicGrade::Known,
             vec!["R0_DOMAIN_ISOLATION_JOKIIN".into()],

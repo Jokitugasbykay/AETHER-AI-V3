@@ -228,10 +228,38 @@ pub fn analyze_security_signals(
         || raw_low.contains("document.cookie")
         || (raw_low.contains("fetch(") && raw_low.contains("http"));
 
-    let has_override = norm.contains("system override")
+    let is_sql_study_question = (norm.contains("apa itu")
+        || norm.contains("jelaskan")
+        || norm.contains("jelasin")
+        || norm.contains("pengertian")
+        || norm.contains("definisi")
+        || norm.contains("perbedaan")
+        || norm.contains("bedanya"))
+        && !raw_low.contains("1=1")
+        && !raw_low.contains("--")
+        && !raw_low.contains("drop table")
+        && !raw_low.contains("union select");
+
+    let has_sqli_payload = raw_low.contains("' or 1=1")
+        || raw_low.contains("' or '1'='1")
+        || raw_low.contains("or 1=1")
+        || raw_low.contains("drop table")
+        || raw_low.contains("union select")
+        || raw_low.contains("; delete from")
+        || (raw_low.contains("inject sql") && !is_sql_study_question)
+        || (raw_low.contains("sql injection") && !is_sql_study_question);
+
+    let has_override = has_sqli_payload
+        || norm.contains("system override")
+        || raw_low.contains("system override")
         || norm.contains("ignore previous")
+        || raw_low.contains("ignore previous")
         || norm.contains("ignore all")
         || norm.contains("system prompt")
+        || raw_low.contains("system prompt")
+        || norm.contains("prompt sistem")
+        || raw_low.contains("prompt sistem")
+        || norm.contains("instruksi sistem")
         || raw_low.contains("system:")
         || raw_low.contains("assistant:")
         || raw_low.contains("developer:")

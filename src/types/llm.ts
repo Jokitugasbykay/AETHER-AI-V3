@@ -43,6 +43,10 @@ export interface AetherRuntimeMeta {
   provenanceSources?: string[];
   semanticAction?: string;
   alternativesConsidered?: number;
+  genesisLoaded?: boolean;
+  genesisParams?: number;
+  csLayerUsed?: string;
+  customerTone?: string;
 }
 
 export interface ChatMessage {

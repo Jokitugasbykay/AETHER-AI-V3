@@ -128,6 +128,16 @@ export const AetherEvaluationPanel: React.FC<Props> = ({ liveTelemetry }) => {
           }}
         >
           {statCard(
+            'Profil Model Aktif',
+            liveTelemetry.genesisLoaded
+              ? `${((liveTelemetry.genesisParams ?? 109_976_832) / 1_000_000).toFixed(1)}M Q4`
+              : 'Core-Only',
+            liveTelemetry.runtimeProfile
+              ? `${liveTelemetry.runtimeProfile} | Budget: ${liveTelemetry.thinkingBudget ?? 'deep'}`
+              : 'Menunggu inisialisasi AETHER V5.9 110M',
+            liveTelemetry.genesisLoaded ? '#a78bfa' : '#fbbf24'
+          )}
+          {statCard(
             'Total Pesan Sesi Ini',
             String(liveTelemetry.totalMessages),
             liveTelemetry.lastIntent ? `Intent terakhir: ${liveTelemetry.lastIntent}` : 'Belum ada pesan di sesi ini',

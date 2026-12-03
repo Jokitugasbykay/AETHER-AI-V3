@@ -613,6 +613,36 @@
       "category": "metopen",
       "keywords": ["path analysis", "analisis jalur", "sobel"],
       "answer": "Path analysis (analisis jalur) memperluas regresi linear untuk mengukur pengaruh langsung dan tidak langsung melalui variabel mediasi. Uji Sobel atau bootstrapping dipakai untuk menguji signifikansi efek mediasi."
+    },
+    {
+      "id": "it_bcnf_detail",
+      "category": "informatika",
+      "keywords": ["bcnf", "boyce codd", "bentuk normal bcnf"],
+      "answer": "BCNF (Boyce-Codd Normal Form) adalah penyempurnaan dari 3NF. Sebuah tabel memenuhi BCNF jika setiap determinan fungsional (X -> Y) mengharuskan X merupakan superkey, sehingga anomali relasi yang masih tersisa di 3NF benar-benar hilang."
+    },
+    {
+      "id": "it_stack_vs_queue",
+      "category": "informatika",
+      "keywords": ["stack", "queue", "lifo", "fifo", "beda stack queue"],
+      "answer": "Stack memakai prinsip LIFO (Last In First Out) seperti tumpukan piring, operasi push/pop di satu ujung (top), cocok untuk undo/redo dan call stack. Queue memakai prinsip FIFO (First In First Out) seperti antrean, masuk lewat rear (enqueue) dan keluar lewat front (dequeue), cocok untuk penjadwalan proses."
+    },
+    {
+      "id": "it_oop_object_oriented",
+      "category": "informatika",
+      "keywords": ["object oriented programming", "object-oriented programming", "object oriented", "pemrograman berorientasi objek"],
+      "answer": "Object-Oriented Programming (OOP) adalah paradigma pemrograman yang menyusun kode dalam bentuk class dan object yang menggabungkan data (atribut) dan perilaku (method). Empat pilar utamanya: Enkapsulasi, Inheritance (pewarisan), Polimorfisme, dan Abstraksi."
+    },
+    {
+      "id": "math_permutasi_kombinasi",
+      "category": "matematika",
+      "keywords": ["permutasi", "kombinasi", "beda permutasi kombinasi"],
+      "answer": "Permutasi memperhatikan urutan penyusunan (AB berbeda dengan BA), rumusnya P(n,r) = n! / (n - r)!. Kombinasi tidak memperhatikan urutan (AB sama dengan BA), rumusnya C(n,r) = n! / (r! * (n - r)!)."
+    },
+    {
+      "id": "metopen_tolerance_vif",
+      "category": "metopen",
+      "keywords": ["tolerance", "syarat tolerance", "bebas multikolinearitas"],
+      "answer": "Syarat bebas multikolinearitas pada regresi linear adalah nilai Tolerance > 0,10 dan nilai VIF (Variance Inflation Factor) < 10 (sebagian referensi ketat menyarankan VIF < 5)."
     }
   ]
 }

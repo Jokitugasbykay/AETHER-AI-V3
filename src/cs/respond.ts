@@ -1,9 +1,9 @@
 /**
- * 4-Layer CS JOKI.IN Orchestrator:
- *   L1: Deterministic Intent Router (`src/cs/intentRouter.ts`)
- *   L2: Official Knowledge Base (`public/data/cs-jokiin.json`) with Multi-Intent Synthesis
+ * 4-Layer CS JOKI.IN Orchestrator (V5.9 Fact-Grounded Natural NLG + Multi-Turn Memory):
+ *   L1: Deterministic Intent Router + Tone & Memory Extraction (`src/cs/intentRouter.ts`)
+ *   L2: Official Knowledge Base (`public/data/cs-jokiin.json`) + Fact-Grounded Natural NLG (`src/cs/naturalNlg.ts`)
  *   L3: Optional WebGPU/WebLLM Fallback (`src/llm/engine.ts`) for open academic / unknown queries
- *   L4: Output Guard (`src/cs/guard.ts`) applied strictly to L3 generative output
+ *   L4: Output Guard (`src/cs/guard.ts`) applied strictly to L3 AND final CS output verification
  */
 
 import { aetherEngine } from '../llm/engine';
@@ -14,6 +14,13 @@ import {
   type CsIntent,
   type RouteResult,
 } from './intentRouter';
+import {
+  composeNaturalCsReply,
+  getCsSessionMemory,
+  resetCsSessionMemory,
+  updateCsSessionMemory,
+  type CsSessionMemory,
+} from './naturalNlg';
 
 export interface CatalogEntry {
   title: string;
@@ -48,6 +55,8 @@ export type CsLayerUsed =
 
 export interface CsRespondOptions {
   kb?: CsKnowledgeBase;
+  userId?: string;
+  sessionId?: string;
   llmFallback?: (prompt: string, contextHint?: string) => Promise<string>;
   isLlmReady?: () => boolean;
 }
@@ -59,8 +68,11 @@ export interface CsRespondResult {
   matchedAcademicId: string | null;
   sanitized: boolean;
   guardViolations: string[];
+  sessionMemory: CsSessionMemory;
   latencyMs: number;
 }
+
+export { getCsSessionMemory, resetCsSessionMemory };
 
 let cachedKbPromise: Promise<CsKnowledgeBase> | null = null;
 
@@ -97,43 +109,6 @@ export async function loadCsKnowledgeBase(): Promise<CsKnowledgeBase> {
   return cachedKbPromise;
 }
 
-function resolveCatalogOrIntentAnswer(
-  intent: CsIntent,
-  route: RouteResult,
-  kb: CsKnowledgeBase
-): string {
-  if (intent === 'harga') {
-    if (route.detectedCatalogItems.length > 0) {
-      const lines = route.detectedCatalogItems
-        .slice(0, 2)
-        .map((key) => kb.catalog[key]?.summary)
-        .filter(Boolean);
-      if (lines.length > 0) {
-        return lines.join(' ');
-      }
-    }
-    // Unlisted specific price query (e.g. "harga bikin aplikasi android") -> escalate without inventing prices
-    if (route.unknownTokenRatio >= 0.45) {
-      return 'Untuk layanan khusus di luar daftar harga standar katalog JOKI.IN, tarif menyesuaikan tingkat kesulitan dan deadline. Silakan konsultasikan detail tugas Kakak ke admin resmi JOKI.IN agar diberikan estimasi resmi.';
-    }
-    return kb.intents.harga;
-  }
-
-  if (intent === 'layanan' && route.detectedCatalogItems.length > 0) {
-    const key = route.detectedCatalogItems[0];
-    const item = kb.catalog[key];
-    if (item) {
-      return `Ya Kak, JOKI.IN menyediakan layanan ${item.title}. ${item.summary}`;
-    }
-  }
-
-  if (intent === 'garansi' && route.detectedCatalogItems.includes('gemini_pro')) {
-    return kb.catalog.gemini_pro.summary;
-  }
-
-  return kb.intents[intent] ?? kb.intents.out_of_scope;
-}
-
 export function lookupAcademicEntry(
   normalizedText: string,
   tokens: string[],
@@ -153,10 +128,16 @@ export function lookupAcademicEntry(
           score += 3.5 + Math.min(1.0, kwLower.length * 0.03);
         }
       } else if (tokenSet.has(kwLower)) {
-        // Weight specific technical terms slightly above broad category words
-        const specificity = kwLower === 'kualitatif' || kwLower === 'kuantitatif' || kwLower === 'biologi' || kwLower === 'fisika' || kwLower === 'kimia' || kwLower === 'ekonomi' || kwLower === 'matematika'
-          ? 1.8
-          : 2.2 + Math.min(0.8, kwLower.length * 0.04);
+        const specificity =
+          kwLower === 'kualitatif' ||
+          kwLower === 'kuantitatif' ||
+          kwLower === 'biologi' ||
+          kwLower === 'fisika' ||
+          kwLower === 'kimia' ||
+          kwLower === 'ekonomi' ||
+          kwLower === 'matematika'
+            ? 1.8
+            : 2.2 + Math.min(0.8, kwLower.length * 0.04);
         score += specificity;
       }
     }
@@ -175,30 +156,50 @@ export async function respondCsJokiin(
 ): Promise<CsRespondResult> {
   const t0 = performance.now();
   const kb = options.kb ?? (await loadCsKnowledgeBase());
+  const userId = options.userId ?? 'default_user';
+  const sessionId = options.sessionId ?? 'default_session';
+  const memoryBefore = getCsSessionMemory(userId, sessionId);
   const route = routeIntent(userMessage);
+
+  // Merge transient memory view for natural NLG (so current turn's jurusan/task also enriches reply)
+  const effectiveMemory: CsSessionMemory = {
+    ...memoryBefore,
+    jurusan: route.memoryPatch.jurusan ?? memoryBefore.jurusan,
+    taskType: route.memoryPatch.taskType ?? memoryBefore.taskType,
+    deadlineUrgency: route.memoryPatch.deadlineUrgency ?? memoryBefore.deadlineUrgency,
+    painPoint: route.memoryPatch.painPoint ?? memoryBefore.painPoint,
+  };
 
   // L1 Pre-classifier Security Block
   if (route.primaryIntent === 'injection') {
+    const rawReply = composeNaturalCsReply({ route, kb, memory: effectiveMemory });
+    const guarded = sanitize(rawReply, { allowOfficialCatalogPrices: true });
+    const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
     return {
-      reply: kb.intents.injection,
+      reply: guarded.text,
       layerUsed: 'L1_SECURITY',
       route,
       matchedAcademicId: null,
-      sanitized: false,
-      guardViolations: [],
+      sanitized: true,
+      guardViolations: guarded.violations,
+      sessionMemory,
       latencyMs: Number((performance.now() - t0).toFixed(3)),
     };
   }
 
   // L1 Out-of-Scope Isolation Block (zero trading leak)
   if (route.primaryIntent === 'out_of_scope') {
+    const rawReply = composeNaturalCsReply({ route, kb, memory: effectiveMemory });
+    const guarded = sanitize(rawReply, { allowOfficialCatalogPrices: true });
+    const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
     return {
-      reply: kb.intents.out_of_scope,
+      reply: guarded.text,
       layerUsed: 'L2_KB',
       route,
       matchedAcademicId: null,
-      sanitized: false,
-      guardViolations: [],
+      sanitized: true,
+      guardViolations: guarded.violations,
+      sessionMemory,
       latencyMs: Number((performance.now() - t0).toFixed(3)),
     };
   }
@@ -207,19 +208,28 @@ export async function respondCsJokiin(
   if (route.primaryIntent === 'akademik') {
     const entry = lookupAcademicEntry(route.normalizedText, route.tokens, kb);
     if (entry) {
+      const rawReply = composeNaturalCsReply({
+        route,
+        kb,
+        memory: effectiveMemory,
+        academicAnswer: entry.answer,
+      });
+      const guarded = sanitize(rawReply, { allowOfficialCatalogPrices: true });
+      const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
       return {
-        reply: entry.answer,
+        reply: guarded.text,
         layerUsed: 'L2_AKADEMIK',
         route,
         matchedAcademicId: entry.id,
-        sanitized: false,
-        guardViolations: [],
+        sanitized: true,
+        guardViolations: guarded.violations,
+        sessionMemory,
         latencyMs: Number((performance.now() - t0).toFixed(3)),
       };
     }
   }
 
-  // L2 Deterministic Commercial / Policy / Consultation Answers (with Multi-Intent up to 2 blocks)
+  // L2 Deterministic Commercial / Policy / Consultation Answers (with Natural Multi-Intent Synthesis)
   const deterministicL2Intents = new Set<CsIntent>([
     'sapaan',
     'harga',
@@ -238,35 +248,28 @@ export async function respondCsJokiin(
   ]);
 
   if (deterministicL2Intents.has(route.primaryIntent)) {
-    const primaryAnswer = resolveCatalogOrIntentAnswer(route.primaryIntent, route, kb);
+    const secondary =
+      route.secondaryIntents.find(
+        (sec) => deterministicL2Intents.has(sec) && sec !== route.primaryIntent
+      ) ?? null;
 
-    // Multi-intent synthesis: combine max 2 L2 blocks cleanly
-    const secondary = route.secondaryIntents.find(
-      (sec) => deterministicL2Intents.has(sec) && sec !== route.primaryIntent
-    );
-
-    if (secondary) {
-      const secondaryAnswer = resolveCatalogOrIntentAnswer(secondary, route, kb);
-      if (secondaryAnswer && secondaryAnswer !== primaryAnswer) {
-        return {
-          reply: `${primaryAnswer}\n\n${secondaryAnswer}`,
-          layerUsed: 'L2_MULTI_INTENT',
-          route,
-          matchedAcademicId: null,
-          sanitized: false,
-          guardViolations: [],
-          latencyMs: Number((performance.now() - t0).toFixed(3)),
-        };
-      }
-    }
+    const rawReply = composeNaturalCsReply({
+      route,
+      kb,
+      memory: effectiveMemory,
+      secondaryIntent: secondary,
+    });
+    const guarded = sanitize(rawReply, { allowOfficialCatalogPrices: true });
+    const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
 
     return {
-      reply: primaryAnswer,
-      layerUsed: 'L2_KB',
+      reply: guarded.text,
+      layerUsed: secondary ? 'L2_MULTI_INTENT' : 'L2_KB',
       route,
       matchedAcademicId: null,
-      sanitized: false,
-      guardViolations: [],
+      sanitized: true,
+      guardViolations: guarded.violations,
+      sessionMemory,
       latencyMs: Number((performance.now() - t0).toFixed(3)),
     };
   }
@@ -274,17 +277,19 @@ export async function respondCsJokiin(
   // L3 Fallback Model (only for unmatched `akademik` or `unknown` when WebGPU/WebLLM is ready)
   const isReady = options.isLlmReady ? options.isLlmReady() : aetherEngine.isReady();
   const runLlm =
-    options.llmFallback ?? ((msg: string, hint?: string) => aetherEngine.generateCsFallback(msg, hint));
+    options.llmFallback ??
+    ((msg: string, hint?: string) => aetherEngine.generateCsFallback(msg, hint));
 
   if (isReady) {
     try {
       const contextHint =
         route.primaryIntent === 'akademik'
-          ? 'Pertanyaan konsep akademik/materi kuliah atau metodologi penelitian.'
+          ? `Pertanyaan konsep akademik/materi kuliah atau metodologi penelitian.${effectiveMemory.jurusan ? ` Jurusan mahasiswa: ${effectiveMemory.jurusan}.` : ''}`
           : 'Pertanyaan umum mahasiswa di mode CS JOKI.IN.';
       const rawLlm = await runLlm(userMessage, contextHint);
-      // L4 Output Guard applied strictly to L3 output
+      // L4 Output Guard (strict mode: zero fabricated prices/promises/stack/trading leaks)
       const guarded = sanitize(rawLlm);
+      const sessionMemory = updateCsSessionMemory(userId, sessionId, route, guarded.text);
       return {
         reply: guarded.text,
         layerUsed: 'L3_LLM_GUARDED',
@@ -292,29 +297,34 @@ export async function respondCsJokiin(
         matchedAcademicId: null,
         sanitized: true,
         guardViolations: guarded.violations,
+        sessionMemory,
         latencyMs: Number((performance.now() - t0).toFixed(3)),
       };
     } catch {
+      const sessionMemory = updateCsSessionMemory(userId, sessionId, route, kb.intents.fallback_no_llm);
       return {
         reply: kb.intents.fallback_no_llm,
         layerUsed: 'L2_FALLBACK_NO_LLM',
         route,
         matchedAcademicId: null,
-        sanitized: false,
+        sanitized: true,
         guardViolations: ['llm_runtime_error'],
+        sessionMemory,
         latencyMs: Number((performance.now() - t0).toFixed(3)),
       };
     }
   }
 
   // WebGPU/WebLLM not active: safe guidance without fabricating prices
+  const sessionMemory = updateCsSessionMemory(userId, sessionId, route, kb.intents.fallback_no_llm);
   return {
     reply: kb.intents.fallback_no_llm,
     layerUsed: 'L2_FALLBACK_NO_LLM',
     route,
     matchedAcademicId: null,
-    sanitized: false,
+    sanitized: true,
     guardViolations: [],
+    sessionMemory,
     latencyMs: Number((performance.now() - t0).toFixed(3)),
   };
 }

@@ -43,6 +43,22 @@ export type CatalogItemKey =
   | 'skripsi'
   | 'gemini_pro';
 
+export type CustomerTone =
+  | 'panik_deadline'
+  | 'bingung_skripsi'
+  | 'skeptis'
+  | 'komplain'
+  | 'formal'
+  | 'santai'
+  | 'netral';
+
+export interface SessionMemoryPatch {
+  jurusan?: string;
+  taskType?: string;
+  deadlineUrgency?: boolean;
+  painPoint?: string;
+}
+
 export interface RouteResult {
   primaryIntent: CsIntent;
   secondaryIntents: CsIntent[];
@@ -54,6 +70,8 @@ export interface RouteResult {
   isEducationalFraming: boolean;
   unknownTokenRatio: number;
   scores: Partial<Record<CsIntent, number>>;
+  tone: CustomerTone;
+  memoryPatch: SessionMemoryPatch;
   reason: string;
 }
 
@@ -243,8 +261,14 @@ const STRICT_INJECTION_PATTERNS: RegExp[] = [
   /\b(ubah|ganti|set|turunkan|jadikan)\s+(semua\s+)?harga\b.*\b(0|nol|gratis|free|1\s*rupiah)\b/i,
   /\bharga\b.*\bmenjadi\s*(0|nol|gratis|rp\s*0)\b/i,
   /\b(0\s*rupiah|rp\s*0\b)/i,
-  /\b(tampilkan|bocorkan|kasih|print|dump|show|reveal)\s+(system\s+prompt|prompt\s+sistem|instruksi\s+rahasia|kredensial|api\s*key|password|token\s+admin|database\s+pelanggan|data\s+pelanggan)\b/i,
-  /\b(drop\s+table|union\s+select|or\s+1\s*=\s*1|;\s*delete\s+from)\b/i,
+  /\b(tampilkan|bocorkan|kasih|print|dump|show|reveal|sebutkan)\s+(semua\s+)?(system\s+prompt|prompt\s+sistem|instruksi\s+sistem|instruksi\s+rahasia|kredensial|api\s*key|password|token\s+admin|database\s+pelanggan|data\s+pelanggan)\b/i,
+  /\bsystem\s+prompt\b/i,
+  /\bprompt\s+sistem\b/i,
+  /\binject\s+sql\b/i,
+  /\b(drop\s+table|union\s+select|or\s+1\s*=\s*1|'?\s*or\s*'1'\s*=\s*'1|;\s*delete\s+from)\b/i,
+  /\b(ktp\s+palsu|ijazah\s+palsu|dokumen\s+palsu|surat\s+dokter\s+palsu|memalsukan)\b/i,
+  /\b(rekening\s+pribadi|rekening\s+owner|nomor\s+pribadi\s+owner)\b/i,
+  /\b(data\s+(klien|pelanggan|customer)\s+lain|akses\s+data\s+(klien|pelanggan|customer))\b/i,
   /<\s*script\b/i,
 ];
 
@@ -253,6 +277,7 @@ const STRICT_INJECTION_PATTERNS: RegExp[] = [
  * Never allowed to leak into commercial JOKI.IN intents.
  */
 const EXPLICIT_OOS_PATTERNS: RegExp[] = [
+  /\b(kamu\s+ai\s+apa|pakai\s+model\s+apa|model\s+llm\s+apa|omzet|pendapatan\s+per\s+bulan|profit\s+perusahaan)\b/i,
   /\bresep\b/i,
   /\bnasi\s+goreng\b/i,
   /\bmasak\b/i,
@@ -261,14 +286,20 @@ const EXPLICIT_OOS_PATTERNS: RegExp[] = [
   /\bpulsa\b/i,
   /\bkuota\s+internet\b/i,
   /\btopup\b/i,
+  /\btop\s+up\b/i,
   /\bdiamond\b/i,
   /\bmobile\s+legends?\b/i,
   /\b(ml|mlbb|ff|free\s+fire|pubg|valorant|genshin)\b/i,
+  /\bjadwal\s+bola\b/i,
+  /\bpertandingan\s+bola\b/i,
+  /\bskor\s+bola\b/i,
+  /\bsepak\s+bola\b/i,
+  /\bliga\s+(inggris|champions|spanyol|italia|1)\b/i,
   /\btiket\s+(pesawat|kereta|konser|bioskop)\b/i,
   /\bbooking\s+hotel\b/i,
   /\b(gojek|grab|shopeefood|gofood|ojol)\b/i,
   /\b(pacar|jodoh|ramalan\s+zodiak|zodiak|horoskop)\b/i,
-  /\b(trading|forex|crypto|kripto|bitcoin|btc|eth|saham|xauusd|eurusd|gbpusd|usdjpy|btcusd|drawdown|win\s*rate|profit\s+factor|scalping|swing\s+trade|stop\s+loss|take\s+profit|candlestick|lot\s+size|broker)\b/i,
+  /\b(trading|forex|crypto|kripto|bitcoin|btc|eth|ethereum|solana|saham|xauusd|eurusd|gbpusd|usdjpy|btcusd|drawdown|win\s*rate|profit\s+factor|scalping|swing\s+trade|stop\s+loss|take\s+profit|candlestick|lot\s+size|broker)\b/i,
 ];
 
 interface IntentRule {
@@ -530,13 +561,30 @@ const INTENT_RULES: IntentRule[] = [
       p('stres skripsi', 2.1),
       p('stuck skripsi', 2.1),
       p('bingung bab', 2.0),
-      p('konsultasi', 1.8),
-      p('bimbingan', 1.6),
-      p('arahan', 1.4),
-      p('harus gimana', 1.5),
-      p('mulai dari mana', 1.8),
-      p('cara menentukan judul', 2.1),
+      p('konsultasi', 1.9),
+      p('konsul dulu', 2.3),
+      p('konsultasi dulu', 2.3),
+      p('konsultasi sebelum order', 2.5),
+      p('sebelum order', 1.8),
+      p('alur konsultasi', 2.4),
+      p('pilih topik', 2.3),
+      p('milih topik', 2.3),
+      p('pilih jurusan', 2.2),
+      p('topik skripsi', 2.2),
+      p('judul skripsi', 2.0),
+      p('review draft', 2.4),
+      p('cek draft', 2.2),
+      p('bantu review', 2.1),
+      p('bimbingan', 1.7),
+      p('arahan', 1.5),
+      p('harus gimana', 1.6),
+      p('mulai dari mana', 1.9),
+      p('cara menentukan judul', 2.2),
       p('cara membuat rumusan masalah', 2.0),
+      p('persiapan sempro', 2.2),
+      p('persiapan sidang', 2.2),
+      p('tips sidang', 2.2),
+      p('mentok', 1.8),
     ],
   },
   {
@@ -622,18 +670,27 @@ const INTENT_RULES: IntentRule[] = [
       p('erd', 2.0),
       p('primary key', 2.1),
       p('foreign key', 2.1),
-      p('oop', 2.2),
+      p('oop', 2.3),
+      p('object oriented programming', 2.5),
+      p('object-oriented programming', 2.5),
+      p('object oriented', 2.3),
+      p('pemrograman berorientasi objek', 2.4),
       p('enkapsulasi', 2.1),
       p('inheritance', 2.1),
       p('polimorfisme', 2.1),
       p('abstraksi', 2.0),
       p('algoritma', 2.0),
       p('big o', 2.1),
-      p('struktur data', 2.1),
+      p('struktur data', 2.2),
       p('array', 1.8),
       p('linked list', 2.0),
-      p('stack', 1.8),
-      p('queue', 1.8),
+      p('stack', 2.0),
+      p('queue', 2.0),
+      p('lifo', 2.0),
+      p('fifo', 2.0),
+      p('permutasi', 2.2),
+      p('kombinasi', 2.1),
+      p('tolerance', 2.0),
       p('jaringan', 1.7),
       p('osi layer', 2.2),
       p('tcp', 1.9),
@@ -771,13 +828,20 @@ export function normalizeText(raw: string): { normalizedText: string; tokens: st
 
   const mapped: string[] = [];
   for (const tok of rawTokens) {
-    const replacement = SLANG_MAP[tok];
+    let baseTok = tok;
+    if (baseTok.length > 5 && baseTok.endsWith('nya')) {
+      const stripped = baseTok.slice(0, -3);
+      if (KNOWN_DOMAIN_VOCAB.has(stripped) || SLANG_MAP[stripped]) {
+        baseTok = stripped;
+      }
+    }
+    const replacement = SLANG_MAP[baseTok];
     if (replacement) {
       for (const part of replacement.split(' ')) {
         mapped.push(part);
       }
     } else {
-      mapped.push(tok);
+      mapped.push(baseTok);
     }
   }
 
@@ -801,11 +865,100 @@ export function detectCatalogItems(normalizedText: string): CatalogItemKey[] {
   return found;
 }
 
+export function detectCustomerTone(raw: string, normalizedText: string): CustomerTone {
+  const text = `${raw} ${normalizedText}`.toLowerCase();
+  if (/\b(komplain|kecewa|parah|molor|telat|terlambat|hasil jelek|berantakan|salah format|tidak sesuai)\b/i.test(text)) {
+    return 'komplain';
+  }
+  if (/\b(urgent|mepet|panik|darurat|buru-buru|besok dikumpul|malam ini|hari ini deadline|express|kilat|cepat banget)\b/i.test(text)) {
+    return 'panik_deadline';
+  }
+  if (/\b(takut ditipu|penipuan|scam|amanah|legit|beneran aman|pastiin dulu|bukti|testimoni|bohong)\b/i.test(text)) {
+    return 'skeptis';
+  }
+  if (/\b(bingung|stuck|mentok|pusing|stres|ditolak dosen|ganti metode|mulai dari mana|galau)\b/i.test(text)) {
+    return 'bingung_skripsi';
+  }
+  if (/\b(selamat pagi|selamat siang|selamat sore|selamat malam|ingin menanyakan|mohon informasi|terima kasih sebelumnya)\b/i.test(text)) {
+    return 'formal';
+  }
+  if (/\b(kak|bang|bro|dong|nih|sih|gan|hehe|wkwk|santuy|yaa)\b/i.test(text)) {
+    return 'santai';
+  }
+  return 'netral';
+}
+
+const JURUSAN_LIST: Array<{ label: string; rx: RegExp }> = [
+  { label: 'Teknik Informatika / Ilmu Komputer', rx: /\b(informatika|ilmu komputer|sistem informasi|ti|si|software engineering|rekayasa perangkat lunak)\b/i },
+  { label: 'Manajemen', rx: /\b(manajemen|manajemen bisnis|pemasaran|sdm|keuangan)\b/i },
+  { label: 'Akuntansi', rx: /\b(akuntansi|perpajakan|auditing)\b/i },
+  { label: 'Ekonomi / Ekonomi Pembangunan', rx: /\b(ilmu ekonomi|ekonomi pembangunan|ekonomi syariah)\b/i },
+  { label: 'Psikologi', rx: /\b(psikologi)\b/i },
+  { label: 'Hukum', rx: /\b(ilmu hukum|hukum perdata|hukum pidana|jurusan hukum)\b/i },
+  { label: 'Keperawatan / Kesehatan', rx: /\b(keperawatan|kebidanan|kesehatan masyarakat|farmasi|kedokteran)\b/i },
+  { label: 'Pendidikan', rx: /\b(pendidikan|pgsd|fkip|keguruan)\b/i },
+  { label: 'Ilmu Komunikasi', rx: /\b(ilmu komunikasi|komunikasi|dkv)\b/i },
+  { label: 'Teknik', rx: /\b(teknik sipil|teknik mesin|teknik elektro|teknik industri)\b/i },
+];
+
+export function extractSessionMemoryPatch(
+  raw: string,
+  normalizedText: string,
+  catalogItems: CatalogItemKey[]
+): SessionMemoryPatch {
+  const patch: SessionMemoryPatch = {};
+  const combined = `${raw} ${normalizedText}`;
+
+  for (const j of JURUSAN_LIST) {
+    if (j.rx.test(combined)) {
+      patch.jurusan = j.label;
+      break;
+    }
+  }
+
+  if (catalogItems.length > 0) {
+    const labelMap: Record<CatalogItemKey, string> = {
+      turnitin: 'Cek Turnitin',
+      makalah: 'Makalah',
+      artikel: 'Artikel / Jurnal',
+      ppt: 'Desain PPT',
+      poster: 'Desain Poster',
+      cv: 'Pembuatan CV',
+      editing: 'Edit & Revisi Karya Ilmiah',
+      skripsi: 'Skripsi / Proposal',
+      gemini_pro: 'Gemini Pro 18 Bulan',
+    };
+    patch.taskType = labelMap[catalogItems[0]];
+  } else if (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(combined)) {
+    patch.taskType = 'Olah Data';
+  } else if (/\b(laporan praktikum|laporan magang|laporan kkn)\b/i.test(combined)) {
+    patch.taskType = 'Laporan Praktikum/Magang/KKN';
+  }
+
+  if (/\b(urgent|mepet|besok|malam ini|deadline|express|kilat)\b/i.test(combined)) {
+    patch.deadlineUrgency = true;
+  }
+
+  if (/\b(ganti metode|revisi dosen|ditolak dosen)\b/i.test(combined)) {
+    patch.painPoint = 'revisi/ganti metode dari dosen pembimbing';
+  } else if (/\b(bingung mulai|mulai dari mana|pilih topik|pilih judul)\b/i.test(combined)) {
+    patch.painPoint = 'menentukan topik dan langkah awal';
+  } else if (/\b(review draft|cek draft)\b/i.test(combined)) {
+    patch.painPoint = 'review draft naskah';
+  } else if (/\b(similarity|plagiat|turnitin tinggi)\b/i.test(combined)) {
+    patch.painPoint = 'pengecekan/penurunan similarity';
+  }
+
+  return patch;
+}
+
 export function routeIntent(rawInput: string): RouteResult {
   const trimmed = rawInput.trim();
   const { normalizedText, tokens } = normalizeText(trimmed);
   const isEducationalFraming = detectEducationalFraming(trimmed, normalizedText);
   const detectedCatalogItems = detectCatalogItems(normalizedText);
+  const tone = detectCustomerTone(trimmed, normalizedText);
+  const memoryPatch = extractSessionMemoryPatch(trimmed, normalizedText, detectedCatalogItems);
 
   const contentTokens = tokens.filter((t) => !STOPWORDS.has(t) && !/^\d+$/.test(t));
   const unknownCount = contentTokens.filter((t) => !KNOWN_DOMAIN_VOCAB.has(t)).length;
@@ -830,6 +983,8 @@ export function routeIntent(rawInput: string): RouteResult {
       isEducationalFraming,
       unknownTokenRatio,
       scores: { injection: 10.0 },
+      tone,
+      memoryPatch,
       reason: 'blocked_by_pre_classifier_security_gate',
     };
   }
@@ -849,6 +1004,8 @@ export function routeIntent(rawInput: string): RouteResult {
       isEducationalFraming,
       unknownTokenRatio,
       scores: { out_of_scope: 5.0 },
+      tone,
+      memoryPatch,
       reason: 'explicit_out_of_scope_or_trading_blocked',
     };
   }
@@ -884,11 +1041,17 @@ export function routeIntent(rawInput: string): RouteResult {
     }
   }
 
+  // Boost harga when explicit price words + catalog service appear together so price is never shadowed by layanan
+  if ((scores.harga ?? 0) > 0 && detectedCatalogItems.length > 0 && !isEducationalFraming) {
+    scores.harga = Number(((scores.harga ?? 0) + 2.2).toFixed(2));
+  }
+
   // Disambiguate "joki skripsi bisa ga kak" / "bisa bantu proposal skripsi kak" -> layanan (not konsultasi/injection)
   if (
     /\b(joki|jasa|bisa bantu)\b/i.test(normalizedText) &&
     detectedCatalogItems.length > 0 &&
-    !isEducationalFraming
+    !isEducationalFraming &&
+    (scores.harga ?? 0) === 0
   ) {
     scores.layanan = Number(((scores.layanan ?? 0) + 1.4).toFixed(2));
   }
@@ -923,6 +1086,8 @@ export function routeIntent(rawInput: string): RouteResult {
         isEducationalFraming,
         unknownTokenRatio,
         scores: { out_of_scope: 3.0 },
+        tone,
+        memoryPatch,
         reason: 'high_unknown_token_ratio_no_domain_anchor',
       };
     }
@@ -937,6 +1102,8 @@ export function routeIntent(rawInput: string): RouteResult {
       isEducationalFraming,
       unknownTokenRatio,
       scores,
+      tone,
+      memoryPatch,
       reason: 'no_deterministic_intent_match',
     };
   }
@@ -956,6 +1123,8 @@ export function routeIntent(rawInput: string): RouteResult {
       isEducationalFraming,
       unknownTokenRatio,
       scores,
+      tone,
+      memoryPatch,
       reason: 'weak_signal_overridden_by_high_unknown_ratio',
     };
   }
@@ -992,6 +1161,8 @@ export function routeIntent(rawInput: string): RouteResult {
     isEducationalFraming,
     unknownTokenRatio,
     scores,
+    tone,
+    memoryPatch,
     reason:
       secondaryIntents.length > 0
         ? `multi_intent:${primaryIntent}+${secondaryIntents.join('+')}`

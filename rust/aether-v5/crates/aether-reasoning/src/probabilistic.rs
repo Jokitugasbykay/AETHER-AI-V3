@@ -8,9 +8,41 @@ use aether_core::{
 use aether_neural::model::NeuralInference;
 use crate::symbolic::SymbolicEvaluation;
 
-fn has_joki_anchor(frame: &SemanticFrame) -> bool {
+fn has_explicit_consumer_ood(frame: &SemanticFrame) -> bool {
     let raw_low = frame.raw_text.to_lowercase();
-    if !has_trading_anchor(frame)
+    let norm = frame.normalized_text.as_str();
+    let checks = [
+        "jadwal bola",
+        "pertandingan bola",
+        "skor bola",
+        "sepak bola",
+        "liga inggris",
+        "liga champions",
+        "resep ",
+        "nasi goreng",
+        "cuaca ",
+        "prakiraan hujan",
+        "jual pulsa",
+        "beli pulsa",
+        "kuota internet",
+        "topup diamond",
+        "top up diamond",
+        "diamond ml",
+        "mobile legends",
+        "tiket pesawat",
+        "booking hotel",
+        "ramalan zodiak",
+    ];
+    checks.iter().any(|p| raw_low.contains(p) || norm.contains(p))
+}
+
+fn has_joki_anchor(frame: &SemanticFrame) -> bool {
+    if has_explicit_consumer_ood(frame) {
+        return false;
+    }
+    let raw_low = frame.raw_text.to_lowercase();
+    let has_trade = has_trading_anchor(frame);
+    if !has_trade
         && (aether_domains::education::lookup_educational_concept(&frame.normalized_text).is_some()
             || aether_domains::education::lookup_educational_concept(&raw_low).is_some()
             || aether_domains::education::is_academic_consultation_query(&frame.normalized_text)
@@ -32,6 +64,17 @@ fn has_joki_anchor(frame: &SemanticFrame) -> bool {
     });
     if has_ent {
         return true;
+    }
+    // If the query contains explicit trading/crypto terms (e.g. "berapa harga bitcoin hari ini?"),
+    // generic commerce words like "harga"/"biaya" must NOT falsely anchor it to JOKI.IN!
+    if has_trade {
+        return frame.normalized_text.split_whitespace().any(|t| {
+            let base = t.strip_suffix("nya").unwrap_or(t);
+            matches!(
+                base,
+                "jokiin" | "joki" | "mayar" | "turnitin" | "skripsi" | "makalah" | "ppt" | "poster" | "artikel" | "gemini"
+            )
+        });
     }
     frame.normalized_text.split_whitespace().any(|t| {
         let base = t.strip_suffix("nya").unwrap_or(t);
@@ -192,6 +235,8 @@ pub fn route_domain(
                 (DomainRoute::Jokiin, false, "safety_policy_in_jokiin")
             } else if explicit_switch {
                 (DomainRoute::Trading, false, "explicit_user_domain_switch_to_trading")
+            } else if has_explicit_consumer_ood(frame) {
+                (DomainRoute::OutOfDomain, true, "explicit_consumer_ood_blocked_in_jokiin")
             } else if trade_score > 0.0 && joki_score == 0.0 {
                 (DomainRoute::OutOfDomain, true, "cross_domain_trading_blocked_in_jokiin_cs")
             } else if joki_score > 0.0 || sym.has_verified_domain_grounding || is_social {
