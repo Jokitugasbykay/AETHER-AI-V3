@@ -2,7 +2,7 @@
 
 use aether_core::{
     CognitiveIntent, DialogueAct, DomainId, EmotionalTone, EpistemicStatus, Hypothesis,
-    SemanticFrame, ThinkingBudget,
+    InterpretationConfidence, SemanticFrame, ThinkingBudget,
 };
 use aether_neural::model::NeuralInference;
 use crate::symbolic::SymbolicEvaluation;
@@ -208,8 +208,14 @@ pub fn rank_hypotheses(
         } else {
             0.0
         };
-        let clarify_llr = if it == CognitiveIntent::ClarifyAmbiguous && !frame.unknown_tokens.is_empty() {
-            3.6
+        let unclear_typo = frame
+            .typo_analysis
+            .as_ref()
+            .is_some_and(|t| t.confidence == InterpretationConfidence::Low && t.needs_clarification);
+        let clarify_llr = if it == CognitiveIntent::ClarifyAmbiguous
+            && (!frame.unknown_tokens.is_empty() || unclear_typo)
+        {
+            4.2
         } else {
             0.0
         };

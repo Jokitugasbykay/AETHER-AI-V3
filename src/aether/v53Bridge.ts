@@ -89,6 +89,34 @@ export interface AetherV53Response {
   genesis_raw_draft?: string | null;
   genesis_rejection_reason?: string | null;
   response_source?: string | null;
+  semantic_frame?: {
+    raw_text: string;
+    normalized_text: string;
+    typo_analysis?: {
+      raw_input: string;
+      interpreted_text: string;
+      confidence: 'high' | 'medium' | 'low';
+      confidence_score: number;
+      detected_errors: Array<{
+        original: string;
+        interpreted: string;
+        kind: string;
+        score: number;
+        context_boost: number;
+      }>;
+      alternatives: Array<{
+        original: string;
+        interpreted: string;
+        kind: string;
+        score: number;
+        context_boost: number;
+      }>;
+      unclear_tokens: string[];
+      slang_preserved: string[];
+      needs_clarification: boolean;
+      clarification_prompt?: string | null;
+    } | null;
+  };
   latencyMs: number;
   runtimeMeta: AetherRuntimeMeta;
 }

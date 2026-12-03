@@ -76,7 +76,104 @@ pub(super) fn refine(
                 references.push(service.id.into());
             }
             (CognitiveIntent::JokiAvailability, DialogueAct::InformationRequest, "R58_METHOD_SCOPE", response)
-        } else if no_slots && words.len() == 1 && words[0].chars().all(char::is_alphabetic)
+        } else if no_slots && words.len() <= 5
+        && words.windows(2).any(|pair| matches!(pair[0], "mau" | "ingin" | "hendak" | "butuh") && matches!(pair[1], "tanya" | "bertanya" | "konsultasi"))
+    {
+        if let Some(svc) = session.active_service.as_deref().and_then(lookup_service) {
+            return {
+                hypothesis.intent = CognitiveIntent::JokiServiceDetail;
+                hypothesis.dialogue_act = DialogueAct::Acknowledgement;
+                hypothesis.conclusions = vec![DerivedConclusion::with_provenance(
+                    format!("Silakan tulis pertanyaanmu terkait {}, aku siap bantu jawab.", svc.title),
+                    EpistemicStatus::VerifiedFact,
+                    EpistemicGrade::Known,
+                    vec!["R58_READY_FOR_QUESTION".into()],
+                    vec![format!("kg-cat-{}", svc.id)],
+                    vec!["https://jokiin.my.id/#harga".into()],
+                    vec![],
+                    0.92,
+                )];
+            };
+        }
+        (CognitiveIntent::CasualSmalltalk, DialogueAct::Acknowledgement, "R58_READY_FOR_QUESTION",
+         if english { "Sure, go ahead and ask what you'd like to know." } else { "Boleh, silakan tulis apa yang ingin kamu tanyakan." }.into())
+    } else if no_slots
+        && (words.iter().any(|word| matches!(*word, "harga" | "harganya" | "tarif" | "tarifnya" | "biaya" | "biayanya" | "ongkos" | "ongkosnya"))
+            || (words.contains(&"berapa") && !words.iter().any(|w| matches!(*w, "lama" | "jam" | "hari" | "kali" | "menit"))))
+        && let Some(svc) = session.active_service.as_deref().and_then(lookup_service)
+    {
+        hypothesis.intent = CognitiveIntent::JokiPriceQuote;
+        hypothesis.dialogue_act = DialogueAct::InformationRequest;
+        hypothesis.status = EpistemicStatus::VerifiedFact;
+        hypothesis.clarification_needed = false;
+        let stmt = format!("{} ({}): Tarif resmi {}. {}", svc.title, svc.category, svc.price_label, svc.scope);
+        hypothesis.conclusions = vec![DerivedConclusion::with_provenance(
+            stmt,
+            EpistemicStatus::VerifiedFact,
+            EpistemicGrade::Known,
+            vec!["R58_CONTEXT_PRICE_QUOTE".into()],
+            vec![format!("kg-cat-{}", svc.id)],
+            vec!["https://jokiin.my.id/#harga".into()],
+            vec![],
+            hypothesis.posterior.max(0.88),
+        )];
+        if !references.iter().any(|r| r == svc.id) {
+            references.push(svc.id.into());
+        }
+        return;
+    } else if no_slots
+        && words.iter().any(|word| matches!(*word, "estimasi" | "lama" | "durasi" | "selesai"))
+        && let Some(svc) = session.active_service.as_deref().and_then(lookup_service)
+    {
+        hypothesis.intent = CognitiveIntent::JokiServiceDetail;
+        hypothesis.dialogue_act = DialogueAct::InformationRequest;
+        hypothesis.status = EpistemicStatus::VerifiedFact;
+        hypothesis.clarification_needed = false;
+        let stmt = format!("{} ({}): Estimasi pengerjaan resmi adalah {}. {}", svc.title, svc.category, svc.eta, svc.scope);
+        hypothesis.conclusions = vec![DerivedConclusion::with_provenance(
+            stmt,
+            EpistemicStatus::VerifiedFact,
+            EpistemicGrade::Known,
+            vec!["R58_CONTEXT_ETA".into()],
+            vec![format!("kg-cat-{}", svc.id)],
+            vec!["https://jokiin.my.id/#harga".into()],
+            vec![],
+            hypothesis.posterior.max(0.88),
+        )];
+        if !references.iter().any(|r| r == svc.id) {
+            references.push(svc.id.into());
+        }
+        return;
+    } else if words.iter().any(|word| matches!(*word, "cara" | "caranya")) && !ordering && no_slots {
+        if let Some(svc) = session.active_service.as_deref().and_then(lookup_service) {
+            hypothesis.intent = CognitiveIntent::JokiCheckoutGuidance;
+            hypothesis.dialogue_act = DialogueAct::FollowUpQuestion;
+            hypothesis.status = EpistemicStatus::VerifiedFact;
+            hypothesis.clarification_needed = false;
+            let stmt = if english {
+                format!("To order {} ({}), select it on jokiin.my.id -> Checkout -> fill task details -> pay via Mayar.", svc.title, svc.price_label)
+            } else {
+                format!("Untuk memesan {} ({}), buka jokiin.my.id -> klik Checkout -> isi Detail Tugas (judul, deadline WIB, lampiran) -> bayar lewat Mayar.", svc.title, svc.price_label)
+            };
+            hypothesis.conclusions = vec![DerivedConclusion::with_provenance(
+                stmt,
+                EpistemicStatus::VerifiedFact,
+                EpistemicGrade::Known,
+                vec!["R58_HOWTO_ACTIVE_SERVICE".into()],
+                vec![format!("kg-cat-{}", svc.id)],
+                vec!["https://jokiin.my.id/#checkout".into()],
+                vec![],
+                hypothesis.posterior.max(0.88),
+            )];
+            if !references.iter().any(|r| r == svc.id) {
+                references.push(svc.id.into());
+            }
+            return;
+        } else {
+            (CognitiveIntent::ClarifyAmbiguous, DialogueAct::Clarification, "R58_HOWTO_MISSING_TOPIC",
+             if english { "Which service or process would you like to know how to do?" } else { "Boleh sebutkan layanan atau langkah apa yang ingin kamu ketahui caranya?" }.into())
+        }
+    } else if no_slots && words.len() == 1 && words[0].chars().all(char::is_alphabetic)
             && frame.discourse.hint_dialogue_act.is_none()
             && matches!(hypothesis.intent, CognitiveIntent::OutOfDomain | CognitiveIntent::JokiPriceQuote | CognitiveIntent::CasualSmalltalk)
         {

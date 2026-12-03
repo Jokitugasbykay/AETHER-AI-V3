@@ -2,13 +2,13 @@
 
 use aether_core::{
     CognitiveIntent, DerivedConclusion, DialogueAct, DomainId, EmotionalTone, EpistemicGrade,
-    EpistemicStatus, Hypothesis, NlgStrategy, QueryFacet, SemanticAction, SemanticFrame,
-    ThinkingBudget, ThinkingMetrics, UserStyle,
+    EpistemicStatus, Hypothesis, InterpretationConfidence, NlgStrategy, QueryFacet, SemanticAction,
+    SemanticFrame, ThinkingBudget, ThinkingMetrics, UserStyle,
 };
 use aether_domains::{
     DeterministicTradeReport, JOKIIN_MANIFEST, TRADING_MANIFEST, lookup_service,
 };
-use aether_linguistics::parse_semantic_frame;
+use aether_linguistics::{TypoContextHint, parse_semantic_frame_with_context};
 use aether_memory::{CognitiveSessionState, FactValidity, NamespacedMemoryStore};
 use aether_neural::attention_model::UnifiedNeuralModel;
 use aether_neural::decoder::QuantCompactGruDecoder;
@@ -148,8 +148,21 @@ impl AetherCognitiveEngine {
             DomainId::Jokiin | DomainId::General => &JOKIIN_MANIFEST,
         };
 
-        // 1. OBSERVE & 2. UNDERSTAND
-        let frame = parse_semantic_frame(raw_message);
+        // 1. OBSERVE & 2. UNDERSTAND (Context-Aware Typo Detection + Semantic Frame)
+        let typo_ctx = {
+            let sess = self.memory.get_or_create(domain, user_id, session_id);
+            let prior = sess.episodic.last().filter(|t| !t.invalidated);
+            TypoContextHint {
+                domain: Some(domain),
+                active_service: sess.active_service.clone(),
+                active_product: sess.active_product.clone(),
+                active_pair: sess.active_pair.clone(),
+                active_session: sess.active_session.clone(),
+                last_intent: prior.map(|t| t.intent).or(sess.working.active_goal),
+                last_act: prior.map(|t| t.dialogue_act).or(sess.working.last_dialogue_act),
+            }
+        };
+        let frame = parse_semantic_frame_with_context(raw_message, &typo_ctx);
         let neural_out: NeuralInference = self.neural.infer_frame(&frame);
         let emotional_tone = frame.discourse.emotional_tone.unwrap_or(EmotionalTone::Neutral);
 
@@ -311,6 +324,7 @@ impl AetherCognitiveEngine {
             && verified_passed
             && !sym.blocked_by_safety
             && !matches!(top.intent, CognitiveIntent::OutOfDomain | CognitiveIntent::SecurityThreat | CognitiveIntent::JokiAcademicIntegrity)
+            && frame.typo_analysis.as_ref().is_none_or(|t| t.confidence == InterpretationConfidence::High || !t.needs_clarification)
             && frame.raw_text.len() <= 1024 && reply.len() <= 520
         {
             let context = sess_snapshot.episodic.last().filter(|turn| !turn.invalidated)
@@ -329,8 +343,14 @@ impl AetherCognitiveEngine {
                 None => evidence.to_string(),
             };
             let composition = matches!(plan, Some(StructuredPlan::Composition(_)));
-            let max_tokens = if composition { 128 } else if plan.is_some() { 84 } else { 48 };
-            let prompt = format!("C:{context}\nE:{prompt_evidence}\nU:{}\nA:", frame.raw_text);
+            let max_tokens = if composition { 128 } else if plan.is_some() { 84 } else { 72 };
+            let user_for_slm = match frame.typo_analysis.as_ref() {
+                Some(ta) if ta.confidence == InterpretationConfidence::High && !ta.detected_errors.is_empty() => {
+                    ta.interpreted_text.as_str()
+                }
+                _ => frame.raw_text.as_str(),
+            };
+            let prompt = format!("C:{context}\nE:{prompt_evidence}\nU:{user_for_slm}\nA:");
             let candidate = if composition {
                 model.generate_preserving_prompt(&prompt, max_tokens)
             } else {
@@ -525,7 +545,8 @@ fn permitted_social(act: DialogueAct, english: bool, text: &str) -> bool {
 
 #[cfg(test)]
 mod genesis_tests {
-    use super::preserves_evidence;
+    use super::*;
+    use aether_neural::model::{MicroClauseEncoder, StudentConfig};
 
     #[test]
     fn generation_cannot_add_or_replace_claims() {
@@ -533,6 +554,156 @@ mod genesis_tests {
         assert!(!preserves_evidence("Biaya Rp42.000.", "Biaya Rp40.000.", false));
         assert!(!preserves_evidence("Biaya Rp42.000.", "Biaya Rp42.000. Gratis besok.", false));
         assert!(!preserves_evidence("", "Gratis besok.", false));
+    }
+
+    #[test]
+    fn typo_reasoning_end_to_end_pipeline() {
+        let cfg = StudentConfig {
+            name: "TEST-TYPO",
+            buckets: 256,
+            d_emb: 16,
+            hidden_dim: 32,
+            repr_dim: 16,
+        };
+        let enc = MicroClauseEncoder::with_config(cfg, 5808, "unit-test").quantize();
+        let mut eng = AetherCognitiveEngine::new(enc);
+
+        // 1. Spacing merge: "ak lap ar" -> "aku lapar" (High)
+        let r1 = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s1",
+            "ak lap ar",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta1 = r1.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert_eq!(ta1.raw_input, "ak lap ar");
+        assert_eq!(ta1.confidence, InterpretationConfidence::High);
+        assert!(ta1.interpreted_text.contains("aku lapar"), "got {}", ta1.interpreted_text);
+
+        // 2. Casual greeting typo: "ap kabar" -> "apa kabar"
+        let r2 = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s2",
+            "ap kabar",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta2 = r2.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert_eq!(ta2.confidence, InterpretationConfidence::High);
+        assert!(ta2.interpreted_text.contains("apa kabar"), "got {}", ta2.interpreted_text);
+        assert!(!r2.reply.contains("Rp"));
+
+        // 3. Abbreviation + context preservation across turns: "sy mau tny" -> "skripsi" -> "gmn caranya"
+        let r3a = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s3",
+            "sy mau tny",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta3a = r3a.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert_eq!(ta3a.confidence, InterpretationConfidence::High);
+        assert!(ta3a.interpreted_text.contains("saya mau tanya"), "got {}", ta3a.interpreted_text);
+
+        let _r3b = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s3",
+            "skripsi",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let r3c = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s3",
+            "gmn caranya",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta3c = r3c.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert!(ta3c.interpreted_text.contains("gimana caranya"), "got {}", ta3c.interpreted_text);
+        assert!(
+            r3c.reply.to_lowercase().contains("checkout")
+                || r3c.reply.to_lowercase().contains("pemesanan")
+                || r3c.reply.to_lowercase().contains("skripsi"),
+            "unexpected how-to reply with context: {}",
+            r3c.reply
+        );
+
+        // 4. Unclear gibberish: "jaisdj" -> Low confidence, ClarifyAmbiguous, zero hallucination
+        let r4 = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s4",
+            "jaisdj",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta4 = r4.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert_eq!(ta4.confidence, InterpretationConfidence::Low);
+        assert!(ta4.needs_clarification);
+        assert_eq!(r4.intent, CognitiveIntent::ClarifyAmbiguous);
+        assert!(!r4.reply.contains("Rp"), "hallucinated price on gibberish: {}", r4.reply);
+
+        // 5. Missing chars + context quote: "hargnya brp" after "makalah"
+        let _r5a = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s5",
+            "mau cek makalah",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let r5b = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s5",
+            "hargnya brp",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta5b = r5b.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert_eq!(ta5b.confidence, InterpretationConfidence::High);
+        assert!(ta5b.interpreted_text.contains("harganya berapa"), "got {}", ta5b.interpreted_text);
+        assert!(
+            r5b.reply.contains("Rp2.000") || r5b.reply.contains("Makalah"),
+            "expected Makalah price reply, got: {}",
+            r5b.reply
+        );
+
+        // 6. Indonesian slang must be preserved, NOT forced into formal language
+        let r6 = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s6",
+            "gw gak ngerti heheh",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta6 = r6.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert!(ta6.slang_preserved.iter().any(|s| s == "gw"), "slang={:?}", ta6.slang_preserved);
+        assert!(ta6.slang_preserved.iter().any(|s| s == "gak"), "slang={:?}", ta6.slang_preserved);
+
+        // 7. Non-typo OOD words must NOT be falsely rewritten
+        let r7 = eng.think_and_respond(
+            DomainId::Jokiin,
+            "u_typo",
+            "s7",
+            "kayla biru warga balai",
+            ThinkingBudget::Standard,
+            None,
+        );
+        let ta7 = r7.semantic_frame.typo_analysis.as_ref().expect("typo analysis");
+        assert!(
+            ta7.detected_errors.is_empty(),
+            "false correction on valid non-target words: {:?}",
+            ta7.detected_errors
+        );
     }
 }
 
@@ -713,6 +884,15 @@ fn realize_compositional(
         && frame.unknown_tokens.is_empty()
         && frame.facets.is_empty()
         && frame.entities.is_empty()
+        && (frame.discourse.hint_dialogue_act == Some(hyp.dialogue_act)
+            || matches!(
+                hyp.intent,
+                CognitiveIntent::CasualSmalltalk
+                    | CognitiveIntent::JokiGreeting
+                    | CognitiveIntent::TopicSwitch
+                    | CognitiveIntent::ClarifyAmbiguous
+                    | CognitiveIntent::OutOfDomain
+            ))
     {
         return match hyp.dialogue_act {
             DialogueAct::Acknowledgement => {
@@ -800,11 +980,21 @@ fn realize_compositional(
                 UserStyle::Formal => "Baik, topik sebelumnya ditutup. Silakan sampaikan bahasan barunya.".into(),
                 _ => "Siap, kita pindah ke topik baru. Mau bahas apa sekarang?".into(),
             },
-            DialogueAct::SmallTalk => match v {
-                0 => "Istirahat atau makan dulu saja biar segar lagi. Aku tetap standby di sini.".into(),
-                1 => "Semoga harinya lancar ya.".into(),
-                _ => "Santai dulu saja, nanti kalau butuh cek sesuatu tinggal chat lagi.".into(),
-            },
+            DialogueAct::SmallTalk => {
+                if frame.normalized_text.contains("apa kabar") {
+                    if en {
+                        "I'm doing well, thanks for asking! How can I help you today?".into()
+                    } else {
+                        "Kabarku baik, terima kasih sudah menyapa! Ada yang bisa kubantu hari ini?".into()
+                    }
+                } else {
+                    match v {
+                        0 => "Istirahat atau makan dulu saja biar segar lagi. Aku tetap standby di sini.".into(),
+                        1 => "Semoga harinya lancar ya.".into(),
+                        _ => "Santai dulu saja, nanti kalau butuh cek sesuatu tinggal chat lagi.".into(),
+                    }
+                }
+            }
             DialogueAct::Greeting => {
                 if en {
                     "Hello! I'm AETHER, JOKI.IN AI assistant. How can I help you today?".into()
@@ -841,6 +1031,14 @@ fn realize_compositional(
     }
 
     if hyp.clarification_needed || hyp.intent == CognitiveIntent::ClarifyAmbiguous {
+        if let Some(prompt) = frame
+            .typo_analysis
+            .as_ref()
+            .filter(|t| t.needs_clarification)
+            .and_then(|t| t.clarification_prompt.as_deref())
+        {
+            return prompt.to_string();
+        }
         return if frame.unknown_tokens.is_empty() {
             if en {
                 "Could you clarify which service or policy you are asking about so I can answer accurately?".into()

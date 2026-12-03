@@ -26,7 +26,14 @@ from torch.nn import functional as F
 PAD, BOS, EOS = range(3)
 CONTEXT = 160
 VOCAB = 2048
-CONFIGS = {"5m": (320, 4, 832), "10m": (384, 5, 1024), "20m": (512, 6, 1344)}
+CONFIGS = {
+    "5m": (320, 4, 832),
+    "10m": (384, 5, 1024),
+    "20m": (512, 6, 1344),
+    "50m": (640, 10, 1728),
+    "50m_wide": (768, 7, 2048),
+    "110m": (768, 15, 2112),
+}
 
 
 class Tokenizer:
@@ -101,7 +108,7 @@ def rotate(x, angles):
 
 
 class Block(nn.Module):
-    def __init__(self, dim, hidden):
+    def __init__(self, dim, hidden, dropout=0.0):
         super().__init__()
         self.att_norm = nn.RMSNorm(dim, eps=1e-5)
         self.qkv = nn.Linear(dim, dim * 3, bias=False)
@@ -110,22 +117,23 @@ class Block(nn.Module):
         self.gate = nn.Linear(dim, hidden, bias=False)
         self.up = nn.Linear(dim, hidden, bias=False)
         self.down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
 
     def forward(self, x, angles):
         b, t, d = x.shape
         q, k, v = self.qkv(self.att_norm(x)).reshape(b, t, 3, d // 64, 64).permute(2, 0, 3, 1, 4)
         y = F.scaled_dot_product_attention(rotate(q, angles), rotate(k, angles), v, is_causal=True)
-        x = x + self.proj(y.transpose(1, 2).reshape(b, t, d))
+        x = x + self.drop(self.proj(y.transpose(1, 2).reshape(b, t, d)))
         f = self.ff_norm(x)
-        return x + self.down(F.silu(self.gate(f)) * self.up(f))
+        return x + self.drop(self.down(F.silu(self.gate(f)) * self.up(f)))
 
 
 class Model(nn.Module):
-    def __init__(self, dim, layers, hidden, vocab, context=CONTEXT):
+    def __init__(self, dim, layers, hidden, vocab, context=CONTEXT, dropout=0.0):
         super().__init__()
         self.context = context
         self.emb = nn.Embedding(vocab, dim)
-        self.blocks = nn.ModuleList(Block(dim, hidden) for _ in range(layers))
+        self.blocks = nn.ModuleList(Block(dim, hidden, dropout=dropout) for _ in range(layers))
         self.norm = nn.RMSNorm(dim, eps=1e-5)
         angles = torch.arange(context)[:, None] / (10000 ** (torch.arange(0, 64, 2) / 64))[None, :]
         self.register_buffer("cos", angles.cos(), persistent=False)
@@ -211,6 +219,13 @@ def main():
     cli.add_argument("--tokenizer", type=Path)
     cli.add_argument("--composition", action="store_true")
     cli.add_argument("--sft-lr", type=float, default=6e-4)
+    cli.add_argument("--pre-lr", type=float, default=1.5e-3)
+    cli.add_argument("--eval-every", type=int, default=400)
+    cli.add_argument("--dropout", type=float, default=0.0)
+    cli.add_argument("--sft-wd", type=float, default=0.02)
+    cli.add_argument("--label-smoothing", type=float, default=0.0)
+    cli.add_argument("--u-drop", type=float, default=0.0)
+    cli.add_argument("--replay-every", type=int, default=10)
     args = cli.parse_args()
     ctx_len = args.context
     if args.resume_base and not args.resume_base.is_file():
@@ -246,7 +261,7 @@ def main():
     byte_toks = sum(sum(1 for t in tokenizer.encode(r["prompt"] + r["target"]) if 3 <= t <= 258) for r in val_d_raw)
 
     config = CONFIGS[args.model]
-    model = Model(*config, len(tokenizer.pieces), ctx_len)
+    model = Model(*config, len(tokenizer.pieces), ctx_len, dropout=args.dropout)
     if args.resume_base and args.resume_base.exists():
         model.load_state_dict(torch.load(args.resume_base, weights_only=True))
 
@@ -283,7 +298,29 @@ def main():
         source_weight_pct[src] = source_weight_pct.get(src, 0.0) + (100.0 * w / tot_w)
     source_weight_pct = {k: round(v, 2) for k, v in sorted(source_weight_pct.items())}
 
-    def make_batch(items, masked):
+    def maybe_drop_u(item):
+        if args.u_drop <= 0.0 or rand.random() >= 0.5:
+            return item
+        row = item[3]
+        prompt = row.get("prompt", "")
+        if "\nU:" not in prompt or ("PLAN=" not in prompt and "\nE:RISK " not in prompt and "\nE:ASK_CAP " not in prompt):
+            return item
+        head, u_tail = prompt.split("\nU:", 1)
+        u_text, end = (u_tail[:-3], "\nA:") if u_tail.endswith("\nA:") else (u_tail, "")
+        words = u_text.split()
+        if len(words) <= 3:
+            return item
+        kept = [w for w in words if rand.random() >= args.u_drop]
+        if len(kept) < 2:
+            kept = words[:2]
+        p_ids = tokenizer.encode(f"{head}\nU:{' '.join(kept)}{end}")
+        a_ids = tokenizer.encode(row["target"])
+        tokens = [BOS] + p_ids + a_ids + [EOS]
+        return (tokens, len(p_ids), item[2], row) if len(tokens) <= ctx_len else item
+
+    def make_batch(items, masked, train_u_drop=False):
+        if train_u_drop and args.u_drop > 0.0:
+            items = [maybe_drop_u(it) for it in items]
         width = max(len(seq) for seq, _, _, _ in items) - 1
         inputs, labels = [], []
         for seq, p_len, _, _ in items:
@@ -350,6 +387,14 @@ def main():
         "valDialogueSkipped": val_d_skip,
         "steps": [args.pre, args.sft],
         "seed": args.seed,
+        "preLr": args.pre_lr,
+        "sftLr": args.sft_lr,
+        "dropout": args.dropout,
+        "sftWeightDecay": args.sft_wd,
+        "labelSmoothing": args.label_smoothing,
+        "uDrop": args.u_drop,
+        "replayEvery": args.replay_every,
+        "resumeBase": str(args.resume_base) if args.resume_base else None,
         "withoutTeacher": args.without_teacher,
         "groupComposition": args.group_composition,
         "sftSourceWeightPct": source_weight_pct,
@@ -360,12 +405,12 @@ def main():
     pre_tokens = sft_tokens = replay_tokens = 0
     lm_metrics = None
     if args.pre > 0:
-        opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3, betas=(0.9, 0.95), weight_decay=0.05)
+        opt = torch.optim.AdamW(model.parameters(), lr=args.pre_lr, betas=(0.9, 0.95), weight_decay=0.05)
         t0 = time.perf_counter()
         running = 0.0
         for step in range(args.pre):
             model.train()
-            lr = cosine_lr(step, args.pre, 1.5e-3, 1.5e-4, warmup_steps=min(60, args.pre // 10))
+            lr = cosine_lr(step, args.pre, args.pre_lr, args.pre_lr * 0.1, warmup_steps=min(60, args.pre // 10))
             for pg in opt.param_groups:
                 pg["lr"] = lr
             x, y = make_batch(rand.choices(pre_data, k=args.pre_batch), False)
@@ -390,7 +435,7 @@ def main():
     best_val_loss = float("inf")
     sft_metrics = None
     if args.sft > 0:
-        opt = torch.optim.AdamW(model.parameters(), lr=args.sft_lr, betas=(0.9, 0.95), weight_decay=0.02)
+        opt = torch.optim.AdamW(model.parameters(), lr=args.sft_lr, betas=(0.9, 0.95), weight_decay=args.sft_wd)
         t0 = time.perf_counter()
         running = 0.0
         run_cnt = 0
@@ -399,15 +444,16 @@ def main():
             lr = cosine_lr(step, args.sft, args.sft_lr, min(args.sft_lr, 4e-5), warmup_steps=min(80, args.sft // 10))
             for pg in opt.param_groups:
                 pg["lr"] = lr
-            is_replay = (step > 0 and step % 10 == 0)
+            is_replay = (step > 0 and args.replay_every > 0 and step % args.replay_every == 0)
             if is_replay:
                 x, y = make_batch(rand.choices(pre_data, k=args.sft_batch), False)
                 replay_tokens += int(y.ne(-100).sum())
             else:
-                x, y = make_batch(rand.choices(sft_data, weights=sft_weights, k=args.sft_batch), True)
+                x, y = make_batch(rand.choices(sft_data, weights=sft_weights, k=args.sft_batch), True, train_u_drop=True)
                 sft_tokens += int(y.ne(-100).sum())
             opt.zero_grad(set_to_none=True)
-            loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten())
+            ls = 0.0 if is_replay else args.label_smoothing
+            loss = F.cross_entropy(model(x).flatten(0, 1), y.flatten(), label_smoothing=ls)
             if not torch.isfinite(loss):
                 raise RuntimeError(f"Non-finite SFT loss at step {step}")
             loss.backward()
@@ -419,7 +465,7 @@ def main():
             if step == 0 or (step + 1) % 100 == 0 or step + 1 == args.sft:
                 log({"stage": "sft", "step": step + 1, "lr": round(lr, 6), "loss": round(running / max(1, run_cnt), 4), "sec": round(time.perf_counter() - t0, 1)})
                 running, run_cnt = 0.0, 0
-            if (step + 1) % 400 == 0 or step + 1 == args.sft:
+            if (step + 1) % args.eval_every == 0 or step + 1 == args.sft:
                 ev = evaluate_all()
                 log({"stage": "sft_eval", "step": step + 1, **ev})
                 torch.save(model.state_dict(), args.out_dir / f"{args.name}-step{step+1}.pt")

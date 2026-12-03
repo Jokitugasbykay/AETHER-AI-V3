@@ -702,7 +702,19 @@ pub fn extract_query_facets(
     let asks_price = tokens.iter().any(|t| {
         matches!(
             t.as_str(),
-            "harga" | "tarif" | "biaya" | "ongkos" | "total" | "totalnya" | "kena" | "bayar" | "cost"
+            "harga"
+                | "harganya"
+                | "tarif"
+                | "tarifnya"
+                | "biaya"
+                | "biayanya"
+                | "ongkos"
+                | "ongkosnya"
+                | "total"
+                | "totalnya"
+                | "kena"
+                | "bayar"
+                | "cost"
         ) || (has_listed_svc && !is_coupon_or_override && matches!(t.as_str(), "diskon" | "promo"))
     }) || (aff.contains("berapa") && !aff.contains("berapa lama") && !aff.contains("berapa kali") && !aff.contains("berapa menit") && !aff.contains("jam berapa"));
 

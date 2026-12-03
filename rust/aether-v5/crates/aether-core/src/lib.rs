@@ -529,6 +529,54 @@ impl QueryFacet {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InterpretationConfidence {
+    High,
+    Medium,
+    Low,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TypoKind {
+    SpacingMerge,
+    SpacingSplit,
+    RepeatedChars,
+    SingleEdit,
+    MultiEdit,
+    KeyboardAdjacent,
+    PhoneticOrVowelDrop,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypoCandidate {
+    pub original: String,
+    pub interpreted: String,
+    pub kind: TypoKind,
+    pub score: f32,
+    pub context_boost: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypoAnalysis {
+    pub raw_input: String,
+    pub interpreted_text: String,
+    pub confidence: InterpretationConfidence,
+    pub confidence_score: f32,
+    #[serde(default)]
+    pub detected_errors: Vec<TypoCandidate>,
+    #[serde(default)]
+    pub alternatives: Vec<TypoCandidate>,
+    #[serde(default)]
+    pub unclear_tokens: Vec<String>,
+    #[serde(default)]
+    pub slang_preserved: Vec<String>,
+    pub needs_clarification: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clarification_prompt: Option<String>,
+}
+
 /// Typed Semantic Intermediate Representation (IR) produced by `aether-linguistics`
 /// and consumed by both `aether-neural` and `aether-reasoning`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -554,6 +602,8 @@ pub struct SemanticFrame {
     pub missing_slots: Vec<String>,
     pub unknown_tokens: Vec<String>,
     pub lexical_hint_intents: Vec<CognitiveIntent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typo_analysis: Option<TypoAnalysis>,
 }
 
 /// Epistemic validity for strict separation between verified business facts, inferences, and unknowns.

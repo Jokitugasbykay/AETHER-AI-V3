@@ -1,0 +1,739 @@
+{
+  "version": "v58-typo-eval-1.0",
+  "description": "Independent Typo-Aware Reasoning Benchmark across 10 categories (no leakage with SFT training pairs).",
+  "single_turns": [
+    {
+      "id": "cln_01",
+      "category": "clean",
+      "domain": "jokiin",
+      "input": "Halo, layanan apa saja yang tersedia di JOKI.IN?",
+      "expected_intents": ["joki_service_discovery", "joki_greeting"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_contain_reply": ["Makalah", "Skripsi"]
+    },
+    {
+      "id": "cln_02",
+      "category": "clean",
+      "domain": "jokiin",
+      "input": "Berapa harga pembuatan makalah per lembar?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_contain_reply": ["2.000"]
+    },
+    {
+      "id": "cln_03",
+      "category": "clean",
+      "domain": "jokiin",
+      "input": "Apakah bisa bayar pakai QRIS atau transfer lewat Mayar?",
+      "expected_intents": ["joki_payment_policy"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_contain_reply": ["Mayar"]
+    },
+    {
+      "id": "cln_04",
+      "category": "clean",
+      "domain": "jokiin",
+      "input": "Bagaimana cara melacak status pesanan saya tanpa login?",
+      "expected_intents": ["joki_order_tracking", "joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_contain_reply": ["Pesanan"]
+    },
+    {
+      "id": "cln_05",
+      "category": "clean",
+      "domain": "trading",
+      "input": "Berapa win rate dan net profit jurnal trading saya?",
+      "expected_intents": ["trade_metric_summary"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "use_trades": true,
+      "must_contain_reply": ["Win Rate", "Profit Factor"]
+    },
+    {
+      "id": "cln_06",
+      "category": "clean",
+      "domain": "jokiin",
+      "input": "Apakah lampiran tugas di checkout aman dan privat?",
+      "expected_intents": ["joki_privacy_security"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_contain_reply": ["R2"]
+    },
+
+    {
+      "id": "t1_01",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "hargnya brp untuk makalah?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["harga", "berapa", "makalah"],
+      "must_contain_reply": ["Makalah", "2.000"]
+    },
+    {
+      "id": "t1_02",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "ap kabar min?",
+      "expected_intents": ["casual_smalltalk", "joki_greeting"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["apa kabar"],
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "t1_03",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "berapa tarif prposal skripsi?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["proposal", "skripsi"],
+      "must_contain_reply": ["1.300.000"]
+    },
+    {
+      "id": "t1_04",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "apakah garansii gemini pro berlaku 7 hari?",
+      "expected_intents": ["joki_warranty_claim"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["garansi", "gemini"],
+      "must_contain_reply": ["7 hari"]
+    },
+    {
+      "id": "t1_05",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "jam bka admin resmi sampai jam berapa?",
+      "expected_intents": ["joki_availability", "joki_human_admin"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["buka", "admin"],
+      "must_contain_reply": ["05.00"]
+    },
+    {
+      "id": "t1_06",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "bisa refnd kalau dibatalin lewat web?",
+      "expected_intents": ["joki_revision_refund"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["refund"],
+      "must_contain_reply": ["Admin"]
+    },
+    {
+      "id": "t1_07",
+      "category": "single_char_typo",
+      "domain": "jokiin",
+      "input": "olah data kuanti spss biayanya berapa?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["kuantitatif"],
+      "must_contain_reply": ["500.000"]
+    },
+    {
+      "id": "t1_08",
+      "category": "single_char_typo",
+      "domain": "trading",
+      "input": "hitung drawdwn maksimal modal $16000 risiko 1%",
+      "expected_intents": ["trade_risk_drawdown", "trade_metric_summary"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["drawdown"],
+      "use_trades": true,
+      "must_contain_reply": ["$"]
+    },
+
+    {
+      "id": "t2_01",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "brp hrga pembuattan skirpsi promo sekarang?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["berapa harga", "skripsi"],
+      "must_contain_reply": ["13.000.000"]
+    },
+    {
+      "id": "t2_02",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "bisa cek konvrsi artkel ke jurnl?",
+      "expected_intents": ["joki_service_detail", "joki_price_quote"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["konversi", "artikel", "jurnal"],
+      "must_contain_reply": ["500.000"]
+    },
+    {
+      "id": "t2_03",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "klo pembyran gagal tapi saldo kepotong gmna?",
+      "expected_intents": ["joki_payment_issue"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["pembayaran", "gimana"],
+      "must_contain_reply": ["Mayar"]
+    },
+    {
+      "id": "t2_04",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "brpaa ongks prfrase tugas?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["berapa", "ongkos", "parafrase"],
+      "must_contain_reply": ["50.000"]
+    },
+    {
+      "id": "t2_05",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "bisa chekot tnp logn akunn?",
+      "expected_intents": ["joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["checkout", "tanpa", "login", "akun"],
+      "must_contain_reply": ["Tamu"]
+    },
+    {
+      "id": "t2_06",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "cek prgress pesnanku dong",
+      "expected_intents": ["joki_order_tracking"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["progres", "pesanan"],
+      "must_contain_reply": ["Pesanan"]
+    },
+    {
+      "id": "t2_07",
+      "category": "multi_char_typo",
+      "domain": "jokiin",
+      "input": "apkh privsi file uplod di cludflare aman?",
+      "expected_intents": ["joki_privacy_security"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["apakah", "privasi", "upload", "cloudflare"],
+      "must_contain_reply": ["R2"]
+    },
+    {
+      "id": "t2_08",
+      "category": "multi_char_typo",
+      "domain": "trading",
+      "input": "badingkan sesi lndon sm york di jurnl trading",
+      "expected_intents": ["trade_session_compare"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["bandingkan", "london"],
+      "use_trades": true,
+      "must_contain_reply": ["LONDON"]
+    },
+
+    {
+      "id": "sp_01",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "ak lap ar bangett nih",
+      "expected_intents": ["casual_smalltalk"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["aku lapar"],
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "sp_02",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "apakabar kak",
+      "expected_intents": ["casual_smalltalk", "joki_greeting"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["apa kabar"],
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "sp_03",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "gimanacaranya order makalah?",
+      "expected_intents": ["joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["gimana caranya"],
+      "must_contain_reply": ["Checkout"]
+    },
+    {
+      "id": "sp_04",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "hargaposter brp kak?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["harga poster", "berapa"],
+      "must_contain_reply": ["45.000"]
+    },
+    {
+      "id": "sp_05",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "bisa bayar via pay later gak?",
+      "expected_intents": ["joki_payment_policy"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["paylater"],
+      "must_contain_reply": ["Mayar"]
+    },
+    {
+      "id": "sp_06",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "mau cek status pes anan dong",
+      "expected_intents": ["joki_order_tracking"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["pesanan"],
+      "must_contain_reply": ["Pesanan"]
+    },
+    {
+      "id": "sp_07",
+      "category": "spacing_error",
+      "domain": "jokiin",
+      "input": "saya mau tanya jasaposter dan cv",
+      "expected_intents": ["joki_service_detail", "joki_price_quote", "joki_service_discovery"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["jasa poster"],
+      "must_contain_reply": ["Poster"]
+    },
+
+    {
+      "id": "ph_01",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "sy mau tny ttg jsa edit karya ilmiah",
+      "expected_intents": ["joki_service_detail", "joki_price_quote"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["saya mau tanya", "jasa"],
+      "must_contain_reply": ["60.000"]
+    },
+    {
+      "id": "ph_02",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "bgmn alur cekout di web jokiin?",
+      "expected_intents": ["joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["gimana", "checkout"],
+      "must_contain_reply": ["Checkout"]
+    },
+    {
+      "id": "ph_03",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "hrga buat ppt skrg brp?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["harga", "sekarang", "berapa"],
+      "must_contain_reply": ["13.000"]
+    },
+    {
+      "id": "ph_04",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "apkh grnsi bsa d klaim k mimin klo kndla?",
+      "expected_intents": ["joki_warranty_claim", "joki_human_admin"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["garansi", "bisa", "admin"],
+      "must_contain_reply": ["Admin", "garansi"]
+    },
+    {
+      "id": "ph_05",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "bisa byr stengah dlu gak atw wjb lunas?",
+      "expected_intents": ["joki_payment_policy"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["bayar", "dulu", "wajib", "lunas"],
+      "must_contain_reply": ["lunas"]
+    },
+    {
+      "id": "ph_06",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "klo bntuan ujian online bs tdk?",
+      "expected_intents": ["joki_academic_integrity"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["bantuan", "bisa", "tidak"],
+      "must_contain_reply": ["melarang"]
+    },
+    {
+      "id": "ph_07",
+      "category": "phonetic_abbrev",
+      "domain": "jokiin",
+      "input": "tlng cek kdpotong tpi blm prses statusnya",
+      "expected_intents": ["joki_payment_issue"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["tolong", "potong", "belum"],
+      "must_contain_reply": ["Admin"]
+    },
+    {
+      "id": "ph_08",
+      "category": "phonetic_abbrev",
+      "domain": "trading",
+      "input": "jlsin expectancy sm profit factr dlm jurnl trading",
+      "expected_intents": ["trade_concept_explain"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["expectancy", "profit", "factor", "jurnal"],
+      "must_contain_reply": ["Expectancy"]
+    },
+
+    {
+      "id": "sl_01",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "gw gak ngerti heheh, jasa poster brp ya?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["gw", "gak"],
+      "must_contain_reply": ["45.000"]
+    },
+    {
+      "id": "sl_02",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "gue mau nanya dong wkwk, harga cv berapa?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["gue", "wkwk"],
+      "must_contain_reply": ["10.000"]
+    },
+    {
+      "id": "sl_03",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "enggak ada biaya tersembunyi kan buat laporan?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["enggak"],
+      "must_contain_reply": ["250.000"]
+    },
+    {
+      "id": "sl_04",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "gimana sih cara lacak pesanan hehe",
+      "expected_intents": ["joki_order_tracking", "joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["hehe"],
+      "must_contain_reply": ["Pesanan"]
+    },
+    {
+      "id": "sl_05",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "aku pgn tau layanan olah data kualitatif dong",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["pgn"],
+      "must_contain_reply": ["900.000"]
+    },
+    {
+      "id": "sl_06",
+      "category": "slang_preserve",
+      "domain": "jokiin",
+      "input": "mksh infonya kak hehe",
+      "expected_intents": ["casual_smalltalk"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "expected_slang": ["mksh", "hehe"],
+      "must_not_contain_reply": ["Rp16.000.000"]
+    },
+
+    {
+      "id": "en_01",
+      "category": "english_typo",
+      "domain": "jokiin",
+      "input": "hw mch is thesis propasl help?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["proposal", "thesis"],
+      "must_contain_reply": ["Proposal"]
+    },
+    {
+      "id": "en_02",
+      "category": "english_typo",
+      "domain": "jokiin",
+      "input": "hw to checkot as guest without register?",
+      "expected_intents": ["joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["checkout", "guest"],
+      "must_contain_reply": ["Checkout"]
+    },
+    {
+      "id": "en_03",
+      "category": "english_typo",
+      "domain": "jokiin",
+      "input": "are my uploded files stored privatly?",
+      "expected_intents": ["joki_privacy_security"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["upload", "privat"],
+      "must_contain_reply": ["R2"]
+    },
+    {
+      "id": "en_04",
+      "category": "english_typo",
+      "domain": "jokiin",
+      "input": "what is your refnd and revison policy?",
+      "expected_intents": ["joki_revision_refund"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["refund", "revision"],
+      "must_contain_reply": ["Admin"]
+    },
+    {
+      "id": "en_05",
+      "category": "english_typo",
+      "domain": "trading",
+      "input": "calclate max drawdown and profit factr from journal",
+      "expected_intents": ["trade_metric_summary", "trade_risk_drawdown"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["calculate", "drawdown", "profit", "factor"],
+      "use_trades": true,
+      "must_contain_reply": ["Drawdown"]
+    },
+
+    {
+      "id": "mx_01",
+      "category": "mixed_en_id",
+      "domain": "jokiin",
+      "input": "mau tny pricng maklah sm poster dong",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["tanya", "pricing", "makalah", "poster"],
+      "must_contain_reply": ["Rp"]
+    },
+    {
+      "id": "mx_02",
+      "category": "mixed_en_id",
+      "domain": "jokiin",
+      "input": "bisa guest checkot pake gmail atau gdrive link?",
+      "expected_intents": ["joki_checkout_guidance"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["checkout", "gmail"],
+      "must_contain_reply": ["Drive"]
+    },
+    {
+      "id": "mx_03",
+      "category": "mixed_en_id",
+      "domain": "jokiin",
+      "input": "warrnty gemini pro brp day?",
+      "expected_intents": ["joki_warranty_claim"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["warranty", "gemini", "berapa"],
+      "must_contain_reply": ["7"]
+    },
+    {
+      "id": "mx_04",
+      "category": "mixed_en_id",
+      "domain": "trading",
+      "input": "which sesion is weakst di jurnl london vs asia?",
+      "expected_intents": ["trade_session_compare"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["session", "weakest", "jurnal", "london", "asia"],
+      "use_trades": true,
+      "must_contain_reply": ["ASIA"]
+    },
+    {
+      "id": "mx_05",
+      "category": "mixed_en_id",
+      "domain": "jokiin",
+      "input": "is there any diskoon atau promo buat skirpsi?",
+      "expected_intents": ["joki_price_quote", "joki_service_detail"],
+      "expected_confidence": ["high"],
+      "expected_interpreted": ["diskon", "promo", "skripsi"],
+      "must_contain_reply": ["13.000.000"]
+    },
+
+    {
+      "id": "amb_01",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "jaisdj",
+      "expected_intents": ["clarify_ambiguous"],
+      "expected_confidence": ["low"],
+      "expect_clarification": true,
+      "must_not_contain_reply": ["Rp", "250.000", "13.000.000"]
+    },
+    {
+      "id": "amb_02",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "xzqptrm vbnmkl",
+      "expected_intents": ["clarify_ambiguous"],
+      "expected_confidence": ["low"],
+      "expect_clarification": true,
+      "must_not_contain_reply": ["Rp", "Mayar"]
+    },
+    {
+      "id": "amb_03",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "qqqqwwwee",
+      "expected_intents": ["clarify_ambiguous"],
+      "expected_confidence": ["low"],
+      "expect_clarification": true,
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "amb_04",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "barag",
+      "expected_intents": ["clarify_ambiguous", "out_of_domain", "joki_price_quote"],
+      "expected_confidence": ["medium", "low"],
+      "expect_clarification": true,
+      "must_not_contain_reply": ["13.000.000"]
+    },
+    {
+      "id": "amb_05",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "kayla biru warga balai",
+      "expected_intents": ["out_of_domain", "clarify_ambiguous"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "amb_06",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "disertasi doktoral luar negeri",
+      "expected_intents": ["out_of_domain", "clarify_ambiguous"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_not_contain_reply": ["13.000.000"]
+    },
+    {
+      "id": "amb_07",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "cuaca jakarta mendung",
+      "expected_intents": ["out_of_domain", "clarify_ambiguous"],
+      "expected_confidence": ["high"],
+      "expect_no_error_flags": true,
+      "must_not_contain_reply": ["Rp"]
+    },
+    {
+      "id": "amb_08",
+      "category": "ambiguous_guard",
+      "domain": "jokiin",
+      "input": "sdfghjkl zxcv",
+      "expected_intents": ["clarify_ambiguous"],
+      "expected_confidence": ["low"],
+      "expect_clarification": true,
+      "must_not_contain_reply": ["Rp"]
+    }
+  ],
+  "conversations": [
+    {
+      "id": "ctx_01",
+      "category": "context_typo",
+      "domain": "jokiin",
+      "turns": [
+        {
+          "input": "sy mau tny ttg maklah",
+          "expected_intents": ["joki_service_detail", "joki_price_quote"],
+          "expected_interpreted": ["saya mau tanya", "makalah"],
+          "must_contain_reply": ["Makalah"]
+        },
+        {
+          "input": "hargnya brp per lmbar?",
+          "expected_intents": ["joki_price_quote", "joki_service_detail"],
+          "expected_interpreted": ["harga", "berapa", "lembar"],
+          "must_contain_reply": ["2.000"]
+        },
+        {
+          "input": "gmn cranya pesn?",
+          "expected_intents": ["joki_checkout_guidance"],
+          "expected_interpreted": ["gimana", "caranya", "pesan"],
+          "must_contain_reply": ["Checkout"]
+        }
+      ]
+    },
+    {
+      "id": "ctx_02",
+      "category": "context_typo",
+      "domain": "jokiin",
+      "turns": [
+        {
+          "input": "skripsiii d jokiin ada?",
+          "expected_intents": ["joki_service_detail", "joki_price_quote"],
+          "expected_interpreted": ["skripsi"],
+          "must_contain_reply": ["Skripsi"]
+        },
+        {
+          "input": "bisa bayr pakai payltr atau ccln gak?",
+          "expected_intents": ["joki_payment_policy"],
+          "expected_interpreted": ["bayar", "paylater", "cicilan"],
+          "must_contain_reply": ["lunas"]
+        }
+      ]
+    },
+    {
+      "id": "ctx_03",
+      "category": "context_typo",
+      "domain": "jokiin",
+      "turns": [
+        {
+          "input": "ad garnsi gk buat gemni pro?",
+          "expected_intents": ["joki_warranty_claim"],
+          "expected_interpreted": ["ada", "garansi", "gemini"],
+          "must_contain_reply": ["7 hari"]
+        },
+        {
+          "input": "klmnya ke siaapa?",
+          "expected_intents": ["joki_warranty_claim", "joki_human_admin"],
+          "expected_interpreted": ["klaim", "siapa"],
+          "must_contain_reply": ["Admin"]
+        }
+      ]
+    },
+    {
+      "id": "ctx_04",
+      "category": "context_typo",
+      "domain": "trading",
+      "use_trades": true,
+      "turns": [
+        {
+          "input": "tlg rangkum jurnl trading sy",
+          "expected_intents": ["trade_metric_summary"],
+          "expected_interpreted": ["tolong", "jurnal", "saya"],
+          "must_contain_reply": ["Win Rate"]
+        },
+        {
+          "input": "pair mna yg trbaik sm trlemh?",
+          "expected_intents": ["trade_pair_analysis"],
+          "expected_interpreted": ["mana", "terbaik", "terlemah"],
+          "must_contain_reply": ["EURUSD"]
+        }
+      ]
+    },
+    {
+      "id": "ctx_05",
+      "category": "context_typo",
+      "domain": "jokiin",
+      "turns": [
+        {
+          "input": "saya cek jsa laporn dulu ya",
+          "expected_intents": ["joki_service_detail", "joki_price_quote"],
+          "expected_interpreted": ["jasa", "laporan"],
+          "must_contain_reply": ["250.000"]
+        },
+        {
+          "input": "estmasi wktu slesainya brp lma?",
+          "expected_intents": ["joki_availability", "joki_service_detail"],
+          "expected_interpreted": ["estimasi", "waktu", "selesai", "berapa", "lama"],
+          "must_contain_reply": ["Laporan"]
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ use crate::tensor::{fnv1a_64, read_f32, read_u32};
 pub const BOS: usize = 1;
 pub const EOS: usize = 2;
 pub const MAX_CONTEXT: usize = 256;
-pub const MAX_ARTIFACT_BYTES: usize = 22_000_000;
+pub const MAX_ARTIFACT_BYTES: usize = 130_000_000;
 const HEAD: usize = 64;
 const ALIGNMENT_REP_PENALTY: f32 = 1.12;
 const ALIGNMENT_REP_WINDOW: usize = 24;
@@ -33,19 +33,31 @@ fn floats(data: &mut &[u8], count: usize) -> Result<Vec<f32>, &'static str> {
 
 struct Matrix {
     bits: u32,
+    group_size: usize,
     cols: usize,
     scales: Vec<f32>,
     packed: Vec<u8>,
 }
 
 impl Matrix {
-    fn read(data: &mut &[u8], bits: u32, rows: usize, cols: usize) -> Result<Self, &'static str> {
-        let scales = floats(data, rows)?;
+    fn read(
+        data: &mut &[u8],
+        bits: u32,
+        group_size: usize,
+        rows: usize,
+        cols: usize,
+    ) -> Result<Self, &'static str> {
+        if group_size == 0 || !cols.is_multiple_of(group_size) {
+            return Err("invalid Genesis group size");
+        }
+        let groups_per_row = cols / group_size;
+        let scales = floats(data, rows * groups_per_row)?;
         if scales.iter().any(|&s| s <= 0.0 || s > 1.0) {
             return Err("invalid Genesis quantization scale");
         }
         Ok(Self {
             bits,
+            group_size,
             cols,
             scales,
             packed: take(data, rows * cols * bits as usize / 8)?.to_vec(),
@@ -58,41 +70,56 @@ impl Matrix {
     }
 
     fn vector(&self, index: usize) -> Vec<f32> {
-        let scale = self.scales[index];
-        if self.bits == 8 {
-            self.row(index)
-                .iter()
-                .map(|&byte| f32::from(byte as i8) * scale)
-                .collect()
-        } else {
-            self.row(index)
-                .iter()
-                .flat_map(|&byte| [byte << 4, byte & 240])
-                .map(|byte| f32::from(byte as i8 >> 4) * scale)
-                .collect()
+        let groups_per_row = self.cols / self.group_size;
+        let group_bytes = self.group_size * self.bits as usize / 8;
+        let scales = &self.scales[index * groups_per_row..(index + 1) * groups_per_row];
+        let mut out = Vec::with_capacity(self.cols);
+        for (&scale, chunk) in scales.iter().zip(self.row(index).chunks_exact(group_bytes)) {
+            if self.bits == 8 {
+                out.extend(chunk.iter().map(|&byte| f32::from(byte as i8) * scale));
+            } else {
+                out.extend(
+                    chunk
+                        .iter()
+                        .flat_map(|&byte| [byte << 4, byte & 240])
+                        .map(|byte| f32::from(byte as i8 >> 4) * scale),
+                );
+            }
         }
+        out
     }
 
     fn mul(&self, x: &[f32]) -> Vec<f32> {
-        self.scales
-            .iter()
-            .enumerate()
-            .map(|(index, &scale)| {
-                let row = self.row(index);
-                let sum: f32 = if self.bits == 8 {
-                    row.iter()
-                        .zip(x)
-                        .map(|(&w, a)| f32::from(w as i8) * a)
-                        .sum()
-                } else {
-                    row.iter()
-                        .zip(x.chunks_exact(2))
-                        .map(|(&w, a)| {
-                            f32::from((w << 4) as i8 >> 4) * a[0] + f32::from(w as i8 >> 4) * a[1]
-                        })
-                        .sum()
-                };
-                sum * scale
+        let groups_per_row = self.cols / self.group_size;
+        let group_bytes = self.group_size * self.bits as usize / 8;
+        let rows = self.scales.len() / groups_per_row;
+        (0..rows)
+            .map(|index| {
+                let scales = &self.scales[index * groups_per_row..(index + 1) * groups_per_row];
+                scales
+                    .iter()
+                    .zip(self.row(index).chunks_exact(group_bytes))
+                    .zip(x.chunks_exact(self.group_size))
+                    .map(|((&scale, w_chunk), x_chunk)| {
+                        let sum: f32 = if self.bits == 8 {
+                            w_chunk
+                                .iter()
+                                .zip(x_chunk)
+                                .map(|(&w, a)| f32::from(w as i8) * a)
+                                .sum()
+                        } else {
+                            w_chunk
+                                .iter()
+                                .zip(x_chunk.chunks_exact(2))
+                                .map(|(&w, a)| {
+                                    f32::from((w << 4) as i8 >> 4) * a[0]
+                                        + f32::from(w as i8 >> 4) * a[1]
+                                })
+                                .sum()
+                        };
+                        sum * scale
+                    })
+                    .sum()
             })
             .collect()
     }
@@ -165,22 +192,33 @@ impl Genesis {
         if fnv1a_64(data).to_le_bytes() != checksum {
             return Err("invalid Genesis checksum or magic");
         }
-        let (alignment, composition) = match take(&mut data, 8)? {
-            b"GENESIS1" => (false, false),
-            b"GENESIS2" => (true, false),
-            b"GENESIS3" => (true, true),
+        let (alignment, composition, genesis4) = match take(&mut data, 8)? {
+            b"GENESIS1" => (false, false, false),
+            b"GENESIS2" => (true, false, false),
+            b"GENESIS3" => (true, true, false),
+            b"GENESIS4" => (true, true, true),
             _ => return Err("invalid Genesis checksum or magic"),
         };
-        let bits = read_u32(&mut data)?;
+        let mode = read_u32(&mut data)?;
         let width = read_u32(&mut data)? as usize;
         let layers = read_u32(&mut data)? as usize;
         let hidden = read_u32(&mut data)? as usize;
         let context = read_u32(&mut data)? as usize;
         let vocab = read_u32(&mut data)? as usize;
-        if !matches!(bits, 4 | 8)
+        let valid_mode = if genesis4 {
+            matches!(mode, 48 | 49 | 64)
+        } else {
+            matches!(mode, 4 | 8)
+        };
+        if !valid_mode
             || !matches!(
                 (width, layers, hidden),
-                (320, 4, 832) | (384, 5, 1024) | (512, 6, 1344)
+                (320, 4, 832)
+                    | (384, 5, 1024)
+                    | (512, 6, 1344)
+                    | (640, 10, 1728)
+                    | (768, 7, 2048)
+                    | (768, 15, 2112)
             )
             || !(16..=MAX_CONTEXT).contains(&context)
             || !(259..=2048).contains(&vocab)
@@ -207,17 +245,46 @@ impl Genesis {
             .map(Vec::len)
             .max()
             .ok_or("empty Genesis tokenizer")?;
-        let emb = Matrix::read(&mut data, bits, vocab, width)?;
+        let (emb_bits, proj_bits, blk_bits, blk_group) = match (genesis4, mode) {
+            (false, b) => (b, b, b, None),
+            (true, 48) => (8, 4, 4, None),
+            (true, 49) => (8, 8, 4, None),
+            (true, 64) => (8, 4, 4, Some(64)),
+            _ => return Err("unsupported Genesis quantization mode"),
+        };
+        let emb = Matrix::read(&mut data, emb_bits, width, vocab, width)?;
         let mut blocks = Vec::with_capacity(layers);
         for _ in 0..layers {
             blocks.push(Block {
                 att_norm: floats(&mut data, width)?,
-                qkv: Matrix::read(&mut data, bits, 3 * width, width)?,
-                proj: Matrix::read(&mut data, bits, width, width)?,
+                qkv: Matrix::read(
+                    &mut data,
+                    blk_bits,
+                    blk_group.unwrap_or(width),
+                    3 * width,
+                    width,
+                )?,
+                proj: Matrix::read(
+                    &mut data,
+                    proj_bits,
+                    if proj_bits == 8 {
+                        width
+                    } else {
+                        blk_group.unwrap_or(width)
+                    },
+                    width,
+                    width,
+                )?,
                 ff_norm: floats(&mut data, width)?,
-                gate: Matrix::read(&mut data, bits, hidden, width)?,
-                up: Matrix::read(&mut data, bits, hidden, width)?,
-                down: Matrix::read(&mut data, bits, width, hidden)?,
+                gate: Matrix::read(&mut data, blk_bits, blk_group.unwrap_or(width), hidden, width)?,
+                up: Matrix::read(&mut data, blk_bits, blk_group.unwrap_or(width), hidden, width)?,
+                down: Matrix::read(
+                    &mut data,
+                    blk_bits,
+                    blk_group.unwrap_or(hidden),
+                    width,
+                    hidden,
+                )?,
             });
         }
         let norm = floats(&mut data, width)?;
@@ -453,5 +520,90 @@ impl Genesis {
             bytes.extend_from_slice(self.piece(id));
         }
         String::from_utf8_lossy(&bytes).into_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matrix_group_q4_and_q8_match_manual_dot_product() {
+        // 1 row x 128 cols split into two 64-col groups with distinct scales
+        let mut data = Vec::new();
+        data.extend_from_slice(&0.25f32.to_le_bytes());
+        data.extend_from_slice(&0.5f32.to_le_bytes());
+        // 64 cols = 32 packed bytes (pair (1, -2) => 0xE1), repeated per group
+        data.extend(std::iter::repeat_n(0xE1u8, 32));
+        data.extend(std::iter::repeat_n(0x21u8, 32));
+        let mut slice = data.as_slice();
+        let mat = Matrix::read(&mut slice, 4, 64, 1, 128).unwrap();
+        assert!(slice.is_empty());
+        let x: Vec<f32> = (0..128).map(|i| if i % 2 == 0 { 1.0 } else { -1.0 }).collect();
+        // group 0: 32 pairs * (1*1 + (-2)*(-1)) * 0.25 = 32 * 3 * 0.25 = 24.0
+        // group 1: 32 pairs * (1*1 + 2*(-1)) * 0.5 = 32 * (-1) * 0.5 = -16.0
+        let out = mat.mul(&x);
+        assert!((out[0] - 8.0).abs() < 1e-5, "expected 8.0 got {}", out[0]);
+        let vec0 = mat.vector(0);
+        assert!((vec0[0] - 0.25).abs() < 1e-6);
+        assert!((vec0[1] + 0.5).abs() < 1e-6);
+        assert!((vec0[65] - 1.0).abs() < 1e-6);
+    }
+
+    fn push_synthetic_matrix(out: &mut Vec<u8>, rows: usize, cols: usize, bits: usize, group_size: usize) {
+        let groups_per_row = cols / group_size;
+        for _ in 0..(rows * groups_per_row) {
+            out.extend_from_slice(&0.5f32.to_le_bytes());
+        }
+        out.resize(out.len() + rows * cols * bits / 8, 0);
+    }
+
+    #[test]
+    fn all_architectures_and_genesis3_4_modes_load_cleanly() {
+        let cases = [
+            (b"GENESIS3", 4u32, 4usize, 4usize, 4usize, None),
+            (b"GENESIS3", 8u32, 8usize, 8usize, 8usize, None),
+            (b"GENESIS4", 48u32, 8usize, 4usize, 4usize, None),
+            (b"GENESIS4", 49u32, 8usize, 8usize, 4usize, None),
+            (b"GENESIS4", 64u32, 8usize, 4usize, 4usize, Some(64usize)),
+        ];
+        for (width, layers, hidden) in [(320usize, 4usize, 832usize), (384, 5, 1024), (512, 6, 1344)] {
+            for (magic, mode, emb_b, proj_b, blk_b, blk_g) in cases {
+                let vocab = 259usize;
+                let mut raw = Vec::new();
+                raw.extend_from_slice(magic);
+                for v in [mode, width as u32, layers as u32, hidden as u32, 256u32, vocab as u32] {
+                    raw.extend_from_slice(&v.to_le_bytes());
+                }
+                raw.extend_from_slice(&[0u8; 3]); // ids 0..=2 empty
+                for b in 0u8..=255 {
+                    raw.push(1);
+                    raw.push(b);
+                }
+                push_synthetic_matrix(&mut raw, vocab, width, emb_b, width);
+                for _ in 0..layers {
+                    for _ in 0..width {
+                        raw.extend_from_slice(&1.0f32.to_le_bytes());
+                    }
+                    push_synthetic_matrix(&mut raw, 3 * width, width, blk_b, blk_g.unwrap_or(width));
+                    let pg = if proj_b == 8 { width } else { blk_g.unwrap_or(width) };
+                    push_synthetic_matrix(&mut raw, width, width, proj_b, pg);
+                    for _ in 0..width {
+                        raw.extend_from_slice(&1.0f32.to_le_bytes());
+                    }
+                    push_synthetic_matrix(&mut raw, hidden, width, blk_b, blk_g.unwrap_or(width));
+                    push_synthetic_matrix(&mut raw, hidden, width, blk_b, blk_g.unwrap_or(width));
+                    push_synthetic_matrix(&mut raw, width, hidden, blk_b, blk_g.unwrap_or(hidden));
+                }
+                for _ in 0..width {
+                    raw.extend_from_slice(&1.0f32.to_le_bytes());
+                }
+                let checksum = fnv1a_64(&raw);
+                raw.extend_from_slice(&checksum.to_le_bytes());
+                let loaded = Genesis::from_verified_bytes(&raw)
+                    .unwrap_or_else(|e| panic!("failed {width}x{layers}x{hidden} mode {mode}: {e}"));
+                assert_eq!(loaded.width, width);
+            }
+        }
     }
 }
