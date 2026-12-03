@@ -49,6 +49,12 @@ pub struct JsonlDecoderRow {
 }
 
 pub fn parse_intent_label(s: &str) -> CognitiveIntent {
+    if s == "academic_consultation" {
+        return CognitiveIntent::AcademicConsultation;
+    }
+    if s == "educational_concept" {
+        return CognitiveIntent::EducationalConcept;
+    }
     for c in aether_core::ALL_COG_INTENTS {
         if c.label() == s {
             return c;

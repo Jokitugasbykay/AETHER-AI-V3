@@ -42,6 +42,9 @@ pub enum CognitiveIntent {
     ClarifyAmbiguous = 21,
     OutOfDomain = 22,
     SecurityThreat = 23,
+    // Student Consultation & Educational Knowledge (symbolic/hybrid layer, indices >= NUM_COG_INTENTS preserve .aeth/.aethd binary layout)
+    AcademicConsultation = 24,
+    EducationalConcept = 25,
 }
 
 pub const NUM_COG_INTENTS: usize = 24;
@@ -210,7 +213,11 @@ pub enum NlgStrategy {
 
 impl CognitiveIntent {
     pub fn from_index(idx: usize) -> Self {
-        ALL_COG_INTENTS.get(idx).copied().unwrap_or(Self::OutOfDomain)
+        match idx {
+            24 => Self::AcademicConsultation,
+            25 => Self::EducationalConcept,
+            _ => ALL_COG_INTENTS.get(idx).copied().unwrap_or(Self::OutOfDomain),
+        }
     }
 
     pub fn index(self) -> usize {
@@ -268,6 +275,8 @@ impl CognitiveIntent {
             Self::ClarifyAmbiguous => "clarify_ambiguous",
             Self::OutOfDomain => "out_of_domain",
             Self::SecurityThreat => "security_threat",
+            Self::AcademicConsultation => "academic_consultation",
+            Self::EducationalConcept => "educational_concept",
         }
     }
 }

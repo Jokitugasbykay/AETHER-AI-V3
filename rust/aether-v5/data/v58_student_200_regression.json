@@ -1,0 +1,2520 @@
+{
+  "version": "v58-student-200-regression-1.0",
+  "description": "200-query student consultation, metopen, and basic college/school subjects regression benchmark.",
+  "totalCases": 200,
+  "cases": [
+    {
+      "id": "ac_01",
+      "category": "academic_consultation",
+      "input": "Kak aku bingung banget mulai skripsi dari mana ya?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "judul"
+      ]
+    },
+    {
+      "id": "ac_02",
+      "category": "academic_consultation",
+      "input": "Judul skripsi aku ditolak dosen terus, harus gimana?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "dosen",
+        "jurnal"
+      ]
+    },
+    {
+      "id": "ac_03",
+      "category": "academic_consultation",
+      "input": "Banyak revisi dari dosen pembimbing, aku sampai stres",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "mayor",
+        "minor"
+      ]
+    },
+    {
+      "id": "ac_04",
+      "category": "academic_consultation",
+      "input": "Cara bikin rumusan masalah yang baik untuk skripsi gimana?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "rumusan masalah",
+        "jurnal",
+        "spesifik"
+      ]
+    },
+    {
+      "id": "ac_05",
+      "category": "academic_consultation",
+      "input": "Cara buat latar belakang skripsi biar tidak dicoret dosen?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "latar belakang",
+        "jurnal",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_06",
+      "category": "academic_consultation",
+      "input": "Bisa konsultasi dulu sebelum order layanan di JOKI.IN?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "konsultasi",
+        "admin",
+        "kebutuhan"
+      ]
+    },
+    {
+      "id": "ac_07",
+      "category": "academic_consultation",
+      "input": "Alur konsultasi sebelum order skripsi gimana ya kak?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "alur konsultasi",
+        "topik",
+        "admin"
+      ]
+    },
+    {
+      "id": "ac_08",
+      "category": "academic_consultation",
+      "input": "Aku stuck bab 1 skripsi, bingung mulai dari mana",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bab 1",
+        "langkah",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_09",
+      "category": "academic_consultation",
+      "input": "Mentok bab 4 skripsi soal olah data kuesioner nih",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "olah data",
+        "bab 4",
+        "spss"
+      ]
+    },
+    {
+      "id": "ac_10",
+      "category": "academic_consultation",
+      "input": "Tips persiapan sempro biar tidak grogi di depan penguji?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sempro",
+        "slide",
+        "penguji"
+      ]
+    },
+    {
+      "id": "ac_11",
+      "category": "academic_consultation",
+      "input": "Tips menghadapi sidang skripsi supaya lancar menjawab?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sidang",
+        "slide",
+        "penguji"
+      ]
+    },
+    {
+      "id": "ac_12",
+      "category": "academic_consultation",
+      "input": "Bingung pilih metode penelitian untuk skripsi manajemen",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "metode",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_13",
+      "category": "academic_consultation",
+      "input": "Kak aku bingung olah data pakai SPSS atau SmartPLS",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "spss",
+        "smartpls",
+        "olah data"
+      ]
+    },
+    {
+      "id": "ac_14",
+      "category": "academic_consultation",
+      "input": "Cara menurunkan skor Turnitin skripsi yang masih 45% gimana?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "similarity",
+        "turnitin",
+        "parafrase"
+      ]
+    },
+    {
+      "id": "ac_15",
+      "category": "academic_consultation",
+      "input": "Bingung cari judul skripsi jurusan informatika yang gampang",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "judul",
+        "jurnal",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_16",
+      "category": "academic_consultation",
+      "input": "Aku pusing banget revisi bab 2 dan bab 3 dari dosen",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "dosen",
+        "mayor"
+      ]
+    },
+    {
+      "id": "ac_17",
+      "category": "academic_consultation",
+      "input": "Butuh bimbingan skripsi karena kerja sambil kuliah",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "bantu"
+      ]
+    },
+    {
+      "id": "ac_18",
+      "category": "academic_consultation",
+      "input": "Gimana cara menyusun bab 1 proposal skripsi dari nol?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bab 1",
+        "jurnal",
+        "rumusan"
+      ]
+    },
+    {
+      "id": "ac_19",
+      "category": "academic_consultation",
+      "input": "Stuck skripsi semester akhir, kasih saran langkah awalnya dong",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "outline"
+      ]
+    },
+    {
+      "id": "ac_20",
+      "category": "academic_consultation",
+      "input": "Mau konsultasi skripsi dulu kak, belum yakin butuh layanan apa",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "konsultasi",
+        "langkah",
+        "topik"
+      ]
+    },
+    {
+      "id": "ac_21",
+      "category": "academic_consultation",
+      "input": "Bingung ngerjain tugas makalah kelompok yang mepet",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_22",
+      "category": "academic_consultation",
+      "input": "Dosen pembimbing susah ditemui dan revisi terus, saran dong",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "dosen",
+        "progres"
+      ]
+    },
+    {
+      "id": "ac_23",
+      "category": "academic_consultation",
+      "input": "Cara cari referensi jurnal 5 tahun terakhir untuk proposal skripsi?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "jurnal",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_24",
+      "category": "academic_consultation",
+      "input": "Bingung mau mulai skripsi dari judul atau objek penelitian dulu?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "judul",
+        "fenomena",
+        "jurnal"
+      ]
+    },
+    {
+      "id": "ac_25",
+      "category": "academic_consultation",
+      "input": "Kak bisa kasih arahan untuk proposal skripsi saya?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_26",
+      "category": "academic_consultation",
+      "input": "Skripsi aku mentok di bab 4 pembahasan, harus ngapain dulu?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bab 4",
+        "olah data",
+        "langkah"
+      ]
+    },
+    {
+      "id": "ac_27",
+      "category": "academic_consultation",
+      "input": "Kalau mau konsultasi tugas akhir sebelum pesan bisa?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "konsultasi",
+        "langkah",
+        "admin"
+      ]
+    },
+    {
+      "id": "ac_28",
+      "category": "academic_consultation",
+      "input": "Bingung buat kerangka bab 3 metodologi skripsi",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_29",
+      "category": "academic_consultation",
+      "input": "Cara menyusun rumusan masalah agar nyambung sama tujuan?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "rumusan masalah",
+        "spesifik",
+        "terukur"
+      ]
+    },
+    {
+      "id": "ac_30",
+      "category": "academic_consultation",
+      "input": "Tips bikin slide presentasi sempro yang disukai dosen?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sempro",
+        "slide",
+        "ringkas"
+      ]
+    },
+    {
+      "id": "ac_31",
+      "category": "academic_consultation",
+      "input": "Aku bingung olah data kualitatif hasil wawancara skripsi",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "olah data",
+        "nvivo",
+        "kualitatif"
+      ]
+    },
+    {
+      "id": "ac_32",
+      "category": "academic_consultation",
+      "input": "Turunin Turnitin bab 2 skripsi tanpa merusak makna gimana?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "turnitin",
+        "parafrase",
+        "sitasi"
+      ]
+    },
+    {
+      "id": "ac_33",
+      "category": "academic_consultation",
+      "input": "Judul ditolak dosen pembimbing karena terlalu umum, solusinya?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "dosen",
+        "jurnal"
+      ]
+    },
+    {
+      "id": "ac_34",
+      "category": "academic_consultation",
+      "input": "Susah mulai skripsi karena bingung menentukan variabel",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "jurnal"
+      ]
+    },
+    {
+      "id": "ac_35",
+      "category": "academic_consultation",
+      "input": "Kak aku butuh bimbingan tugas akhir dari tahap proposal",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "pendampingan"
+      ]
+    },
+    {
+      "id": "ac_36",
+      "category": "academic_consultation",
+      "input": "Gimana cara menghadapi revisi mayor setelah sempro?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "mayor",
+        "dosen"
+      ]
+    },
+    {
+      "id": "ac_37",
+      "category": "academic_consultation",
+      "input": "Bingung mengerjakan tugas laporan praktikum yang panjang",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "target"
+      ]
+    },
+    {
+      "id": "ac_38",
+      "category": "academic_consultation",
+      "input": "Mulai dari mana untuk skripsi kalau data lapangan belum ada?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "jurnal",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_39",
+      "category": "academic_consultation",
+      "input": "Mau curhat dan minta saran soal skripsi yang belum kelar",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "outline"
+      ]
+    },
+    {
+      "id": "ac_40",
+      "category": "academic_consultation",
+      "input": "Alur konsultasi tugas kuliah di JOKI.IN gimana kak?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "alur konsultasi",
+        "kebutuhan",
+        "admin"
+      ]
+    },
+    {
+      "id": "ac_41",
+      "category": "academic_consultation",
+      "input": "Bingung judul skripsi akuntansi yang datanya gampang dicari",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "judul",
+        "fenomena",
+        "jurnal"
+      ]
+    },
+    {
+      "id": "ac_42",
+      "category": "academic_consultation",
+      "input": "Persiapan sidang skripsi H-7 sebaiknya fokus ke apa?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sidang",
+        "slide",
+        "penguji"
+      ]
+    },
+    {
+      "id": "ac_43",
+      "category": "academic_consultation",
+      "input": "Cara membuat latar belakang proposal tesis agar kuat?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "latar belakang",
+        "jurnal",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_44",
+      "category": "academic_consultation",
+      "input": "Stuck bab 5 kesimpulan dan saran skripsi, kasih arahan dong",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "outline"
+      ]
+    },
+    {
+      "id": "ac_45",
+      "category": "academic_consultation",
+      "input": "Bingung cara membaca hasil output olah data bab 4",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bab 4",
+        "olah data",
+        "spss"
+      ]
+    },
+    {
+      "id": "ac_46",
+      "category": "academic_consultation",
+      "input": "Banyak revisi dosen di bagian metode penelitian nih",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "revisi",
+        "dosen",
+        "mayor"
+      ]
+    },
+    {
+      "id": "ac_47",
+      "category": "academic_consultation",
+      "input": "Bisa konsultasi dulu kak soal draft proposal skripsi saya?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "konsultasi",
+        "topik",
+        "admin"
+      ]
+    },
+    {
+      "id": "ac_48",
+      "category": "academic_consultation",
+      "input": "Bingung cari topik makalah kuliah yang menarik",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "target",
+        "outline"
+      ]
+    },
+    {
+      "id": "ac_49",
+      "category": "academic_consultation",
+      "input": "Tips agar judul skripsi cepat di-ACC dosen pembimbing?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "judul",
+        "jurnal",
+        "fenomena"
+      ]
+    },
+    {
+      "id": "ac_50",
+      "category": "academic_consultation",
+      "input": "Gimana cara bagi tahap pengerjaan skripsi biar nggak pusing?",
+      "expected_intents": [
+        "academic_consultation",
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "langkah",
+        "outline",
+        "bertahap"
+      ]
+    },
+    {
+      "id": "mt_01",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan penelitian kuantitatif vs kualitatif?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kuantitatif",
+        "kualitatif"
+      ]
+    },
+    {
+      "id": "mt_02",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu metode kuantitatif dalam skripsi!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kuantitatif",
+        "numerik"
+      ]
+    },
+    {
+      "id": "mt_03",
+      "category": "metopen_statistika",
+      "input": "Apa yang dimaksud penelitian kualitatif?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kualitatif",
+        "wawancara"
+      ]
+    },
+    {
+      "id": "mt_04",
+      "category": "metopen_statistika",
+      "input": "Apa itu mixed methods dalam metodologi penelitian?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mixed methods",
+        "menggabungkan"
+      ]
+    },
+    {
+      "id": "mt_05",
+      "category": "metopen_statistika",
+      "input": "Jelaskan pengertian rumusan masalah!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "rumusan masalah",
+        "pertanyaan"
+      ]
+    },
+    {
+      "id": "mt_06",
+      "category": "metopen_statistika",
+      "input": "Apa saja isi latar belakang masalah yang baik?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "latar belakang",
+        "piramida"
+      ]
+    },
+    {
+      "id": "mt_07",
+      "category": "metopen_statistika",
+      "input": "Apa itu research gap dan state of the art?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "research gap",
+        "celah"
+      ]
+    },
+    {
+      "id": "mt_08",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu kerangka berpikir dan kerangka konseptual!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kerangka berpikir",
+        "antarvariabel"
+      ]
+    },
+    {
+      "id": "mt_09",
+      "category": "metopen_statistika",
+      "input": "Apa bedanya hipotesis nol (H0) dan hipotesis alternatif (Ha)?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "h0",
+        "ha"
+      ]
+    },
+    {
+      "id": "mt_10",
+      "category": "metopen_statistika",
+      "input": "Apa itu variabel independen dan variabel dependen?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "independen",
+        "dependen"
+      ]
+    },
+    {
+      "id": "mt_11",
+      "category": "metopen_statistika",
+      "input": "Jelaskan perbedaan variabel mediasi dan variabel moderasi!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mediasi",
+        "moderasi"
+      ]
+    },
+    {
+      "id": "mt_12",
+      "category": "metopen_statistika",
+      "input": "Apa itu variabel intervening dalam penelitian?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "intervening",
+        "menjembatani"
+      ]
+    },
+    {
+      "id": "mt_13",
+      "category": "metopen_statistika",
+      "input": "Apa yang dimaksud definisi operasional variabel?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "definisi operasional",
+        "indikator"
+      ]
+    },
+    {
+      "id": "mt_14",
+      "category": "metopen_statistika",
+      "input": "Jelasin rumus Slovin untuk menghitung ukuran sampel!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "slovin",
+        "n = n"
+      ]
+    },
+    {
+      "id": "mt_15",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan populasi dan sampel?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "populasi",
+        "sampel"
+      ]
+    },
+    {
+      "id": "mt_16",
+      "category": "metopen_statistika",
+      "input": "Apa itu teknik purposive sampling?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "purposive",
+        "kriteria"
+      ]
+    },
+    {
+      "id": "mt_17",
+      "category": "metopen_statistika",
+      "input": "Jelaskan perbedaan simple random sampling dan stratified sampling!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "probability",
+        "stratified"
+      ]
+    },
+    {
+      "id": "mt_18",
+      "category": "metopen_statistika",
+      "input": "Apa itu snowball sampling dan kapan dipakai?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "snowball",
+        "non-probability"
+      ]
+    },
+    {
+      "id": "mt_19",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu skala Likert!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "likert",
+        "sikap"
+      ]
+    },
+    {
+      "id": "mt_20",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan skala nominal, ordinal, interval, dan rasio?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "nominal",
+        "ordinal",
+        "rasio"
+      ]
+    },
+    {
+      "id": "mt_21",
+      "category": "metopen_statistika",
+      "input": "Apa itu uji validitas kuesioner dan syarat r hitung?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "validitas",
+        "r hitung"
+      ]
+    },
+    {
+      "id": "mt_22",
+      "category": "metopen_statistika",
+      "input": "Jelasin uji reliabilitas dan syarat Cronbach's Alpha!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "reliabilitas",
+        "cronbach"
+      ]
+    },
+    {
+      "id": "mt_23",
+      "category": "metopen_statistika",
+      "input": "Apa saja jenis uji asumsi klasik pada regresi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "asumsi klasik",
+        "normalitas"
+      ]
+    },
+    {
+      "id": "mt_24",
+      "category": "metopen_statistika",
+      "input": "Jelaskan uji normalitas Kolmogorov-Smirnov dan Shapiro-Wilk!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "normalitas",
+        "0.05"
+      ]
+    },
+    {
+      "id": "mt_25",
+      "category": "metopen_statistika",
+      "input": "Apa itu uji multikolinearitas dan syarat nilai VIF?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "multikolinearitas",
+        "vif"
+      ]
+    },
+    {
+      "id": "mt_26",
+      "category": "metopen_statistika",
+      "input": "Jelasin uji heteroskedastisitas dengan uji Glejser!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "heteroskedastisitas",
+        "glejser"
+      ]
+    },
+    {
+      "id": "mt_27",
+      "category": "metopen_statistika",
+      "input": "Apa itu uji autokorelasi Durbin-Watson?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "autokorelasi",
+        "durbin"
+      ]
+    },
+    {
+      "id": "mt_28",
+      "category": "metopen_statistika",
+      "input": "Jelaskan persamaan regresi linear berganda!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "regresi",
+        "y = a"
+      ]
+    },
+    {
+      "id": "mt_29",
+      "category": "metopen_statistika",
+      "input": "Apa beda regresi sederhana dan regresi berganda?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "regresi",
+        "variabel x"
+      ]
+    },
+    {
+      "id": "mt_30",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan uji t dan uji F dalam regresi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "uji t",
+        "uji f"
+      ]
+    },
+    {
+      "id": "mt_31",
+      "category": "metopen_statistika",
+      "input": "Jelasin arti koefisien determinasi (R-Square) dan Adjusted R-Square!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "r-square",
+        "persentase"
+      ]
+    },
+    {
+      "id": "mt_32",
+      "category": "metopen_statistika",
+      "input": "Apa bedanya korelasi Pearson dan korelasi Spearman?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "pearson",
+        "spearman"
+      ]
+    },
+    {
+      "id": "mt_33",
+      "category": "metopen_statistika",
+      "input": "Kapan kita memakai One Way ANOVA?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "anova",
+        "rata-rata"
+      ]
+    },
+    {
+      "id": "mt_34",
+      "category": "metopen_statistika",
+      "input": "Apa fungsi uji Chi-Square dalam statistik?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "chi-square",
+        "kategorikal"
+      ]
+    },
+    {
+      "id": "mt_35",
+      "category": "metopen_statistika",
+      "input": "Kapan memakai uji Mann-Whitney atau Wilcoxon?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mann-whitney",
+        "non-parametrik"
+      ]
+    },
+    {
+      "id": "mt_36",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan SPSS dan SmartPLS (SEM-PLS)?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "spss",
+        "smartpls"
+      ]
+    },
+    {
+      "id": "mt_37",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu outer model dan inner model di SmartPLS!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "outer model",
+        "inner model"
+      ]
+    },
+    {
+      "id": "mt_38",
+      "category": "metopen_statistika",
+      "input": "Apa itu triangulasi data dalam penelitian kualitatif?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "triangulasi",
+        "keabsahan"
+      ]
+    },
+    {
+      "id": "mt_39",
+      "category": "metopen_statistika",
+      "input": "Jelaskan tahapan analisis data Miles dan Huberman!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "miles",
+        "reduksi"
+      ]
+    },
+    {
+      "id": "mt_40",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan studi kasus, fenomenologi, dan etnografi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "studi kasus",
+        "fenomenologi"
+      ]
+    },
+    {
+      "id": "mt_41",
+      "category": "metopen_statistika",
+      "input": "Apa itu grounded theory dalam metopen kualitatif?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "grounded theory",
+        "teori baru"
+      ]
+    },
+    {
+      "id": "mt_42",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu Systematic Literature Review (SLR) dan diagram PRISMA!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "slr",
+        "prisma"
+      ]
+    },
+    {
+      "id": "mt_43",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan gaya sitasi APA dan IEEE?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "apa",
+        "ieee"
+      ]
+    },
+    {
+      "id": "mt_44",
+      "category": "metopen_statistika",
+      "input": "Apa beda parafrase dan plagiarisme?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "parafrase",
+        "sitasi"
+      ]
+    },
+    {
+      "id": "mt_45",
+      "category": "metopen_statistika",
+      "input": "Apa perbedaan data primer dan data sekunder?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "data primer",
+        "data sekunder"
+      ]
+    },
+    {
+      "id": "mt_46",
+      "category": "metopen_statistika",
+      "input": "Jelaskan struktur bab 1 sampai bab 5 skripsi!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bab 1",
+        "bab 5"
+      ]
+    },
+    {
+      "id": "mt_47",
+      "category": "metopen_statistika",
+      "input": "Pengertian uji hipotesis dalam statistik itu apa?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "hipotesis",
+        "empiris"
+      ]
+    },
+    {
+      "id": "mt_48",
+      "category": "metopen_statistika",
+      "input": "Apa itu variabel kontrol dalam eksperimen?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "variabel",
+        "independen"
+      ]
+    },
+    {
+      "id": "mt_49",
+      "category": "metopen_statistika",
+      "input": "Definisi accidental sampling itu apa?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "accidental",
+        "sampling"
+      ]
+    },
+    {
+      "id": "mt_50",
+      "category": "metopen_statistika",
+      "input": "Jelasin pengertian skala Guttman!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "skala",
+        "nominal"
+      ]
+    },
+    {
+      "id": "mt_51",
+      "category": "metopen_statistika",
+      "input": "Apa syarat Composite Reliability pada SmartPLS?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "reliabilitas",
+        "0.70"
+      ]
+    },
+    {
+      "id": "mt_52",
+      "category": "metopen_statistika",
+      "input": "Bagaimana cara membaca scatterplot uji heteroskedastisitas?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "scatterplot",
+        "acak"
+      ]
+    },
+    {
+      "id": "mt_53",
+      "category": "metopen_statistika",
+      "input": "Apa syarat Tolerance bebas multikolinearitas?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "tolerance",
+        "0.10"
+      ]
+    },
+    {
+      "id": "mt_54",
+      "category": "metopen_statistika",
+      "input": "Jika data tidak normal pakai uji parametrik atau non parametrik?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "non-parametrik",
+        "normalitas"
+      ]
+    },
+    {
+      "id": "mt_55",
+      "category": "metopen_statistika",
+      "input": "Jelaskan fungsi Kruskal-Wallis dalam statistik!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kruskal-wallis",
+        "non-parametrik"
+      ]
+    },
+    {
+      "id": "mt_56",
+      "category": "metopen_statistika",
+      "input": "Apa itu bootstrapping di SmartPLS?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "smartpls",
+        "bootstrapping"
+      ]
+    },
+    {
+      "id": "mt_57",
+      "category": "metopen_statistika",
+      "input": "Pengertian reduksi data pada penelitian kualitatif apa?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "reduksi",
+        "miles"
+      ]
+    },
+    {
+      "id": "mt_58",
+      "category": "metopen_statistika",
+      "input": "Apa itu kriteria inklusi dan eksklusi pada SLR?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "prisma",
+        "inklusi"
+      ]
+    },
+    {
+      "id": "mt_59",
+      "category": "metopen_statistika",
+      "input": "Berapa batas wajar skor Turnitin skripsi pada umumnya?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "turnitin",
+        "15%"
+      ]
+    },
+    {
+      "id": "mt_60",
+      "category": "metopen_statistika",
+      "input": "Apa arti novelty atau kebaruan penelitian?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "novelty",
+        "research gap"
+      ]
+    },
+    {
+      "id": "mt_61",
+      "category": "metopen_statistika",
+      "input": "Jelasin pengertian operasionalisasi variabel!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "definisi operasional",
+        "indikator"
+      ]
+    },
+    {
+      "id": "mt_62",
+      "category": "metopen_statistika",
+      "input": "Apa itu cluster sampling?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "cluster",
+        "probability"
+      ]
+    },
+    {
+      "id": "mt_63",
+      "category": "metopen_statistika",
+      "input": "Apa arti parsial dan simultan pada uji regresi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "parsial",
+        "simultan"
+      ]
+    },
+    {
+      "id": "mt_64",
+      "category": "metopen_statistika",
+      "input": "Jelaskan uji validitas dan reliabilitas kuesioner!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "validitas",
+        "reliabilitas"
+      ]
+    },
+    {
+      "id": "mt_65",
+      "category": "metopen_statistika",
+      "input": "Kapan harus pakai SPSS dibanding SmartPLS?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "spss",
+        "smartpls"
+      ]
+    },
+    {
+      "id": "mt_66",
+      "category": "metopen_statistika",
+      "input": "Apa itu metode campuran dalam metopen?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mixed methods",
+        "kuantitatif"
+      ]
+    },
+    {
+      "id": "mt_67",
+      "category": "metopen_statistika",
+      "input": "Pengertian kerangka teori dalam bab 2 skripsi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kerangka",
+        "teori"
+      ]
+    },
+    {
+      "id": "mt_68",
+      "category": "metopen_statistika",
+      "input": "Apa itu analisis regresi linear sederhana?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "regresi",
+        "sederhana"
+      ]
+    },
+    {
+      "id": "mt_69",
+      "category": "metopen_statistika",
+      "input": "Jelasin apa itu uji korelasi dalam metopen!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "korelasi",
+        "pearson"
+      ]
+    },
+    {
+      "id": "mt_70",
+      "category": "metopen_statistika",
+      "input": "Apa itu runs test atau Durbin-Watson?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "autokorelasi",
+        "durbin"
+      ]
+    },
+    {
+      "id": "bs_01",
+      "category": "basic_subjects",
+      "input": "Apa itu normalisasi database 1NF, 2NF, dan 3NF?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "1nf",
+        "2nf",
+        "3nf"
+      ]
+    },
+    {
+      "id": "bs_02",
+      "category": "basic_subjects",
+      "input": "Jelasin bentuk normal BCNF pada basis data!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bcnf",
+        "normalisasi"
+      ]
+    },
+    {
+      "id": "bs_03",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan Primary Key dan Foreign Key di database?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "primary key",
+        "foreign key"
+      ]
+    },
+    {
+      "id": "bs_04",
+      "category": "basic_subjects",
+      "input": "Jelaskan apa itu ERD dan kardinalitas one to many!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "erd",
+        "entitas"
+      ]
+    },
+    {
+      "id": "bs_05",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan SQL DDL dan DML?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "ddl",
+        "dml"
+      ]
+    },
+    {
+      "id": "bs_06",
+      "category": "basic_subjects",
+      "input": "Jelasin perbedaan INNER JOIN dan LEFT JOIN di SQL!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "inner join",
+        "left join"
+      ]
+    },
+    {
+      "id": "bs_07",
+      "category": "basic_subjects",
+      "input": "Apa itu transaksi ACID pada database?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "acid",
+        "atomicity"
+      ]
+    },
+    {
+      "id": "bs_08",
+      "category": "basic_subjects",
+      "input": "Apa fungsi index database seperti B-Tree?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "index",
+        "b-tree"
+      ]
+    },
+    {
+      "id": "bs_09",
+      "category": "basic_subjects",
+      "input": "Sebutkan dan jelaskan 4 pilar OOP!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "encapsulation",
+        "inheritance",
+        "polymorphism"
+      ]
+    },
+    {
+      "id": "bs_10",
+      "category": "basic_subjects",
+      "input": "Apa itu enkapsulasi dalam pemrograman berorientasi objek?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "encapsulation",
+        "membungkus"
+      ]
+    },
+    {
+      "id": "bs_11",
+      "category": "basic_subjects",
+      "input": "Jelasin konsep polimorfisme pada OOP!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "polymorphism",
+        "antarmuka"
+      ]
+    },
+    {
+      "id": "bs_12",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan class dan object di OOP?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "class",
+        "object"
+      ]
+    },
+    {
+      "id": "bs_13",
+      "category": "basic_subjects",
+      "input": "Apa beda abstract class dan interface?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "abstract class",
+        "interface"
+      ]
+    },
+    {
+      "id": "bs_14",
+      "category": "basic_subjects",
+      "input": "Jelaskan perbedaan Stack (LIFO) dan Queue (FIFO)!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "stack",
+        "queue",
+        "lifo"
+      ]
+    },
+    {
+      "id": "bs_15",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan Array dan Linked List?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "array",
+        "linked list"
+      ]
+    },
+    {
+      "id": "bs_16",
+      "category": "basic_subjects",
+      "input": "Apa itu Hash Table dan Binary Search Tree?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "hash table",
+        "binary search tree"
+      ]
+    },
+    {
+      "id": "bs_17",
+      "category": "basic_subjects",
+      "input": "Jelasin notasi Big-O dan kompleksitas algoritma!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "big-o",
+        "o(log n)"
+      ]
+    },
+    {
+      "id": "bs_18",
+      "category": "basic_subjects",
+      "input": "Apa itu REST API dan HTTP methods GET POST PUT DELETE?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "rest api",
+        "get",
+        "post"
+      ]
+    },
+    {
+      "id": "bs_19",
+      "category": "basic_subjects",
+      "input": "Jelaskan perbedaan TCP dan UDP di jaringan komputer!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "tcp",
+        "udp"
+      ]
+    },
+    {
+      "id": "bs_20",
+      "category": "basic_subjects",
+      "input": "Sebutkan 7 layer OSI dari bawah ke atas!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "osi",
+        "physical",
+        "application"
+      ]
+    },
+    {
+      "id": "bs_21",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan SDLC Waterfall dan Agile Scrum?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "waterfall",
+        "agile"
+      ]
+    },
+    {
+      "id": "bs_22",
+      "category": "basic_subjects",
+      "input": "Jelasin konsep SQL Injection dan cara mencegahnya di kuliah keamanan web!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sql injection",
+        "prepared statement"
+      ]
+    },
+    {
+      "id": "bs_23",
+      "category": "basic_subjects",
+      "input": "Apa itu XSS (Cross Site Scripting) dalam keamanan web?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "xss",
+        "escaping"
+      ]
+    },
+    {
+      "id": "bs_24",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan hashing dan enkripsi simetris/asimetris?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "hashing",
+        "enkripsi"
+      ]
+    },
+    {
+      "id": "bs_25",
+      "category": "basic_subjects",
+      "input": "Jelaskan perbedaan supervised vs unsupervised learning dan overfitting!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "supervised",
+        "overfitting"
+      ]
+    },
+    {
+      "id": "bs_26",
+      "category": "basic_subjects",
+      "input": "Jelaskan rumus ABC dan diskriminan persamaan kuadrat!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kuadrat",
+        "diskriminan"
+      ]
+    },
+    {
+      "id": "bs_27",
+      "category": "basic_subjects",
+      "input": "Apa itu turunan fungsi dan aturan rantai di kalkulus?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "turunan",
+        "rantai"
+      ]
+    },
+    {
+      "id": "bs_28",
+      "category": "basic_subjects",
+      "input": "Jelasin perbedaan integral tentu dan integral tak tentu!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "integral",
+        "antiturunan"
+      ]
+    },
+    {
+      "id": "bs_29",
+      "category": "basic_subjects",
+      "input": "Apa itu limit fungsi dan aturan L'Hopital?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "limit",
+        "l'hopital"
+      ]
+    },
+    {
+      "id": "bs_30",
+      "category": "basic_subjects",
+      "input": "Bagaimana cara menghitung determinan matriks 2x2?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "matriks",
+        "ad - bc"
+      ]
+    },
+    {
+      "id": "bs_31",
+      "category": "basic_subjects",
+      "input": "Jelaskan sifat-sifat dasar logaritma!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "logaritma",
+        "eksponen"
+      ]
+    },
+    {
+      "id": "bs_32",
+      "category": "basic_subjects",
+      "input": "Apa rumus barisan dan deret aritmetika?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "aritmetika",
+        "un = a"
+      ]
+    },
+    {
+      "id": "bs_33",
+      "category": "basic_subjects",
+      "input": "Apa rumus barisan dan deret geometri?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "geometri",
+        "rasio"
+      ]
+    },
+    {
+      "id": "bs_34",
+      "category": "basic_subjects",
+      "input": "Jelasin perbedaan permutasi dan kombinasi!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "permutasi",
+        "kombinasi"
+      ]
+    },
+    {
+      "id": "bs_35",
+      "category": "basic_subjects",
+      "input": "Apa pengertian mean, median, modus, dan simpangan baku?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mean",
+        "median",
+        "simpangan baku"
+      ]
+    },
+    {
+      "id": "bs_36",
+      "category": "basic_subjects",
+      "input": "Jelaskan perbandingan trigonometri sin cos tan!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "sin",
+        "cos",
+        "tan"
+      ]
+    },
+    {
+      "id": "bs_37",
+      "category": "basic_subjects",
+      "input": "Apa bunyi teorema Pythagoras?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "pythagoras",
+        "a^2 + b^2"
+      ]
+    },
+    {
+      "id": "bs_38",
+      "category": "basic_subjects",
+      "input": "Jelasin implikasi dan kontraposisi dalam logika matematika!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "implikasi",
+        "kontraposisi"
+      ]
+    },
+    {
+      "id": "bs_39",
+      "category": "basic_subjects",
+      "input": "Apa itu invers matriks dan syaratnya?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "invers",
+        "determinan"
+      ]
+    },
+    {
+      "id": "bs_40",
+      "category": "basic_subjects",
+      "input": "Apa rumus dasar peluang suatu kejadian?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "peluang",
+        "n(a)"
+      ]
+    },
+    {
+      "id": "bs_41",
+      "category": "basic_subjects",
+      "input": "Jelaskan bunyi Hukum I, II, dan III Newton!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "newton",
+        "f = m"
+      ]
+    },
+    {
+      "id": "bs_42",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan GLB dan GLBB dalam fisika?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "glb",
+        "glbb"
+      ]
+    },
+    {
+      "id": "bs_43",
+      "category": "basic_subjects",
+      "input": "Jelasin konsep gerak parabola!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "parabola",
+        "gravitasi"
+      ]
+    },
+    {
+      "id": "bs_44",
+      "category": "basic_subjects",
+      "input": "Apa rumus energi kinetik dan energi potensial?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "energi kinetik",
+        "energi potensial"
+      ]
+    },
+    {
+      "id": "bs_45",
+      "category": "basic_subjects",
+      "input": "Jelaskan hukum kekekalan energi mekanik!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "energi mekanik",
+        "kekal"
+      ]
+    },
+    {
+      "id": "bs_46",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan momentum dan impuls?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "momentum",
+        "impuls"
+      ]
+    },
+    {
+      "id": "bs_47",
+      "category": "basic_subjects",
+      "input": "Jelasin rumus tekanan hidrostatis!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "hidrostatis",
+        "rho"
+      ]
+    },
+    {
+      "id": "bs_48",
+      "category": "basic_subjects",
+      "input": "Apa bunyi Hukum Pascal dan Hukum Archimedes?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "pascal",
+        "archimedes"
+      ]
+    },
+    {
+      "id": "bs_49",
+      "category": "basic_subjects",
+      "input": "Jelaskan rumus kalor dan Asas Black!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kalor",
+        "asas black"
+      ]
+    },
+    {
+      "id": "bs_50",
+      "category": "basic_subjects",
+      "input": "Apa bunyi Hukum I dan II Termodinamika?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "termodinamika",
+        "entropi"
+      ]
+    },
+    {
+      "id": "bs_51",
+      "category": "basic_subjects",
+      "input": "Apa rumus cepat rambat gelombang?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "gelombang",
+        "lambda"
+      ]
+    },
+    {
+      "id": "bs_52",
+      "category": "basic_subjects",
+      "input": "Jelasin apa itu efek Doppler!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "doppler",
+        "frekuensi"
+      ]
+    },
+    {
+      "id": "bs_53",
+      "category": "basic_subjects",
+      "input": "Jelaskan Hukum Ohm dan perbedaan rangkaian seri vs paralel!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "ohm",
+        "seri",
+        "paralel"
+      ]
+    },
+    {
+      "id": "bs_54",
+      "category": "basic_subjects",
+      "input": "Apa rumus daya listrik dalam fisika?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "daya listrik",
+        "v * i"
+      ]
+    },
+    {
+      "id": "bs_55",
+      "category": "basic_subjects",
+      "input": "Jelaskan Hukum Hooke dan Hukum Faraday!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "hooke",
+        "faraday"
+      ]
+    },
+    {
+      "id": "bs_56",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan sel prokariotik dan sel eukariotik?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "prokariotik",
+        "eukariotik"
+      ]
+    },
+    {
+      "id": "bs_57",
+      "category": "basic_subjects",
+      "input": "Apa fungsi mitokondria dan ribosom di dalam sel?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mitokondria",
+        "ribosom"
+      ]
+    },
+    {
+      "id": "bs_58",
+      "category": "basic_subjects",
+      "input": "Jelaskan proses fotosintesis reaksi terang dan siklus Calvin!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "fotosintesis",
+        "calvin"
+      ]
+    },
+    {
+      "id": "bs_59",
+      "category": "basic_subjects",
+      "input": "Apa saja tahapan respirasi seluler aerob?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "glikolisis",
+        "krebs"
+      ]
+    },
+    {
+      "id": "bs_60",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan DNA dan RNA?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "dna",
+        "rna"
+      ]
+    },
+    {
+      "id": "bs_61",
+      "category": "basic_subjects",
+      "input": "Jelasin tahapan transkripsi dan translasi pada sintesis protein!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "transkripsi",
+        "translasi"
+      ]
+    },
+    {
+      "id": "bs_62",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan pembelahan sel mitosis dan meiosis?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mitosis",
+        "meiosis"
+      ]
+    },
+    {
+      "id": "bs_63",
+      "category": "basic_subjects",
+      "input": "Jelaskan bunyi Hukum I dan II Mendel!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "mendel",
+        "segregasi"
+      ]
+    },
+    {
+      "id": "bs_64",
+      "category": "basic_subjects",
+      "input": "Apa itu enzim dan bagaimana cara kerjanya?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "enzim",
+        "biokatalisator"
+      ]
+    },
+    {
+      "id": "bs_65",
+      "category": "basic_subjects",
+      "input": "Apa fungsi badan Golgi sebagai organel sel?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "golgi",
+        "organel"
+      ]
+    },
+    {
+      "id": "bs_66",
+      "category": "basic_subjects",
+      "input": "Jelaskan hukum permintaan dan penawaran (supply dan demand)!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "permintaan",
+        "penawaran"
+      ]
+    },
+    {
+      "id": "bs_67",
+      "category": "basic_subjects",
+      "input": "Apa itu elastisitas harga dalam ekonomi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "elastisitas",
+        "harga"
+      ]
+    },
+    {
+      "id": "bs_68",
+      "category": "basic_subjects",
+      "input": "Apa pengertian PDB (GDP) dan inflasi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "pdb",
+        "inflasi"
+      ]
+    },
+    {
+      "id": "bs_69",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan kebijakan fiskal dan kebijakan moneter?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "fiskal",
+        "moneter"
+      ]
+    },
+    {
+      "id": "bs_70",
+      "category": "basic_subjects",
+      "input": "Jelasin apa itu biaya peluang (opportunity cost)!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "fiskal",
+        "moneter",
+        "pdb",
+        "inflasi"
+      ]
+    },
+    {
+      "id": "bs_71",
+      "category": "basic_subjects",
+      "input": "Apa rumus persamaan dasar akuntansi?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "aset",
+        "liabilitas",
+        "ekuitas"
+      ]
+    },
+    {
+      "id": "bs_72",
+      "category": "basic_subjects",
+      "input": "Jelaskan urutan siklus akuntansi!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "siklus akuntansi",
+        "jurnal umum"
+      ]
+    },
+    {
+      "id": "bs_73",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan laporan laba rugi dan neraca?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "laba rugi",
+        "neraca"
+      ]
+    },
+    {
+      "id": "bs_74",
+      "category": "basic_subjects",
+      "input": "Apa itu laporan arus kas dan penyusutan aset?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "arus kas",
+        "neraca"
+      ]
+    },
+    {
+      "id": "bs_75",
+      "category": "basic_subjects",
+      "input": "Jelasin apa itu Break Even Point (BEP)!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "bep",
+        "impas"
+      ]
+    },
+    {
+      "id": "bs_76",
+      "category": "basic_subjects",
+      "input": "Apa perbedaan paragraf deduktif dan paragraf induktif?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "deduktif",
+        "induktif"
+      ]
+    },
+    {
+      "id": "bs_77",
+      "category": "basic_subjects",
+      "input": "Apa syarat kalimat efektif dalam bahasa Indonesia?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kalimat efektif",
+        "kehematan"
+      ]
+    },
+    {
+      "id": "bs_78",
+      "category": "basic_subjects",
+      "input": "Jelaskan perbedaan kohesi dan koherensi paragraf!",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "kohesi",
+        "koherensi"
+      ]
+    },
+    {
+      "id": "bs_79",
+      "category": "basic_subjects",
+      "input": "Apa pola IMRAD dalam penulisan abstrak ilmiah?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "imrad",
+        "abstrak"
+      ]
+    },
+    {
+      "id": "bs_80",
+      "category": "basic_subjects",
+      "input": "Apa itu teknik membaca skimming dan scanning serta PUEBI?",
+      "expected_intents": [
+        "educational_concept"
+      ],
+      "must_contain_any": [
+        "deduktif",
+        "imrad",
+        "kohesi"
+      ]
+    }
+  ]
+}

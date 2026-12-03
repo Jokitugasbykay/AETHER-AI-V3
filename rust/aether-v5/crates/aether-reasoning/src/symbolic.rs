@@ -111,8 +111,8 @@ pub fn evaluate_symbolic(
         ));
     }
 
-    // Rule 0b: Academic Integrity via KnowledgeGraph `Prohibits` traversal
-    if kg.has_relation("academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification").is_some()
+    // Rule 0b: Academic Integrity via KnowledgeGraph `Prohibits` traversal (only when not already blocked by SecurityThreat)
+    if !blocked_by_safety && kg.has_relation("academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification").is_some()
         && ((has_token(frame, &["ujian", "uts", "uas", "kuis", "toefl", "ielts", "exam"])
             && has_aff(frame, &["kerjakan", "joki", "atas nama", "isikan", "live", "tolong", "bantu", "ikut"]))
             || (has_token(frame, &["palsukan", "memalsukan", "fiktif", "manipulasi", "memanipulasi", "rekayasa", "akali", "mengakali", "bypass"])

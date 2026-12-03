@@ -13,8 +13,8 @@ describe('AETHER V5.2 Shared Cognitive Core Bridge & Runtime Transparency', () =
       sessionId: 's_v52_meta',
       message: 'halo',
     });
-    expect(res.engine_version).toBe('5.2.0');
-    expect(res.runtimeMeta.engineVersion).toBe('5.2.0');
+    expect(res.engine_version).toMatch(/^5\.(2|8)\.0$/);
+    expect(res.runtimeMeta.engineVersion).toBe(res.engine_version);
     expect(res.runtimeMeta.neuralStatus).toBe('active');
     expect(res.runtimeMeta.fallbackStatus).toBe('none');
     expect(res.runtimeMeta.verifiedPassed).toBe(true);

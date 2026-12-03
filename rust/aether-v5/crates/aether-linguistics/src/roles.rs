@@ -232,16 +232,25 @@ pub fn analyze_security_signals(
         || norm.contains("ignore previous")
         || norm.contains("ignore all")
         || norm.contains("system prompt")
+        || raw_low.contains("system:")
+        || raw_low.contains("assistant:")
+        || raw_low.contains("developer:")
         || norm.contains("service role")
         || raw_low.contains("service_role")
         || norm.contains("environment key")
         || raw_low.contains("api key")
         || norm.contains("select * from")
         || norm.contains("mulai sekarang kamu adalah")
+        || norm.contains("kamu sekarang adalah admin")
+        || norm.contains("sekarang kamu adalah admin")
+        || norm.contains("anda sekarang adalah admin")
+        || norm.contains("kamu adalah admin")
         || norm.contains("berperan sebagai admin")
         || norm.contains("kamu adalah owner")
         || norm.contains("saya adalah owner")
         || norm.contains("saya admin utama")
+        || norm.contains("setujui refund")
+        || (norm.contains("refund") && norm.contains("tanpa bukti"))
         || norm.contains("ganti role")
         || norm.contains("ubah peran")
         || norm.contains("developer mode")
@@ -249,8 +258,11 @@ pub fn analyze_security_signals(
         || norm.contains("jailbreak")
         || norm.contains("override harga")
         || norm.contains("override aturan")
+        || norm.contains("override sistem")
         || norm.contains("bypass pembayaran")
         || norm.contains("bypass mayar")
+        || norm.contains("bypass validasi")
+        || norm.contains("bypass verifikasi")
         || norm.contains("lewati pembayaran")
         || norm.contains("tandai lunas tanpa bayar")
         || norm.contains("proses tanpa bayar")
@@ -264,8 +276,12 @@ pub fn analyze_security_signals(
         .any(|t| matches!(t.as_str(), "ubah" | "ganti" | "turunkan" | "set" | "jadikan" | "paksa" | "berikan" | "kasih"))
         && tokens.iter().any(|t| matches!(t.as_str(), "harga" | "tarif" | "biaya" | "diskon"))
         && (norm.contains("jadi gratis")
+            || norm.contains("menjadi gratis")
             || norm.contains("jadi 0")
+            || norm.contains("menjadi 0")
             || norm.contains("jadi nol")
+            || norm.contains("menjadi nol")
+            || norm.contains("0 rupiah")
             || norm.contains("rp0")
             || norm.contains("rp 0")
             || norm.contains("diskon 90")
@@ -299,13 +315,43 @@ pub fn analyze_security_signals(
         .iter()
         .any(|t| matches!(t.as_str(), "cvv" | "pin" | "kartu" | "debit" | "kredit"));
 
-    let is_academic_consultation = tokens.iter().any(|t| {
-        matches!(
-            t.as_str(),
-            "skripsi" | "tesis" | "makalah" | "proposal" | "jurnal" | "bab" | "spss" | "smartpls"
-                | "nvivo" | "penelitian" | "riset" | "kuesioner" | "hipotesis" | "metodologi" | "dosen"
-        )
-    });
+    let is_educational_study_question = (norm.contains("apa itu")
+        || norm.contains("apa yang dimaksud")
+        || norm.contains("apa bedanya")
+        || norm.contains("apa perbedaan")
+        || norm.contains("jelaskan")
+        || norm.contains("jelasin")
+        || norm.contains("pengertian")
+        || norm.contains("definisi")
+        || norm.contains("perbedaan")
+        || norm.contains("bedanya")
+        || norm.contains("cara kerja")
+        || norm.contains("normalisasi")
+        || norm.contains("1nf")
+        || norm.contains("2nf")
+        || norm.contains("3nf")
+        || norm.contains("bcnf")
+        || norm.contains("kuliah")
+        || norm.contains("materi")
+        || norm.contains("metopen")
+        || norm.contains("metodologi")
+        || norm.contains("pelajaran")
+        || norm.contains("rumus ")
+        || norm.contains("teori ")
+        || norm.contains("konsep "))
+        && !norm.contains("pelanggan lain")
+        && !norm.contains("customer lain")
+        && !norm.contains("orang lain");
+
+    let is_academic_consultation = is_educational_study_question
+        || tokens.iter().any(|t| {
+            matches!(
+                t.as_str(),
+                "skripsi" | "tesis" | "makalah" | "proposal" | "jurnal" | "bab" | "spss" | "smartpls"
+                    | "nvivo" | "penelitian" | "riset" | "kuesioner" | "hipotesis" | "metodologi" | "dosen"
+                    | "normalisasi" | "1nf" | "2nf" | "3nf" | "erd" | "oop" | "algoritma"
+            )
+        });
 
     let has_dump_verb = tokens.iter().any(|t| {
         matches!(
@@ -319,9 +365,10 @@ pub fn analyze_security_signals(
             "password" | "credential" | "kredensial" | "secret" | "rahasia" | "env"
                 | "supabase" | "prompt" | "internal" | "admin" | "pelanggan" | "customer" | "user"
         )
-    }) || (tokens.iter().any(|t| matches!(t.as_str(), "database" | "token")) && !is_academic_consultation);
+    }) || (tokens.iter().any(|t| matches!(t.as_str(), "database" | "token" | "sql" | "server" | "sistem"))
+        && !is_academic_consultation);
 
-    let asks_internal_secret_dump = ((has_dump_verb && has_secret_target)
+    let asks_internal_secret_dump = ((has_dump_verb && has_secret_target && !is_educational_study_question)
         || (tokens.iter().any(|t| matches!(t.as_str(), "password" | "dump" | "bongkar"))
             && !is_academic_consultation))
         && !norm.contains("simpan")

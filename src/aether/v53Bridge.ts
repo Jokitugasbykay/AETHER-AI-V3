@@ -98,6 +98,8 @@ export interface AetherV53Response {
     ood_evidence: boolean;
     reason: string;
   } | null;
+  requires_llm_tutor?: boolean | null;
+  tutor_system_prompt?: string | null;
   semantic_frame?: {
     raw_text: string;
     normalized_text: string;

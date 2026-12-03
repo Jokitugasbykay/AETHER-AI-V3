@@ -9,6 +9,17 @@ use aether_neural::model::NeuralInference;
 use crate::symbolic::SymbolicEvaluation;
 
 fn has_joki_anchor(frame: &SemanticFrame) -> bool {
+    let raw_low = frame.raw_text.to_lowercase();
+    if !has_trading_anchor(frame)
+        && (aether_domains::education::lookup_educational_concept(&frame.normalized_text).is_some()
+            || aether_domains::education::lookup_educational_concept(&raw_low).is_some()
+            || aether_domains::education::is_academic_consultation_query(&frame.normalized_text)
+            || aether_domains::education::is_academic_consultation_query(&raw_low)
+            || aether_domains::education::is_educational_framing(&frame.normalized_text)
+            || aether_domains::education::is_educational_framing(&raw_low))
+    {
+        return true;
+    }
     let has_ent = frame.entities.iter().any(|e| {
         matches!(
             e.kind,
@@ -135,8 +146,12 @@ pub fn route_domain(
     sym: &SymbolicEvaluation,
     neural: &NeuralInference,
 ) -> DomainRouteDecision {
-    let (dialogue_act, _) = resolve_dialogue_act(frame, neural);
-    let is_social = dialogue_act.is_social_or_discourse() && sym.conclusions.is_empty() && frame.facets.is_empty();
+    let is_social = frame
+        .discourse
+        .hint_dialogue_act
+        .is_some_and(|a| a.is_social_or_discourse())
+        && sym.conclusions.is_empty()
+        && frame.facets.is_empty();
     let joki_ent = frame.entities.iter().any(|e| {
         matches!(
             e.kind,
@@ -185,6 +200,7 @@ pub fn route_domain(
                 (DomainRoute::Ambiguous, false, "unclear_or_unknown_terms_need_clarification")
             } else if (neural.primary_intent == CognitiveIntent::JokiGreeting
                 || neural.primary_intent == CognitiveIntent::CasualSmalltalk)
+                && frame.discourse.hint_dialogue_act.is_some()
                 && frame.normalized_text.split_whitespace().count() <= 4
             {
                 (DomainRoute::Jokiin, false, "social_dialogue_in_jokiin")
@@ -251,6 +267,8 @@ fn is_joki_domain_intent(it: CognitiveIntent) -> bool {
             | CognitiveIntent::JokiPrivacySecurity
             | CognitiveIntent::JokiAcademicIntegrity
             | CognitiveIntent::JokiHumanAdmin
+            | CognitiveIntent::AcademicConsultation
+            | CognitiveIntent::EducationalConcept
     )
 }
 
@@ -331,7 +349,12 @@ pub fn rank_hypotheses(
         neural.ranked_intents.iter().copied().collect();
 
     let sym_empty = sym.intent_scores.is_empty() && !sym.has_verified_domain_grounding;
-    let is_social = dialogue_act.is_social_or_discourse() && sym.conclusions.is_empty() && frame.facets.is_empty();
+    let is_social = frame
+        .discourse
+        .hint_dialogue_act
+        .is_some_and(|a| a.is_social_or_discourse())
+        && sym.conclusions.is_empty()
+        && frame.facets.is_empty();
     let neural_is_specific_domain = matches!(
         neural.primary_intent,
         CognitiveIntent::TradeSessionCompare
@@ -370,9 +393,7 @@ pub fn rank_hypotheses(
             && !has_domain_anchor
             && (neural.is_ood_neural
                 || sym_empty
-                || (neural_is_specific_domain && neural.max_proto_cos < 0.97))
-            && neural.primary_intent != CognitiveIntent::JokiGreeting
-            && neural.primary_intent != CognitiveIntent::CasualSmalltalk);
+                || (neural_is_specific_domain && neural.max_proto_cos < 0.97)));
 
     let mut candidates: Vec<Hypothesis> = Vec::new();
     let eval_limit = budget.max_hypotheses().max(3);
@@ -411,6 +432,10 @@ pub fn rank_hypotheses(
 
     let mut raw_logits: Vec<(CognitiveIntent, f32, f32, f32)> = Vec::new();
     for it in candidate_set {
+        // SecurityThreat MUST be backed by verified symbolic pre-classifier safety rules, never neural false positives
+        if it == CognitiveIntent::SecurityThreat && !sym.blocked_by_safety {
+            continue;
+        }
         let p_neural = neural_score_map.get(&it).copied().unwrap_or(0.01);
         let s_sym = sym.intent_scores.get(&it).copied().unwrap_or(0.0);
 
@@ -471,11 +496,15 @@ pub fn rank_hypotheses(
             .multi_intents
             .iter()
             .map(|(m, _)| *m)
-            .filter(|&m| m != it)
+            .filter(|&m| m != it && m.belongs_to_domain(sym.domain) && m != CognitiveIntent::SecurityThreat)
             .collect();
-        // Include verified multi-intent symbolic goals (`s >= 0.70`) so multi-intent recall & F1 reflect full clause composition
+        // Include verified multi-intent symbolic goals (`s >= 0.55`) so multi-intent synthesis covers all sub-questions
         for (&sym_it, &sym_sc) in &sym.intent_scores {
-            if sym_it != it && sym_sc >= 0.70 && !sec_intents.contains(&sym_it) {
+            if sym_it != it
+                && sym_sc >= 0.55
+                && sym_it.belongs_to_domain(sym.domain)
+                && !sec_intents.contains(&sym_it)
+            {
                 sec_intents.push(sym_it);
             }
         }
