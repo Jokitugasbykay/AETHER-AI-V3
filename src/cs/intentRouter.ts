@@ -1447,6 +1447,17 @@ export function extractSessionMemoryPatch(
     patch.taskType = 'Desain Tugas';
   } else if (/\b(perapian daftar pustaka|daftar pustaka)\b/i.test(combined)) {
     patch.taskType = 'Perapian Daftar Pustaka';
+  } else {
+    const customTaskMatch = normalizedText.match(/\b(?:joki|tugas)\s+([a-z0-9]+(?:\s+[a-z0-9]+){0,2})/i);
+    if (customTaskMatch) {
+      const cleanedTopic = customTaskMatch[1]
+        .replace(/\b(admin|bisa|bantu|tolong|tidak|ya|kak|dong|nih|saya|mau)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleanedTopic.length >= 3) {
+        patch.taskType = cleanedTopic;
+      }
+    }
   }
 
   const babMatch = combined.match(/\bbab\s*([1-5])\b/i);

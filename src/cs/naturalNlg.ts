@@ -421,7 +421,7 @@ function buildNaturalPrimaryBody(
       return `Bisa banget dong Kak! ${naturalCatalogSnippet(k, kb, variant)}`;
     }
     if (mem.taskType) {
-      return `Bisa banget Kak! JOKI.IN melayani bantuan untuk ${mem.taskType} sesuai brief dan panduan kampus Kakak. Supaya langsung diarahkan paket dan estimasi waktunya, boleh infoin perkiraan jumlah halaman dan target deadlinenya ya Kak?`;
+      return `Baik Kak, untuk bantuan ${mem.taskType} bisa langsung cek di katalog resmi jokiin.my.id atau hubungi Admin resmi JOKI.IN (+62 822-4504-6266) untuk konsultasi lebih lanjut ya Kak.`;
     }
     return 'Di JOKI.IN kami melayani Cek Turnitin, Jasa Makalah, Jasa Artikel, Desain PPT, Desain Poster, Pembuatan CV ATS, Edit & Revisi Karya Ilmiah, Olah Data SPSS/SmartPLS, serta Konsultasi & Pendampingan Skripsi/Proposal. Kakak lagi butuh bantuan tugas yang mana nih biar saya arahkan paket yang paling cocok?';
   }
