@@ -146,4 +146,58 @@ describe('AETHER V5.9 Production 110M Web Bridge, Natural CS NLG, Multi-Turn Mem
     expect(mathRes.reply.toLowerCase()).not.toContain('webgpu');
     expect(mathRes.latencyMs).toBeLessThan(2000);
   }, 30000);
+
+  it('preserves V5.3 semantic math/budget reasoning and keeps fast CS latency even if nlgStrategy is passed', async () => {
+    const uid = 'u_v59_semantic';
+    const sid = 's_v59_semantic';
+    await resetAetherV59Session('jokiin', uid, sid);
+
+    const fastCommercial = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      nlgStrategy: 'hybrid_constrained',
+      message: 'berapa tarif cek turnitin kak?',
+    });
+    expect(fastCommercial.reply).toContain('Rp10.000');
+    expect(fastCommercial.latencyMs).toBeLessThan(2000);
+
+    const transformRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'skripsi saya mau diubah jadi artikel jurnal IMRAD berapa biayanya?',
+    });
+    expect(transformRes.semantic_action).toBe('transform_document');
+    expect(transformRes.reply).toContain('500.000');
+
+    const deltaRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'selisih harga cek turnitin dan edit karya ilmiah berapa?',
+    });
+    expect(deltaRes.semantic_action).toBe('compare_delta');
+    expect(deltaRes.reply).toContain('50.000');
+
+    const budgetRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'Budget saya terbatas Rp25.000, deadline besok pagi, butuh makalah, desain ppt, dan cek turnitin.',
+    });
+    expect(budgetRes.epistemic_grade).toBe('CONFLICTED');
+    expect(budgetRes.reply).toContain('Rp43.000');
+    expect(budgetRes.reply).toContain('Rp23.000');
+
+    const unlistedRes = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'apakah jokiin menerima pembuatan aplikasi kasir?',
+    });
+    expect(unlistedRes.semantic_action).toBe('unlisted_check');
+    expect(unlistedRes.epistemic_grade).toBe('UNKNOWN');
+    expect(unlistedRes.reply.toUpperCase()).toContain('UNKNOWN');
+  }, 60000);
 });

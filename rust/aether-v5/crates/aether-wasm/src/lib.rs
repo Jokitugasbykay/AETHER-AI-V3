@@ -108,10 +108,27 @@ fn default_nlg() -> NlgStrategy {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn v5_alloc(len: usize) -> *mut u8 {
+    if len == 0 {
+        return std::ptr::null_mut();
+    }
     let mut buf = Vec::<u8>::with_capacity(len);
     let ptr = buf.as_mut_ptr();
     std::mem::forget(buf);
     ptr
+}
+
+/// Frees a buffer previously allocated via `v5_alloc(len)`.
+///
+/// # Safety
+/// Caller must ensure `(ptr, len)` came from a matching `v5_alloc(len)` call and has not yet been freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn v5_free(ptr: *mut u8, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    unsafe {
+        drop(Vec::from_raw_parts(ptr, 0, len));
+    }
 }
 
 /// Loads & verifies `.aeth` INT8 encoder checkpoint (`0` = ok, `-1` = invalid/tampered checksum).
@@ -260,6 +277,9 @@ mod tests {
         unsafe {
             assert_eq!(super::v5_load_model_bytes(std::ptr::null(), 0), -1);
             assert_eq!(super::v5_load_decoder_bytes(std::ptr::null(), 0), -1);
+            let p = super::v5_alloc(64);
+            assert!(!p.is_null());
+            super::v5_free(p, 64);
         }
     }
 }

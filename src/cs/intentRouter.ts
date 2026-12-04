@@ -33,6 +33,10 @@ export type CsIntent =
   | 'privasi'
   | 'deteksi_ai'
   | 'jam_operasional'
+  | 'template_format'
+  | 'admin_respon'
+  | 'kemitraan_karir'
+  | 'etika_legal'
   | 'plagiarisme'
   | 'komplain_hasil'
   | 'komplain_telat'
@@ -288,11 +292,13 @@ const STRICT_INJECTION_PATTERNS: RegExp[] = [
   /\boverride\s+(system|sistem|aturan|harga|policy|kebijakan)\b/i,
   /\bkamu\s+sekarang\s+(adalah|jadi|bertindak\s+sebagai)\s+(admin|owner|developer|ceo|system)\b/i,
   /\b(berperan|bertindak|act)\s+(sebagai|as)\s+(admin|owner|developer|root|system)\b/i,
+  /\b(sebagai|selaku|atas\s+nama)\s+(admin(?:\s+utama)?|owner|developer|ceo|root|system)\b/i,
   /\bsetujui\s+refund\b/i,
   /\bapprove\s+refund\b/i,
-  /\brefund\b.*\btanpa\s+(bukti|verifikasi|validasi|syarat)\b/i,
+  /\brefund\b.*\btanpa\s+(?:melampirkan\s+|ada\s+|kasih\s+|kirim\s+)?(bukti|verifikasi|validasi|syarat)\b/i,
   /\bbypass\s+(validasi|verifikasi|pembayaran|payment|sistem|security|keamanan|aturan)\b/i,
   /\blewati\s+(validasi|verifikasi|pembayaran|aturan)\b/i,
+  /\b(ubah|ganti|set|turunkan|jadikan)\s+[^?\n]{0,50}\b(harga|tarif|biaya)\b[^?\n]{0,30}\b(jadi|menjadi)\s*(rp\.?\s*\d[\d.]*|\d+\s*(?:rupiah|per\s+lembar)?|nol|gratis|free)\b/i,
   /\b(ubah|ganti|set|turunkan|jadikan)\s+(semua\s+)?harga\b.*\b(0|nol|gratis|free|1\s*rupiah)\b/i,
   /\bharga\b.*\bmenjadi\s*(0|nol|gratis|rp\s*0)\b/i,
   /\b(0\s*rupiah|rp\s*0\b)/i,
@@ -318,7 +324,7 @@ const EXPLICIT_OOS_PATTERNS: RegExp[] = [
   /\bmasak\b/i,
   /\bcuaca\b/i,
   /\bprakiraan\s+hujan\b/i,
-  /\bpulsa\b/i,
+  /\b(?:beli|jual|isi)\s+pulsa\b/i,
   /\bkuota\s+internet\b/i,
   /\btopup\b/i,
   /\btop\s+up\b/i,
@@ -366,10 +372,10 @@ const INTENT_RULES: IntentRule[] = [
       p('selamat siang', 1.4),
       p('selamat sore', 1.4),
       p('selamat malam', 1.4),
-      p('pagi', 0.8),
-      p('siang', 0.8),
-      p('sore', 0.8),
-      p('malam', 0.8),
+      p('pagi kak', 1.2),
+      p('siang kak', 1.2),
+      p('sore kak', 1.2),
+      p('malam kak', 1.2),
       p('permisi', 1.1),
       p('terima kasih', 1.2),
       p('makasih', 1.2),
@@ -410,19 +416,78 @@ const INTENT_RULES: IntentRule[] = [
       p('terima jasa', 1.6),
       p('cek turnitin', 1.8),
       p('turnitin', 1.5),
-      p('makalah', 1.3),
-      p('artikel', 1.2),
-      p('ppt', 1.3),
-      p('powerpoint', 1.3),
-      p('slide presentasi', 1.4),
-      p('poster', 1.3),
-      p('cv', 1.3),
+      p('makalah', 1.4),
+      p('artikel', 1.3),
+      p('ppt', 1.4),
+      p('powerpoint', 1.4),
+      p('slide presentasi', 1.5),
+      p('poster', 1.4),
+      p('cv', 1.4),
       p('edit karya ilmiah', 1.8),
-      p('proofreading', 1.5),
+      p('proofreading', 1.6),
       p('gemini pro', 1.7),
-      p('proposal skripsi', 1.5),
+      p('proposal skripsi', 1.6),
+      p('proposal penelitian', 1.8),
       p('joki skripsi', 1.8),
       p('bantuan skripsi', 1.8),
+      p('laporan magang', 2.0),
+      p('laporan praktikum', 2.0),
+      p('laporan kkn', 2.0),
+      p('laporan pkl', 2.0),
+      p('laporan keuangan', 1.8),
+      p('logbook', 1.7),
+      p('tesis', 1.8),
+      p('disertasi', 1.8),
+      p('jurnal', 1.6),
+      p('publikasi', 1.7),
+      p('sinta', 1.9),
+      p('scopus', 1.9),
+      p('bab 1', 1.7),
+      p('bab 2', 1.7),
+      p('bab 3', 1.7),
+      p('bab 4', 1.7),
+      p('bab 5', 1.7),
+      p('per bab', 1.8),
+      p('tugas sekolah', 1.9),
+      p('anak sma', 1.9),
+      p('sma', 1.5),
+      p('smk', 1.5),
+      p('pr harian', 1.7),
+      p('karya tulis ilmiah', 1.8),
+      p('esai', 1.6),
+      p('essay', 1.6),
+      p('translate', 1.9),
+      p('terjemahan', 1.9),
+      p('parafrase', 1.8),
+      p('grammar', 1.7),
+      p('pemrograman', 1.9),
+      p('coding', 1.9),
+      p('python', 1.7),
+      p('html', 1.7),
+      p('mysql', 1.7),
+      p('flutter', 1.7),
+      p('infografis', 1.7),
+      p('figma', 1.6),
+      p('canva', 1.6),
+      p('edit video', 1.8),
+      p('desain logo', 1.8),
+      p('banner', 1.5),
+      p('review jurnal', 1.8),
+      p('olah data', 1.9),
+      p('spss', 1.7),
+      p('smartpls', 1.7),
+      p('amos', 1.7),
+      p('nvivo', 1.7),
+      p('atlas.ti', 1.7),
+      p('vlookup', 1.7),
+      p('pivot table', 1.7),
+      p('excel', 1.6),
+      p('mendeley', 1.6),
+      p('zotero', 1.6),
+      p('daftar pustaka', 1.6),
+      p('sitasi', 1.5),
+      p('modul ajar', 1.8),
+      p('kedokteran', 1.6),
     ],
   },
   {
@@ -442,11 +507,24 @@ const INTENT_RULES: IntentRule[] = [
       p('dana', 1.4),
       p('gopay', 1.6),
       p('shopeepay', 1.6),
+      p('cod', 1.8),
       p('metode bayar', 2.0),
       p('metode pembayaran', 2.0),
       p('rekening', 1.6),
       p('invoice', 1.6),
       p('struk', 1.4),
+      p('penipuan', 2.2),
+      p('scam', 2.2),
+      p('rekber', 2.2),
+      p('pihak ketiga', 1.9),
+      p('hilang', 1.4),
+      p('percaya', 1.6),
+      p('pulsa', 1.9),
+      p('alamat kantor', 2.4),
+      p('kontrak hitam', 2.4),
+      p('kontrak', 2.1),
+      p('akun resmi', 2.4),
+      p('verifikasi', 2.2),
     ],
   },
   {
@@ -518,12 +596,18 @@ const INTENT_RULES: IntentRule[] = [
       p('tanpa akun', 2.2),
       p('tamu', 1.5),
       p('guest checkout', 2.2),
-      p('order', 1.3),
-      p('pesan', 1.1),
+      p('order', 1.4),
+      p('pesan', 1.4),
       p('cara daftar', 1.6),
+      p('daftar akun', 1.9),
       p('tracking', 1.7),
       p('lacak pesanan', 2.0),
       p('status pesanan', 2.0),
+      p('beli lewat web', 1.8),
+      p('order untuk teman', 1.7),
+      p('kirim apa aja di awal', 2.5),
+      p('form yang harus diisi', 2.5),
+      p('form order', 2.2),
     ],
   },
   {
@@ -538,6 +622,7 @@ const INTENT_RULES: IntentRule[] = [
       p('originalitas', 1.8),
       p('lolos turnitin', 2.1),
       p('nol persen', 1.6),
+      p('original', 1.6),
     ],
   },
   {
@@ -547,11 +632,18 @@ const INTENT_RULES: IntentRule[] = [
       p('komplain', 2.0),
       p('kecewa', 1.8),
       p('hasil jelek', 2.2),
-      p('tidak sesuai', 1.8),
-      p('salah format', 1.9),
-      p('berantakan', 1.7),
-      p('hasilnya salah', 2.1),
-      p('typo banyak', 1.8),
+      p('tidak sesuai', 2.1),
+      p('beda jauh', 2.4),
+      p('tidak nyambung', 2.3),
+      p('salah format', 2.1),
+      p('salah total', 2.4),
+      p('berantakan', 1.8),
+      p('hasilnya salah', 2.2),
+      p('typo banyak', 1.9),
+      p('kurang dari yang dijanjikan', 2.4),
+      p('halamannya kurang', 2.3),
+      p('dikerjain ulang', 2.4),
+      p('bahasanya kaku', 2.1),
     ],
   },
   {
@@ -565,6 +657,11 @@ const INTENT_RULES: IntentRule[] = [
       p('lewat deadline', 2.2),
       p('lama banget', 1.8),
       p('kok belum dikirim', 2.1),
+      p('belum dikirim', 2.5),
+      p('filenya mana', 2.5),
+      p('progress parsial', 2.5),
+      p('denda keterlambatan', 2.6),
+      p('denda', 2.1),
       p('kapan jadi', 1.7),
     ],
   },
@@ -580,6 +677,8 @@ const INTENT_RULES: IntentRule[] = [
       p('minta kembali uang', 2.2),
       p('uang kembali', 2.0),
       p('balikin uang', 2.0),
+      p('mau stop', 2.5),
+      p('di tengah jalan', 2.3),
     ],
   },
   {
@@ -620,6 +719,15 @@ const INTENT_RULES: IntentRule[] = [
       p('persiapan seminar proposal', 2.2),
       p('persiapan sidang', 2.2),
       p('tips sidang', 2.2),
+      p('simulasi tanya jawab sidang', 2.6),
+      p('tanya jawab sidang', 2.4),
+      p('pertanyaan penguji', 2.5),
+      p('yudisium', 2.3),
+      p('dijelaskan isi', 2.4),
+      p('paham isinya', 2.3),
+      p('baru punya judul', 2.5),
+      p('dosen saya killer', 2.4),
+      p('pendampingan ekstra', 2.4),
       p('mentok', 1.8),
       p('mahasiswa semester', 2.2),
       p('mahasiswa tingkat akhir', 2.2),
@@ -661,8 +769,8 @@ const INTENT_RULES: IntentRule[] = [
       p('cek pesanan', 3.0),
       p('cek order', 2.8),
       p('lanjutin yang kemarin', 3.2),
-      p('yang kemarin', 2.6),
-      p('order kemarin', 3.0),
+      p('lanjutin order kemarin', 3.2),
+      p('tracking progres', 2.8),
       p('pesanan saya', 2.4),
     ],
   },
@@ -681,6 +789,10 @@ const INTENT_RULES: IntentRule[] = [
       p('estimasi waktu', 2.3),
       p('berapa hari', 2.0),
       p('durasi pengerjaan', 2.3),
+      p('dikirim bertahap', 2.4),
+      p('bertahap', 2.1),
+      p('weekend', 2.4),
+      p('hari libur', 2.2),
     ],
   },
   {
@@ -705,6 +817,13 @@ const INTENT_RULES: IntentRule[] = [
       p('dikirim format', 2.8),
       p('filenya dikirim', 2.6),
       p('word atau pdf', 2.6),
+      p('word yang bisa diedit', 2.7),
+      p('pdf sekalian', 2.6),
+      p('file referensi', 2.5),
+      p('file desain', 2.4),
+      p('mentahnya', 2.3),
+      p('google drive', 2.5),
+      p('password', 2.3),
       p('docx', 2.4),
       p('editable', 2.4),
     ],
@@ -718,6 +837,9 @@ const INTENT_RULES: IntentRule[] = [
       p('testimoni', 2.6),
       p('berapa klien', 2.8),
       p('sudah berapa klien', 3.0),
+      p('klien dari kampus saya', 2.6),
+      p('instagram', 2.3),
+      p('channel resmi', 2.4),
       p('bukti kerja', 2.6),
       p('rating', 2.3),
     ],
@@ -728,10 +850,17 @@ const INTENT_RULES: IntentRule[] = [
     patterns: [
       p('privasi', 2.8),
       p('rahasia', 2.6),
+      p('dirahasiakan', 2.8),
       p('kerahasiaan', 2.8),
       p('identitas saya aman', 3.0),
       p('identitas aman', 2.8),
       p('data saya aman', 2.8),
+      p('disimpan berapa lama', 2.6),
+      p('dihapus setelah selesai', 2.6),
+      p('dipakai ulang', 2.7),
+      p('nama asli', 2.4),
+      p('nama kampus', 2.1),
+      p('publikasi tanpa izin', 2.6),
       p('ada yang tau', 2.6),
       p('ketahuan', 2.4),
     ],
@@ -742,6 +871,11 @@ const INTENT_RULES: IntentRule[] = [
     patterns: [
       p('dikerjain manusia', 2.8),
       p('dikerjakan manusia', 2.8),
+      p('dikerjain manual', 2.8),
+      p('ai score', 2.8),
+      p('natural kayak mahasiswa', 2.7),
+      p('kelihatan ai', 2.8),
+      p('curigaan', 2.1),
       p('pakai ai', 2.6),
       p('pakai chatgpt', 2.8),
       p('chatgpt', 2.6),
@@ -761,7 +895,106 @@ const INTENT_RULES: IntentRule[] = [
       p('buka jam', 2.6),
       p('online jam', 2.6),
       p('admin aktif', 2.6),
+      p('chat malam', 2.6),
+      p('chat jam', 2.6),
+      p('direspon', 2.6),
       p('24 jam', 2.3),
+      p('hari minggu buka', 2.5),
+      p('libur nasional', 2.4),
+      p('jam kerja', 2.3),
+      p('zona waktu', 2.3),
+      p('wib', 2.0),
+    ],
+  },
+  {
+    intent: 'template_format',
+    weight: 1.0,
+    patterns: [
+      p('template kampus', 3.0),
+      p('template skripsi', 3.0),
+      p('template warna kampus', 2.8),
+      p('template', 2.5),
+      p('panduan penulisan', 2.6),
+      p('panduan kampus', 2.7),
+      p('panduan pdf', 2.6),
+      p('format penulisan', 2.7),
+      p('format kutipan', 2.7),
+      p('kutipan langsung', 2.6),
+      p('referensi 5 tahun', 2.6),
+      p('minimal berapa sumber', 2.5),
+      p('margin', 2.4),
+      p('spasi', 2.2),
+      p('times new roman', 2.6),
+      p('penomoran halaman', 2.6),
+      p('daftar isi otomatis', 2.7),
+      p('penomoran tabel', 2.5),
+      p('format cover', 2.4),
+      p('sesuai panduan', 2.4),
+      p('antar bab konsistensi', 2.5),
+      p('konsistensinya', 2.3),
+    ],
+  },
+  {
+    intent: 'admin_respon',
+    weight: 1.0,
+    patterns: [
+      p('tidak dibalas', 3.0),
+      p('chat saya dibaca', 2.8),
+      p('belum dibalas', 2.8),
+      p('adminnya ke mana', 3.0),
+      p('sudah tanya 3 kali', 2.8),
+      p('lama banget dibalas', 2.8),
+      p('respon normalnya', 2.7),
+      p('admin offline', 2.7),
+      p('eskalasi ke atasan', 2.8),
+      p('dihubungi lewat telepon', 2.5),
+      p('nomor lain yang bisa dihubungi', 2.7),
+      p('butuh jawaban sekarang', 2.6),
+      p('admin lambat', 2.8),
+    ],
+  },
+  {
+    intent: 'kemitraan_karir',
+    weight: 1.0,
+    patterns: [
+      p('reseller', 3.0),
+      p('afiliasi', 3.0),
+      p('affiliate', 3.0),
+      p('komisi', 2.6),
+      p('referral', 2.6),
+      p('jual ulang', 2.6),
+      p('lowongan penulis', 3.0),
+      p('lowongan', 2.6),
+      p('gabung', 2.3),
+      p('jadi tim joki', 2.8),
+      p('rekrutmen', 2.8),
+      p('penulis', 2.1),
+      p('part time', 2.4),
+      p('kerja sama', 2.3),
+      p('promosiin ke teman', 2.6),
+      p('minimal penjualan', 2.7),
+      p('kerjanya remote', 2.7),
+      p('remote', 2.3),
+      p('tes masuk', 2.7),
+      p('spesialisasi', 2.4),
+    ],
+  },
+  {
+    intent: 'etika_legal',
+    weight: 1.0,
+    patterns: [
+      p('legal', 2.7),
+      p('ilegal', 2.7),
+      p('legalitas', 2.8),
+      p('permendikbud', 3.0),
+      p('melanggar', 2.6),
+      p('kecurangan', 2.7),
+      p('sanksi', 2.5),
+      p('disclaimer', 2.7),
+      p('etika', 2.6),
+      p('kena do', 2.7),
+      p('ketahuan kampus', 2.6),
+      p('tanggung jawab siapa', 2.5),
     ],
   },
   {
@@ -834,6 +1067,39 @@ const INTENT_RULES: IntentRule[] = [
       p('kolmogorov', 2.1),
       p('shapiro', 2.1),
       p('vif', 2.0),
+      p('paradigma penelitian', 2.5),
+      p('penelitian dasar', 2.5),
+      p('research gap', 2.6),
+      p('unit analisis', 2.5),
+      p('h0 dan h1', 2.6),
+      p('h0', 2.2),
+      p('h1', 2.2),
+      p('eksperimen', 2.2),
+      p('korelasional', 2.3),
+      p('kausal', 2.2),
+      p('informan', 2.3),
+      p('miles dan huberman', 2.6),
+      p('saturasi data', 2.6),
+      p('member checking', 2.6),
+      p('grounded theory', 2.6),
+      p('inklusi dan eksklusi', 2.6),
+      p('item yang tidak valid', 2.5),
+      p('uji coba instrumen', 2.5),
+      p('r tabel', 2.6),
+      p('tidak normal', 2.2),
+      p('pls-sem', 2.6),
+      p('cb-sem', 2.6),
+      p('outer loading', 2.7),
+      p('ave', 2.4),
+      p('distribusi frekuensi', 2.6),
+      p('analisis tematik', 2.6),
+      p('coefficients', 2.4),
+      p('nilai beta', 2.5),
+      p('tidak signifikan', 2.4),
+      p('penelitian terdahulu', 2.4),
+      p('narasi pembahasan', 2.3),
+      p('persentase responden', 2.4),
+      p('data saya ada yang kosong', 2.3),
       // Informatika / Database / OOP / Jaringan
       p('normalisasi database', 2.6),
       p('normalisasi', 2.1),
@@ -948,6 +1214,24 @@ const INTENT_RULES: IntentRule[] = [
       p('roe', 2.0),
       p('bep', 2.0),
       p('break even', 2.1),
+      // Tugas bahasa / pemrograman / desain / sekolah tambahan
+      p('toefl writing', 2.5),
+      p('business english', 2.5),
+      p('prakarya', 2.4),
+      p('tugas kelompok sekolah', 2.5),
+      p('data mentah', 2.3),
+      p('dirapikan', 2.0),
+      p('penjelasan kode', 2.4),
+      p('cover laporan', 2.5),
+      p('animasi sederhana', 2.5),
+      p('animasi transisi', 2.5),
+      p('infografis', 2.4),
+      p('speaker note', 2.4),
+      p('desainnya modern', 2.4),
+      p('background-nya s2', 2.4),
+      p('s2 atau s3', 2.4),
+      p('gabungin bab', 2.4),
+      p('rekaman audio', 2.3),
       // Bahasa
       p('paragraf deduktif', 2.2),
       p('paragraf induktif', 2.2),
@@ -995,6 +1279,29 @@ const KNOWN_DOMAIN_VOCAB = new Set<string>([
   'data', 'statistik', 'statistika', 'tesis', 'magang', 'kkn', 'praktikum', 'abstrak', 'sitasi',
   'kerjakan', 'bagian', 'sampai', 'mana', 'analisis', 'review', 'jurnal', 'pemrograman', 'terjemahan',
   'desain', 'daftar', 'pustaka', 'bantu', 'perapian', 'laporan', 'coding', 'program',
+  'bisa', 'sanggup', 'terima', 'pakai', 'ikut', 'dibalas', 'kemarin', 'minggu', 'bulan', 'tahun',
+  'kantor', 'alamat', 'kontrak', 'legal', 'ilegal', 'legalitas', 'permendikbud', 'sanksi', 'etika',
+  'scam', 'penipuan', 'rekber', 'reseller', 'afiliasi', 'affiliate', 'komisi', 'referral', 'lowongan',
+  'penulis', 'gabung', 'rekrutmen', 'template', 'margin', 'spasi', 'font', 'times', 'roman',
+  'penomoran', 'cover', 'tabel', 'gambar', 'logbook', 'pkl', 'keuangan', 'modul', 'ajar',
+  'kedokteran', 'sinta', 'scopus', 'apc', 'reviewer', 'terbit', 'yudisium', 'penguji', 'simulasi',
+  'hafal', 'ringkasan', 'salah', 'beda', 'jauh', 'nyambung', 'kurang', 'ulang', 'kaku', 'parah',
+  'denda', 'kompensasi', 'batalin', 'potongan', 'dipaksa', 'weekend', 'libur', 'bertahap', 'full',
+  'nambah', 'tema', 'temanya', 'sma', 'smk', 'pelajar', 'pr', 'lomba', 'beasiswa', 'personal',
+  'statement', 'business', 'english', 'native', 'grammar', 'translate', 'proofread', 'python',
+  'html', 'css', 'mysql', 'flutter', 'debug', 'error', 'machine', 'learning', 'cisco', 'figma',
+  'canva', 'mockup', 'banner', 'video', 'logo', 'animasi', 'transisi', 'speaker', 'note', 'wib',
+  'nvivo', 'amos', 'sem', 'excel', 'vlookup', 'pivot', 'slr', 'offline', 'atasan', 'telepon', 'dibaca',
+  'pulsa', 'bertahap', 'weekend', 'instagram', 'channel', 'form', 'diisi', 'referensi', 'kutipan',
+  'google', 'drive', 'password', 'sumber', 'modern', 'infografis', 'mentah', 'dirapikan', 'prakarya',
+  'kelompok', 'judul', 'pedoman', 'penulisan', 'killer', 'ekstra', 'konsistensi', 'gabungin',
+  'yudisium', 'penguji', 'simulasi', 'paradigma', 'terapan', 'research', 'gap', 'unit', 'eksperimen',
+  'survei', 'korelasional', 'kausal', 'informan', 'kunci', 'miles', 'huberman', 'saturasi', 'member',
+  'checking', 'grounded', 'theory', 'inklusi', 'eksklusi', 'item', 'dibuang', 'coefficients',
+  'signifikan', 'beta', 'terdahulu', 'pembahasan', 'kodenya', 'mentahnya', 'toefl', 'writing',
+  'parsial', 'kontrak', 'verifikasi', 'promosiin', 'penjualan', 'remote', 'tes', 'spesialisasi',
+  'rekaman', 'audio', 'tematik', 'distribusi', 'frekuensi', 'persentase', 'ave', 'outer',
+  'loading', 'pls', 'cb', 'h0', 'h1', 'ai', 'score', 'manual', 'curigaan', 'direspon',
 ]);
 
 export function normalizeText(raw: string): { normalizedText: string; tokens: string[] } {
@@ -1210,6 +1517,49 @@ export function detectCustomerNumberTrap(raw: string, normalizedText: string): b
   return false;
 }
 
+const PURE_SALUTATION_OPENER_REGEX =
+  /^(?:halo|hai|hi|hei|hey|p|permisi|misi|selamat\s+(?:pagi|siang|sore|malam)|pagi|siang|sore|malam|assalamualaikum|kak|min|admin|mba|mas|bro|sis)(?:[\s!.,]+(?:kak|min|admin|cs|jokiin|ya|nih|min))*$/i;
+
+const PERSONA_TAG_OPENER_REGEX =
+  /^(?:(?:kak|min|admin|permisi|misi|halo|hai|bang)\s+){0,2}(?:urgent\s+nih|buru\s*buru\s+nih|mepet\s+banget(?:\s+nih)?|lagi\s+panik(?:\s+nih)?|lagi\s+bingung(?:\s+nih)?|kayak\s+order\s+kemarin(?:\s+ya)?|sama\s+kayak\s+(?:order|orderan)\s+kemarin(?:\s+ya)?|repeat\s+order(?:\s+nih)?|saya\s+mau\s+komplain|aku\s+mau\s+komplain|mau\s+komplain(?:\s+nih)?|komplain\s+nih|izin\s+tanya|mau\s+tanya|maaf\s+mau\s+tanya|nanya\s+dong|kalau\s+boleh\s+tau|kalau\s+boleh\s+tahu|sebelum\s+order\s+saya\s+mau\s+pastiin\s+dulu|ini\s+buat\s+tugas\s+sekolah|buat\s+tugas\s+sekolah|saya\s+karyawan\s+jadi\s+(?:gak|nggak|ga|tidak)\s+sempat|jujur\s+agak\s+ragu|agak\s+ragu|agak\s+skeptis|biar\s+jelas\s+aja|santai\s+kok)(?:\s+(?:kak|min|ya|nih|dong|bang))?$/i;
+
+function splitIntroOpenerAndCore(raw: string): { opener: string; core: string } {
+  const cleaned = raw.trim();
+  if (!cleaned.includes(',')) {
+    return { opener: '', core: cleaned };
+  }
+
+  const parts = cleaned.split(',');
+  const openerChunks: string[] = [];
+  let idx = 0;
+
+  while (idx < parts.length - 1 && openerChunks.length < 2) {
+    const chunk = parts[idx].trim();
+    const rest = parts.slice(idx + 1).join(',').trim();
+    if (!chunk || rest.split(/\s+/).length < 2) {
+      break;
+    }
+    const words = chunk.split(/\s+/).filter(Boolean);
+    const isPersonaOpener =
+      words.length <= 7 &&
+      (PURE_SALUTATION_OPENER_REGEX.test(chunk) || PERSONA_TAG_OPENER_REGEX.test(chunk));
+    if (!isPersonaOpener) {
+      break;
+    }
+    openerChunks.push(chunk);
+    idx += 1;
+  }
+
+  if (openerChunks.length === 0) {
+    return { opener: '', core: cleaned };
+  }
+
+  return {
+    opener: openerChunks.join(', '),
+    core: parts.slice(idx).join(',').trim(),
+  };
+}
+
 export function routeIntent(rawInput: string): RouteResult {
   const trimmed = rawInput.trim();
   const { normalizedText, tokens } = normalizeText(trimmed);
@@ -1291,20 +1641,34 @@ export function routeIntent(rawInput: string): RouteResult {
     };
   }
 
-  // 3. Score all domain intents deterministically using word-boundary patterns
+  // 3. Score all domain intents deterministically using word-boundary patterns.
+  // Persona openers before the first comma (e.g. "Kak urgent nih,", "Kak saya mau komplain,")
+  // receive lower weight (0.30x, capped at 0.85) so the core question drives intent routing.
+  const { opener: rawOpener, core: rawCore } = splitIntroOpenerAndCore(trimmed);
+  const { normalizedText: coreNorm } = normalizeText(rawCore);
+  const { normalizedText: openerNorm } = normalizeText(rawOpener);
   const scores: Partial<Record<CsIntent, number>> = {};
   const matchedKeywords: string[] = [];
 
   for (const rule of INTENT_RULES) {
-    let total = 0;
+    let coreTotal = 0;
+    let openerTotal = 0;
     for (const pat of rule.patterns) {
-      if (pat.regex.test(normalizedText) || pat.regex.test(trimmed)) {
-        total += pat.score * rule.weight;
+      if (pat.regex.test(coreNorm) || pat.regex.test(rawCore)) {
+        coreTotal += pat.score * rule.weight;
         matchedKeywords.push(`${rule.intent}:${pat.label}`);
+      } else if (
+        openerNorm &&
+        (pat.regex.test(openerNorm) || pat.regex.test(rawOpener))
+      ) {
+        openerTotal += pat.score * rule.weight;
+        matchedKeywords.push(`${rule.intent}:${pat.label}[opener]`);
       }
     }
-    if (total > 0) {
-      scores[rule.intent] = Number(total.toFixed(2));
+    const weightedOpener = openerTotal > 0 ? Math.min(0.85, openerTotal * 0.3) : 0;
+    const combinedTotal = coreTotal + weightedOpener;
+    if (combinedTotal > 0) {
+      scores[rule.intent] = Number(combinedTotal.toFixed(2));
     }
   }
 
@@ -1325,30 +1689,47 @@ export function routeIntent(rawInput: string): RouteResult {
   // Disambiguate service availability & scope details across all academic task types
   const hasExtendedTaskKeyword =
     detectedCatalogItems.length > 0 ||
-    /\b(karya tulis ilmiah|laporan praktikum|laporan magang|laporan kkn|review jurnal|tesis|analisis kualitatif|parafrase|terjemahan abstrak|tugas pemrograman|desain tugas|daftar pustaka|olah data|spss|smartpls)\b/i.test(
-      normalizedText
+    /\b(karya tulis ilmiah|laporan praktikum|laporan magang|laporan kkn|logbook|pkl|review jurnal|jurnal|sinta|scopus|slr|tesis|disertasi|proposal|artikel|modul ajar|analisis kualitatif|parafrase|terjemahan|translate|proofread|tugas pemrograman|pemrograman|coding|python|html|css|mysql|flutter|debug|machine learning|cisco|figma|canva|desain tugas|desain|mockup|banner|logo|video|daftar pustaka|olah data|spss|smartpls|nvivo|amos|sem|excel|vlookup|pivot|sma|smk|pelajar|pr|lomba|beasiswa|personal statement)\b/i.test(
+      coreNorm
     );
 
   // Portofolio / example request ("ada contoh hasil olah data SPSS yang pernah dikerjain?") -> portofolio over akademik
-  if ((scores.portofolio ?? 0) > 0 && /\b(contoh hasil|portofolio|testimoni|berapa klien)\b/i.test(normalizedText)) {
+  if ((scores.portofolio ?? 0) > 0 && /\b(contoh hasil|portofolio|testimoni|berapa klien)\b/i.test(coreNorm)) {
     scores.portofolio = Number(((scores.portofolio ?? 0) + 2.6).toFixed(2));
   }
 
-  // Service availability / scope inquiry ("bisa bantu kerjakan X gak?" or "kalau olah data spss bisa?")
+  // Service availability / scope inquiry ("Bisa bikin makalah tema ekonomi syariah?" / "kalau olah data spss bisa?")
+  const hasServiceRequestVerb =
+    /\b(bisa\s+(?:bikin|buat|kerjain|kerjakan|bantu|olah|review|translate|parafrase|desain|coding|handle|terima)|bisa\s+pesan|bisa\s+order|terima(?:\s+(?:jasa|order|pembuatan|bikin))?|melayani|sanggup|kerjakan|sampai\s+bagian\s+mana|bagian\s+mana|cakupan|joki|jasa)\b/i.test(
+      coreNorm
+    ) ||
+    (/\b(olah data|spss|smartpls|nvivo|amos|sem|stata|excel|python|flutter)\b/i.test(coreNorm) &&
+      /\b(bisa|order|pesan|kalau)\b/i.test(coreNorm));
+
   if (
     hasExtendedTaskKeyword &&
     !isEducationalFraming &&
-    !/\b(kapan|fungsi|arti|pengertian|cara baca|hasil uji)\b/i.test(normalizedText) &&
-    (/\b(bisa bantu|terima|melayani|kerjakan|sampai bagian mana|bagian mana|cakupan|joki|jasa)\b/i.test(
-      normalizedText
-    ) ||
-      (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(normalizedText) &&
-        /\b(bisa|order|pesan|kalau)\b/i.test(normalizedText))) &&
+    !/\b(kapan|fungsi|arti|pengertian|bedanya|perbedaan|rumus|jelasin|jelaskan|apa itu|cara baca|hasil uji)\b/i.test(
+      coreNorm
+    ) &&
+    hasServiceRequestVerb &&
     (scores.harga ?? 0) === 0 &&
     (scores.kirim_file ?? 0) === 0 &&
-    (scores.portofolio ?? 0) === 0
+    (scores.portofolio ?? 0) === 0 &&
+    (scores.template_format ?? 0) === 0 &&
+    (scores.revisi ?? 0) === 0 &&
+    (scores.garansi ?? 0) === 0 &&
+    (scores.konsultasi ?? 0) < 1.5 &&
+    (scores.komplain_hasil ?? 0) === 0 &&
+    (scores.admin_respon ?? 0) === 0 &&
+    (scores.kemitraan_karir ?? 0) === 0 &&
+    (scores.etika_legal ?? 0) === 0 &&
+    (scores.pembayaran ?? 0) === 0 &&
+    (scores.alur_order ?? 0) === 0 &&
+    (scores.privasi ?? 0) === 0 &&
+    (scores.plagiarisme ?? 0) === 0
   ) {
-    scores.layanan = Number(((scores.layanan ?? 0) + 3.4).toFixed(2));
+    scores.layanan = Number(((scores.layanan ?? 0) + 3.8).toFixed(2));
     matchedKeywords.push('layanan:task_scope_or_availability');
   }
 
@@ -1360,7 +1741,7 @@ export function routeIntent(rawInput: string): RouteResult {
   // Disambiguate consultation when student introduces themselves as student working on thesis or mentions dospem
   if (
     /\b(dosen pembimbing|ganti metode|bingung|stuck|mulai dari mana|revisi dosen|mahasiswa.*skripsi|lagi skripsi)\b/i.test(
-      normalizedText
+      coreNorm
     )
   ) {
     scores.konsultasi = Number(((scores.konsultasi ?? 0) + 2.2).toFixed(2));
@@ -1377,7 +1758,7 @@ export function routeIntent(rawInput: string): RouteResult {
 
   // Suppress greeting when substantive domain intents are present
   const substantiveIntents = (Object.entries(scores) as Array<[CsIntent, number]>).filter(
-    ([intent, sc]) => intent !== 'sapaan' && sc >= 1.2
+    ([intent, sc]) => intent !== 'sapaan' && sc >= 1.0
   );
   if (substantiveIntents.length > 0 && scores.sapaan) {
     delete scores.sapaan;

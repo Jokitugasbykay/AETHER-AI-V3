@@ -56,6 +56,7 @@ export function App() {
   const [personaMode, setPersonaMode] = useState<AetherPersonaMode>(() => getStoredPersonaMode());
   const [webgpu, setWebgpu] = useState<WebGPUCapability | null>(null);
   const [engineStatus, setEngineStatus] = useState<EngineStatus>('uninitialized');
+  const [v59Status, setV59Status] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>(getStoredModelId() || DEFAULT_MODEL_ID);
   const [hasConsented, setHasConsented] = useState<boolean>(getUserConsent());
@@ -108,6 +109,7 @@ export function App() {
   useEffect(() => {
     void initAetherV59Core('v59-110m')
       .then((rt) => {
+        setV59Status('ready');
         setLiveTelemetry((prev) => ({
           ...prev,
           runtimeProfile: rt.profileLabel,
@@ -118,6 +120,7 @@ export function App() {
       })
       .catch((err) => {
         console.error('Inisialisasi AETHER V5.9 110M WASM core gagal:', err);
+        setV59Status('error');
       });
   }, []);
 
@@ -197,6 +200,10 @@ export function App() {
   };
 
   const handleSendMessage = async (text: string) => {
+    if (engineStatus === 'generating' || engineStatus === 'downloading') {
+      return;
+    }
+    const prevEngineStatus = engineStatus;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -204,10 +211,10 @@ export function App() {
       timestamp: Date.now(),
     };
 
-    // Shared AETHER V5.3 Cognitive Core (Rust/WASM): JOKI.IN Customer Service domain
+    // Shared AETHER V5.9 Cognitive Core (Rust/WASM): JOKI.IN Customer Service domain
     if (personaMode === 'cs_jokiin') {
-      const nextJokiin = [...jokiinMessages, userMsg];
-      setJokiinMessages(nextJokiin);
+      setJokiinMessages((prev) => [...prev, userMsg]);
+      setEngineStatus('generating');
 
       try {
         const v59Res = await processWithAetherV59({
@@ -217,7 +224,6 @@ export function App() {
           message: text,
           budget: 'deep',
           adaptiveBudget: true,
-          nlgStrategy: 'hybrid_constrained',
           profile: 'v59-110m',
         });
         setFollowUps([]);
@@ -291,7 +297,7 @@ export function App() {
             runtimeMeta: v59Res.runtimeMeta,
           },
         };
-        setJokiinMessages([...nextJokiin, botMsg]);
+        setJokiinMessages((prev) => [...prev, botMsg]);
       } catch (err) {
         // Explicit error handling: NEVER silently fall back to V4.1 or unguarded stubs
         const errMsg = err instanceof Error ? err.message : String(err);
@@ -318,14 +324,16 @@ export function App() {
             },
           },
         };
-        setJokiinMessages([...nextJokiin, blockedBotMsg]);
+        setJokiinMessages((prev) => [...prev, blockedBotMsg]);
+      } finally {
+        setEngineStatus(aetherEngine.isReady() ? 'ready' : prevEngineStatus);
       }
       return;
     }
 
-    // Shared AETHER V5.2 Neuro-Symbolic Rust/WASM Core: Trading Journal domain (strictly isolated)
+    // Shared AETHER V5.9 Neuro-Symbolic Rust/WASM Core: Trading Journal domain (strictly isolated)
     const nextTrading = [...tradingMessages, userMsg];
-    setTradingMessages(nextTrading);
+    setTradingMessages((prev) => [...prev, userMsg]);
 
     if (engineStatus === 'ready' && aetherEngine.isReady()) {
       setEngineStatus('generating');
@@ -369,6 +377,7 @@ export function App() {
         }
       );
     } else {
+      setEngineStatus('generating');
       try {
         const v59TradeRes = await processWithAetherV59({
           domain: 'trading',
@@ -400,7 +409,7 @@ export function App() {
             runtimeMeta: v59TradeRes.runtimeMeta,
           },
         };
-        setTradingMessages([...nextTrading, botMsg]);
+        setTradingMessages((prev) => [...prev, botMsg]);
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         const blockedBotMsg: ChatMessage = {
@@ -426,7 +435,9 @@ export function App() {
             },
           },
         };
-        setTradingMessages([...nextTrading, blockedBotMsg]);
+        setTradingMessages((prev) => [...prev, blockedBotMsg]);
+      } finally {
+        setEngineStatus(aetherEngine.isReady() ? 'ready' : prevEngineStatus);
       }
     }
   };
@@ -487,6 +498,8 @@ export function App() {
         engineStatus={engineStatus}
         personaMode={personaMode}
         loadedModelName={engineStatus === 'ready' ? loadedModel?.name || selectedModelId : null}
+        genesisLoaded={Boolean(liveTelemetry.genesisLoaded)}
+        v59RuntimeStatus={v59Status}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenTradeList={() => setIsTradeListOpen(true)}
         activeTab={activeTab}
@@ -562,7 +575,7 @@ export function App() {
                   color: dashboardView === 'aether_v4' ? '#34d399' : 'var(--text-secondary)',
                 }}
               >
-                Evaluasi AETHER V4.1 · CS JOKI.IN
+                Evaluasi & Telemetri AETHER V5.9 · CS JOKI.IN
               </button>
             </div>
 

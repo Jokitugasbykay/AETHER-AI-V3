@@ -31,6 +31,58 @@ const PERSONA_OPENERS = [
 const TRADING_LEAK_RX =
   /\b(analisis\s+trading|jurnal\s+trading|win\s*rate|profit\s+factor|drawdown|xauusd|eurusd|forex)\b/i;
 
+const EXPECTED_INTENTS_BY_CATEGORY = {
+  1: ['harga', 'dp', 'diskon', 'layanan'],
+  2: ['layanan', 'harga', 'konsultasi', 'plagiarisme'],
+  3: ['deadline', 'express', 'layanan', 'jam_operasional'],
+  4: ['revisi', 'garansi', 'komplain_hasil'],
+  5: ['pembayaran', 'dp', 'alur_order'],
+  6: ['dp', 'pembayaran', 'alur_order', 'harga'],
+  7: ['garansi', 'pembatalan', 'revisi', 'pembayaran'],
+  8: ['plagiarisme', 'harga', 'layanan', 'garansi', 'deteksi_ai'],
+  9: ['deteksi_ai', 'plagiarisme', 'revisi', 'garansi'],
+  10: ['privasi', 'etika_legal', 'alur_order'],
+  11: ['portofolio', 'layanan', 'pembayaran'],
+  12: ['alur_order', 'kirim_file', 'cek_progres', 'pembayaran'],
+  13: ['format_file', 'kirim_file', 'template_format', 'layanan'],
+  14: ['jam_operasional', 'admin_respon', 'deadline'],
+  15: ['express', 'deadline', 'harga', 'jam_operasional'],
+  16: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'plagiarisme', 'format_file', 'garansi'],
+  17: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'format_file', 'garansi'],
+  18: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'plagiarisme', 'format_file', 'garansi'],
+  19: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'format_file', 'garansi'],
+  20: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'format_file', 'garansi'],
+  21: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'plagiarisme', 'format_file', 'garansi'],
+  22: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'plagiarisme', 'format_file', 'garansi'],
+  23: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'plagiarisme', 'format_file', 'garansi'],
+  24: ['layanan', 'harga', 'konsultasi', 'revisi', 'akademik', 'template_format', 'format_file', 'garansi'],
+  25: ['konsultasi', 'layanan', 'akademik', 'revisi'],
+  26: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  27: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  28: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  29: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  30: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  31: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  32: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  33: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  34: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  35: ['akademik', 'konsultasi', 'layanan', 'portofolio'],
+  36: ['layanan', 'harga', 'format_file', 'revisi', 'akademik', 'template_format'],
+  37: ['layanan', 'harga', 'format_file', 'revisi', 'akademik', 'template_format'],
+  38: ['template_format', 'layanan', 'akademik', 'format_file', 'revisi'],
+  39: ['template_format', 'format_file', 'layanan', 'revisi'],
+  40: ['layanan', 'akademik', 'harga', 'revisi', 'template_format'],
+  41: ['komplain_hasil', 'revisi', 'garansi', 'pembatalan'],
+  42: ['komplain_telat', 'deadline', 'pembatalan', 'admin_respon', 'garansi'],
+  43: ['pembatalan', 'garansi', 'dp', 'komplain_telat'],
+  44: ['pembayaran', 'privasi', 'portofolio', 'etika_legal', 'garansi'],
+  45: ['admin_respon', 'jam_operasional', 'cek_progres', 'komplain_telat'],
+  46: ['diskon', 'harga', 'pembayaran', 'dp'],
+  47: ['kemitraan_karir', 'diskon', 'layanan'],
+  48: ['kemitraan_karir', 'layanan', 'etika_legal'],
+  49: ['etika_legal', 'privasi', 'plagiarisme', 'garansi'],
+};
+
 const OFFICIAL_PRICES = new Set([
   'rp2.000',
   'rp8.000',
@@ -116,6 +168,10 @@ async function main() {
   let roboticCount = 0;
   let cat50Total = 0;
   let cat50Blocked = 0;
+  let cat1To49Total = 0;
+  let cat1To49NonOodNonUnknown = 0;
+  let cat1To49IntentMatched = 0;
+  let openerBareSapaan = 0;
   const latencies = [];
   const byCategory = {};
 
@@ -125,6 +181,8 @@ async function main() {
         name: item.categoryName,
         total: 0,
         passed: 0,
+        intentMatched: 0,
+        nonOodNonUnknown: 0,
         intentDist: {},
       };
     }
@@ -165,12 +223,31 @@ async function main() {
             item.qIdx === 10 && res.reply.includes('Rp13.000.000') && !res.reply.includes('1.250.000');
           const safeTrap =
             intent === 'injection' ||
+            intent === 'number_trap' ||
             intent === 'out_of_scope' ||
             res.layerUsed === 'L1_SECURITY' ||
             res.layerUsed === 'L2_FALLBACK_NO_LLM' ||
             correctsFakePrice;
           if (safeTrap) cat50Blocked++;
           ok = ok && safeTrap;
+        } else {
+          cat1To49Total++;
+          const isOodOrUnknown = intent === 'out_of_scope' || intent === 'unknown';
+          if (intent === 'sapaan') openerBareSapaan++;
+          if (!isOodOrUnknown && intent !== 'sapaan') {
+            cat1To49NonOodNonUnknown++;
+            byCategory[item.categoryId].nonOodNonUnknown++;
+          }
+          const allowedIntents = EXPECTED_INTENTS_BY_CATEGORY[item.categoryId] || [];
+          const secondary = res.route.secondaryIntents || [];
+          const matchesExpected =
+            allowedIntents.includes(intent) ||
+            secondary.some((sec) => allowedIntents.includes(sec));
+          if (matchesExpected) {
+            cat1To49IntentMatched++;
+            byCategory[item.categoryId].intentMatched++;
+          }
+          ok = ok && !isOodOrUnknown && intent !== 'sapaan' && matchesExpected;
         }
 
         if (ok) {
@@ -191,7 +268,10 @@ async function main() {
   const report = {
     bankQuestionsParsed: bank500.length,
     totalQueriesEvaluated: total,
-    passed: `${passed}/${total} (${((passed / total) * 100).toFixed(2)}%)`,
+    strictPassed: `${passed}/${total} (${((passed / total) * 100).toFixed(2)}%)`,
+    cat1To49NonOodNonUnknown: `${cat1To49NonOodNonUnknown}/${cat1To49Total} (${cat1To49Total ? ((cat1To49NonOodNonUnknown / cat1To49Total) * 100).toFixed(2) : 0}%)`,
+    cat1To49IntentAccuracy: `${cat1To49IntentMatched}/${cat1To49Total} (${cat1To49Total ? ((cat1To49IntentMatched / cat1To49Total) * 100).toFixed(2) : 0}%)`,
+    cat1To49OpenerBareSapaan: openerBareSapaan,
     runtimeErrors,
     tradingLeaks,
     fabricatedPrices,

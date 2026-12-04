@@ -64,13 +64,19 @@ export function updateCsSessionMemory(
   replyPreview: string
 ): CsSessionMemory {
   const mem = getCsSessionMemory(userId, sessionId);
-  if (route.memoryPatch.jurusan) mem.jurusan = route.memoryPatch.jurusan;
-  if (route.memoryPatch.taskType) mem.taskType = route.memoryPatch.taskType;
-  if (route.memoryPatch.bab) mem.bab = route.memoryPatch.bab;
-  if (route.memoryPatch.volume) mem.volume = route.memoryPatch.volume;
-  if (route.memoryPatch.deadlineText) mem.deadlineText = route.memoryPatch.deadlineText;
-  if (route.memoryPatch.deadlineUrgency) mem.deadlineUrgency = true;
-  if (route.memoryPatch.painPoint) mem.painPoint = route.memoryPatch.painPoint;
+  const skipContextMutation =
+    route.primaryIntent === 'injection' ||
+    route.primaryIntent === 'number_trap' ||
+    route.primaryIntent === 'out_of_scope';
+  if (!skipContextMutation) {
+    if (route.memoryPatch.jurusan) mem.jurusan = route.memoryPatch.jurusan;
+    if (route.memoryPatch.taskType) mem.taskType = route.memoryPatch.taskType;
+    if (route.memoryPatch.bab) mem.bab = route.memoryPatch.bab;
+    if (route.memoryPatch.volume) mem.volume = route.memoryPatch.volume;
+    if (route.memoryPatch.deadlineText) mem.deadlineText = route.memoryPatch.deadlineText;
+    if (route.memoryPatch.deadlineUrgency) mem.deadlineUrgency = true;
+    if (route.memoryPatch.painPoint) mem.painPoint = route.memoryPatch.painPoint;
+  }
   mem.lastIntent = route.primaryIntent;
   mem.intentCounts[route.primaryIntent] = (mem.intentCounts[route.primaryIntent] ?? 0) + 1;
   mem.turnCount += 1;
@@ -341,7 +347,19 @@ function buildNaturalPrimaryBody(
         .filter(Boolean);
       return snippets.join(' ');
     }
-    if (mem.taskType && route.tokens.length <= 7) {
+    const hasExplicitUnlistedProduct =
+      /\b(website|web|toko\s+online|e-commerce|ecommerce|aplikasi|android|flutter|ios|mobile\s+app|software|sistem\s+informasi|kemeja|sepatu|baju|kripto|forex)\b/i.test(
+        route.normalizedText
+      );
+    if (hasExplicitUnlistedProduct || route.unknownTokenRatio >= 0.45) {
+      return 'Untuk layanan khusus atau custom di luar daftar harga standar katalog JOKI.IN, estimasi biayanya menyesuaikan tingkat kesulitan, jumlah halaman atau fitur, dan deadline ya Kak. Boleh kirim detail tugasnya ke admin resmi JOKI.IN (+62 822-4504-6266) atau lewat Checkout Tamu jokiin.my.id supaya langsung diberi estimasi resmi tanpa tebak-tebakan.';
+    }
+    const hasNonAnaphoricTopic =
+      route.unknownTokenRatio >= 0.25 ||
+      /\b(olah\s+data|spss|smartpls|nvivo|stata|amos|sem|excel|tesis|disertasi|magang|pkl|praktikum|kkn|coding|pemrograman|translate|terjemahan|parafrase|proofread|laporan|logbook|modul)\b/i.test(
+        route.normalizedText
+      );
+    if (mem.taskType && !hasNonAnaphoricTopic && route.tokens.length <= 7) {
       const memToKey: Record<string, CatalogItemKey> = {
         'Cek Turnitin': 'turnitin',
         Makalah: 'makalah',
@@ -361,21 +379,36 @@ function buildNaturalPrimaryBody(
         return naturalCatalogSnippet(k, kb, variant);
       }
     }
-    if (route.unknownTokenRatio >= 0.45) {
-      return 'Untuk layanan khusus di luar daftar harga standar katalog JOKI.IN, estimasi biayanya menyesuaikan tingkat kesulitan, jumlah halaman, dan deadline ya Kak. Boleh kirim detail tugasnya ke admin resmi JOKI.IN supaya langsung diberi estimasi resmi tanpa tebak-tebakan.';
-    }
     return `Ini ringkasan tarif resmi yang aktif di katalog JOKI.IN ya Kak:\n- Cek Turnitin: Rp10.000 (1-2 jam, laporan PDF resmi)\n- Jasa Makalah: Rp2.000/lembar (min. 10 lembar)\n- Jasa Artikel: Rp8.000/lembar\n- Desain PPT: mulai dari Rp13.000\n- Desain Poster: mulai dari Rp45.000\n- Pembuatan CV ATS: Rp10.000\n- Edit & Revisi Karya Ilmiah: mulai dari Rp60.000\n- Bantuan Skripsi: Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)\nKalau kebutuhan Kakak per bab, olah data, atau di luar daftar tersebut, langsung konfirmasi ke admin resmi ya biar diberi penawaran tertulis sesuai detailnya.`;
   }
 
   if (intent === 'layanan') {
     const isScopeDetail = /\b(sampai bagian mana|bagian mana|cakupan|detail)\b/i.test(route.normalizedText);
     const activeTask = mem.taskType ?? 'tugas akademik';
-    if (/\b(olah data|spss|smartpls|nvivo|stata)\b/i.test(route.normalizedText)) {
+    if (/\b(olah data|spss|smartpls|nvivo|stata|amos|sem|excel|vlookup|pivot)\b/i.test(route.normalizedText)) {
       const jurHint = mem.jurusan ? ` (termasuk untuk bidang ${mem.jurusan})` : '';
       if (isScopeDetail) {
-        return `Untuk cakupan ${activeTask}${jurHint}, tim kami membantu persiapan tabulasi data, uji instrumen/asumsi klasik, eksekusi uji hipotesis di SPSS/SmartPLS, hingga penyusunan file output dan narasi interpretasinya sesuai panduan kampus ya Kak.`;
+        return `Untuk cakupan ${activeTask}${jurHint}, tim kami membantu persiapan tabulasi data, uji instrumen/asumsi klasik, eksekusi uji hipotesis di SPSS/SmartPLS/alat statistik terkait, hingga penyusunan file output dan narasi interpretasinya sesuai panduan kampus ya Kak.`;
       }
       return `Bisa banget Kak! JOKI.IN melayani jasa Olah Data Statistik (SPSS, SmartPLS, maupun analisis kuantitatif/kualitatif lainnya${jurHint}) lengkap dengan file output dan penjelasan interpretasi hasilnya. Untuk tarif resminya menyesuaikan jumlah variabel dan kompleksitas uji ya Kak, jadi bisa langsung kirim detail variabel atau datanya lewat Checkout Tamu di jokiin.my.id atau konfirmasi ke WhatsApp Admin resmi.`;
+    }
+    if (/\b(magang|pkl|praktikum|kkn|logbook)\b/i.test(route.normalizedText)) {
+      return 'Bisa banget Kak! JOKI.IN melayani pendampingan penyusunan laporan magang, PKL, KKN, laporan praktikum, hingga perapian logbook dan refleksi kegiatan sesuai format kampus. Supaya langsung dicek estimasi waktu dan biayanya, boleh kirimkan panduan penulisan serta perkiraan jumlah halamannya ke Admin resmi (+62 822-4504-6266) atau lewat Checkout Tamu jokiin.my.id ya Kak.';
+    }
+    if (/\b(tesis|disertasi|sinta|scopus|slr|systematic literature)\b/i.test(route.normalizedText)) {
+      return 'Bisa Kak! Untuk jenjang lanjutan seperti tesis, disertasi, SLR, atau penyiapan naskah artikel SINTA/Scopus, cakupannya didiskusikan terlebih dahulu bersama Admin resmi supaya ruang lingkup bab, literatur, dan analisisnya sesuai pedoman kampus atau target jurnal tanpa biaya tersembunyi. Catatan penting: biaya publikasi resmi ke jurnal (APC) dibayarkan terpisah sesuai kebijakan pengelola jurnal ya Kak.';
+    }
+    if (/\b(pemrograman|coding|program|python|html|css|mysql|flutter|debug|error|machine learning|cisco)\b/i.test(route.normalizedText)) {
+      return 'Bisa banget Kak! Tim JOKI.IN juga membantu tugas pemrograman dasar maupun proyek kuliah IT seperti Python, HTML/CSS, MySQL, debugging, maupun penyusunan dokumentasi teknis sesuai spesifikasi tugas. Supaya dicek kesanggupan dan penawarannya, silakan kirimkan detail fitur atau error yang dihadapi ke Checkout Tamu jokiin.my.id atau WhatsApp Admin (+62 822-4504-6266).';
+    }
+    if (/\b(figma|canva|mockup|banner|video|logo|animasi)\b/i.test(route.normalizedText) && route.detectedCatalogItems.length === 0) {
+      return 'Bisa banget Kak! Untuk kebutuhan desain tugas seperti layout Canva, mockup UI di Figma, banner, atau aset presentasi visual di luar daftar tarif tetap katalog, tim kami bisa menyesuaikan dengan brief mata kuliah Kakak. Silakan kirimkan detail ukuran, referensi gaya, dan deadlinenya ke Admin resmi agar langsung diberi estimasi tertulis.';
+    }
+    if (/\b(translate|terjemahan|proofread|parafrase|english|grammar|native)\b/i.test(route.normalizedText) && route.detectedCatalogItems.length === 0) {
+      return 'Bisa banget Kak! JOKI.IN melayani terjemahan abstrak maupun naskah akademik, proofreading grammar, serta parafrase wajar (perbaikan struktur kalimat dan sitasi) agar tulisan rapi secara akademis. Untuk penawaran spesifik di luar layanan Edit Karya Ilmiah standar (mulai Rp60.000), langsung kirimkan jumlah kata/halamannya ke Admin resmi ya Kak.';
+    }
+    if (/\b(sma|smk|pelajar|pr\b|lomba|beasiswa|personal statement|modul ajar)\b/i.test(route.normalizedText)) {
+      return 'Bisa banget Kak! Selain mahasiswa, kami juga melayani tugas pelajar SMA/SMK, pembuatan makalah atau presentasi lomba, modul ajar, hingga review esai/personal statement. Ceritakan saja detail instruksi tugas dan deadlinenya lewat Checkout Tamu jokiin.my.id atau WhatsApp Admin (+62 822-4504-6266) biar diarahkan paket yang pas.';
     }
     if (isScopeDetail) {
       return `Untuk pengerjaan ${activeTask}${mem.bab ? ` bagian ${mem.bab}` : ''}, cakupannya mencakup penyusunan isi inti sesuai rubrik/panduan kampus Kakak, perapian struktur dan format dokumen, sitasi/daftar pustaka, serta revisi minor sesuai ketentuan layanan ya Kak. Boleh kirimkan panduan dari dosen supaya langsung disesuaikan sejak awal?`;
@@ -394,7 +427,26 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'pembayaran') {
+    if (/\b(scam|penipuan|rekber|cod|offline|tipu|bodong)\b/i.test(route.normalizedText)) {
+      return 'Wajar banget Kak buat berhati-hati. Semua pembayaran resmi JOKI.IN hanya melalui gateway Mayar (QRIS, Virtual Account bank, atau e-wallet) di checkout resmi jokiin.my.id yang langsung menghasilkan kode pesanan tercatat. Kami tidak melayani transaksi COD offline, rekening bersama tidak resmi, ataupun transfer ke rekening pribadi di luar kanal resmi (+62 822-4504-6266).';
+    }
     return 'Untuk pembayaran resmi JOKI.IN semuanya diproses aman lewat gateway Mayar ya Kak (mendukung QRIS, Virtual Account bank, dan e-wallet). Saya tidak pernah membagikan nomor rekening pribadi di chat ini, jadi mohon jangan transfer ke pihak mana pun di luar kanal resmi JOKI.IN ya Kak.';
+  }
+
+  if (intent === 'template_format') {
+    return 'Bisa banget Kak! Tim kami mengerjakan mengikuti template resmi kampus, pedoman jurnal, margin, jenis dan ukuran font (misalnya Times New Roman 12pt), spasi, penomoran halaman, hingga gaya sitasi (APA, IEEE, Chicago, dll.) sesuai brief Kakak. Silakan lampirkan file template atau panduan penulisannya saat mengisi Checkout Tamu di jokiin.my.id atau kirim ke WhatsApp Admin (+62 822-4504-6266).';
+  }
+
+  if (intent === 'admin_respon') {
+    return 'Mohon maaf ya Kak kalau respons admin terasa menunggu saat antrean lagi padat. Asisten chat dan form order jokiin.my.id aktif 24 jam, sedangkan Admin manusia resmi melayani dan mengecek antrean setiap hari pukul 05.00 - 22.00 WIB melalui WhatsApp +62 822-4504-6266. Sambil menunggu giliran, boleh sampaikan jenis tugas atau nomor invoice Kakak di sini supaya saya bantu susunkan rangkuman pesannya biar cepat ditangani Admin?';
+  }
+
+  if (intent === 'kemitraan_karir') {
+    return 'Untuk informasi lowongan penulis/tutor, kolaborasi komunitas, maupun penawaran kemitraan/reseller, ketentuan terbukanya tidak tercantum di katalog harga otomatis ini ya Kak. Kakak bisa langsung menghubungi WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif pukul 05.00 - 22.00 WIB) dengan menyertakan profil singkat atau portofolio agar langsung diteruskan ke tim pengelola.';
+  }
+
+  if (intent === 'etika_legal') {
+    return 'JOKI.IN menyediakan layanan pendampingan akademik, perapian format, proofreading, editing karya ilmiah, pengecekan Turnitin, serta olah data sebagai bahan referensi dan bantuan belajar. Tanggung jawab kepatuhan terhadap aturan akademik kampus atau institusi masing-masing tetap berada pada pengguna, dan kami selalu mendorong Kakak mempelajari, meninjau ulang, serta memahami isi naskah sebelum dikumpulkan atau dipresentasikan.';
   }
 
   if (intent === 'alur_order') {

@@ -6,6 +6,8 @@ interface HeaderProps {
   engineStatus: EngineStatus;
   personaMode: AetherPersonaMode;
   loadedModelName: string | null;
+  genesisLoaded?: boolean;
+  v59RuntimeStatus?: 'loading' | 'ready' | 'error';
   onOpenSettings: () => void;
   onOpenTradeList: () => void;
   activeTab: 'chat' | 'analytics';
@@ -16,6 +18,8 @@ export const Header: React.FC<HeaderProps> = ({
   engineStatus,
   personaMode,
   loadedModelName,
+  genesisLoaded = false,
+  v59RuntimeStatus = 'ready',
   onOpenSettings,
   onOpenTradeList,
   activeTab,
@@ -91,9 +95,59 @@ export const Header: React.FC<HeaderProps> = ({
       );
     }
 
+    if (v59RuntimeStatus === 'loading') {
+      return (
+        <span
+          title="Sedang memuat runtime AETHER V5.9 WASM + 110M Q4 di Web Worker..."
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            fontSize: '11px',
+            fontWeight: 600,
+            background: 'rgba(56, 189, 248, 0.14)',
+            color: '#7dd3fc',
+            border: '1px solid rgba(56, 189, 248, 0.32)',
+          }}
+        >
+          <Cpu size={13} />
+          Memuat 110M Q4 (Worker)...
+        </span>
+      );
+    }
+
+    if (v59RuntimeStatus === 'error') {
+      return (
+        <span
+          title="Gagal memuat runtime AETHER V5.9 WASM"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            fontSize: '11px',
+            fontWeight: 600,
+            background: 'rgba(239, 68, 68, 0.16)',
+            color: '#fca5a5',
+            border: '1px solid rgba(239, 68, 68, 0.35)',
+          }}
+        >
+          <Cpu size={13} />
+          AETHER V5.9 · Runtime Error
+        </span>
+      );
+    }
+
     return (
       <span
-        title="AETHER V5.9: jalur cepat deterministik + model 110M Q4 (53 MB) dimuat di Web Worker tanpa blokir UI"
+        title={
+          genesisLoaded
+            ? 'AETHER V5.9 aktif: jalur cepat deterministik + model 110M Q4 (53 MB) dimuat di Web Worker'
+            : 'AETHER V5.9 aktif dalam mode Core-Only (2.4M Cognitive Core + L1-L4 Deterministik)'
+        }
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -102,13 +156,15 @@ export const Header: React.FC<HeaderProps> = ({
           borderRadius: '9999px',
           fontSize: '11px',
           fontWeight: 600,
-          background: 'rgba(16, 185, 129, 0.14)',
-          color: '#34d399',
-          border: '1px solid rgba(16, 185, 129, 0.32)',
+          background: genesisLoaded ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+          color: genesisLoaded ? '#34d399' : '#fbbf24',
+          border: genesisLoaded
+            ? '1px solid rgba(16, 185, 129, 0.32)'
+            : '1px solid rgba(245, 158, 11, 0.32)',
         }}
       >
         <Smartphone size={13} />
-        AETHER V5.9 · 110M Q4 (Worker)
+        {genesisLoaded ? 'AETHER V5.9 · 110M Q4 (Worker)' : 'AETHER V5.9 · Core-Only (2.4M)'}
       </span>
     );
   };

@@ -103,6 +103,7 @@ const OFFICIAL_CATALOG_PRICES = new Set([
 
 export interface SanitizeOptions {
   allowOfficialCatalogPrices?: boolean;
+  allowVerifiedWasmMath?: boolean;
   customFallback?: string;
 }
 
@@ -155,6 +156,9 @@ export function sanitize(rawOutput: string, customFallbackOrOpts?: string | Sani
   const violations: string[] = [];
 
   for (const rule of GUARD_RULES) {
+    if (opts.allowVerifiedWasmMath && rule.code === 'fabricated_rupiah') {
+      continue;
+    }
     if (rule.regex.test(maskedForCheck)) {
       violations.push(rule.code);
     }

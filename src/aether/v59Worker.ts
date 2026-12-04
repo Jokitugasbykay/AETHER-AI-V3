@@ -9,6 +9,7 @@ export type WorkerProfile = 'v59-110m' | 'v59-core-only';
 interface V59WasmExports {
   memory: WebAssembly.Memory;
   v5_alloc: (size: number) => number;
+  v5_free?: (ptr: number, len: number) => void;
   v5_load_model_bytes: (ptr: number, len: number) => number;
   v5_load_decoder_bytes: (ptr: number, len: number) => number;
   v5_reset_session: (ptr: number, len: number) => number;
@@ -49,6 +50,23 @@ async function fetchAsset(baseUrl: string, relPath: string): Promise<Uint8Array>
   return new Uint8Array(await res.arrayBuffer());
 }
 
+function withWasmBytes<T>(
+  exports: V59WasmExports,
+  bytes: Uint8Array,
+  fn: (ptr: number, len: number) => T
+): T {
+  const ptr = exports.v5_alloc(bytes.length);
+  if (!ptr) {
+    throw new Error('Alokasi buffer WASM worker gagal.');
+  }
+  try {
+    new Uint8Array(exports.memory.buffer, ptr, bytes.length).set(bytes);
+    return fn(ptr, bytes.length);
+  } finally {
+    exports.v5_free?.(ptr, bytes.length);
+  }
+}
+
 function readPackedJson(exports: V59WasmExports, packed: bigint): unknown {
   const outPtr = Number(packed >> 32n);
   const outLen = Number(packed & 0xffffffffn);
@@ -75,15 +93,17 @@ async function ensureRuntime(profile: WorkerProfile, baseUrl: string): Promise<W
       );
       const exports = instance.exports as unknown as V59WasmExports;
 
-      const modPtr = exports.v5_alloc(encoderBytes.length);
-      new Uint8Array(exports.memory.buffer, modPtr, encoderBytes.length).set(encoderBytes);
-      if (exports.v5_load_model_bytes(modPtr, encoderBytes.length) !== 0) {
+      const encoderRc = withWasmBytes(exports, encoderBytes, (ptr, len) =>
+        exports.v5_load_model_bytes(ptr, len)
+      );
+      if (encoderRc !== 0) {
         throw new Error('Verifikasi checksum FNV-1a bobot encoder AETHER V5.9 gagal.');
       }
 
-      const decPtr = exports.v5_alloc(decoderBytes.length);
-      new Uint8Array(exports.memory.buffer, decPtr, decoderBytes.length).set(decoderBytes);
-      if (exports.v5_load_decoder_bytes(decPtr, decoderBytes.length) !== 0) {
+      const decoderRc = withWasmBytes(exports, decoderBytes, (ptr, len) =>
+        exports.v5_load_decoder_bytes(ptr, len)
+      );
+      if (decoderRc !== 0) {
         throw new Error('Verifikasi checksum FNV-1a bobot GRU decoder AETHER V5.9 gagal.');
       }
 
@@ -169,17 +189,15 @@ workerScope.onmessage = async (ev: MessageEvent<WorkerReq>) => {
 
     if (req.type === 'reset') {
       const payload = textEncoder.encode(req.payloadJson);
-      const ptr = rt.exports.v5_alloc(payload.length);
-      new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-      rt.exports.v5_reset_session(ptr, payload.length);
+      withWasmBytes(rt.exports, payload, (ptr, len) => rt.exports.v5_reset_session(ptr, len));
       workerScope.postMessage({ id: req.id, ok: true });
       return;
     }
 
     const payload = textEncoder.encode(req.payloadJson);
-    const ptr = rt.exports.v5_alloc(payload.length);
-    new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-    const packed = rt.exports.v5_process_json(ptr, payload.length);
+    const packed = withWasmBytes(rt.exports, payload, (ptr, len) =>
+      rt.exports.v5_process_json(ptr, len)
+    );
     const data = readPackedJson(rt.exports, packed);
     workerScope.postMessage({
       id: req.id,

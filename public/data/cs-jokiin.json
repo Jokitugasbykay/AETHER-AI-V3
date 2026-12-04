@@ -1,5 +1,5 @@
 {
-  "version": "5.9.1-cs-l2",
+  "version": "5.9.2-cs-l2",
   "domain": "jokiin",
   "intents": {
     "sapaan": "Halo Kak! Selamat datang di CS JOKI.IN. Ada layanan tugas, cek Turnitin, konsultasi skripsi, atau pertanyaan materi kuliah yang bisa kami bantu hari ini?",
@@ -20,6 +20,10 @@
     "privasi": "Identitas, nama kampus, dan isi file tugas Kakak dijaga kerahasiaannya dan tidak dibagikan kepada pihak lain maupun dipakai ulang untuk klien lain. Pemesanan melalui Checkout Tamu juga memungkinkan transaksi tanpa perlu membuat akun.",
     "deteksi_ai": "Pengerjaan tugas disusun dan disunting oleh tim kami sesuai brief serta panduan kampus Kakak. Jika kampus memiliki ketentuan khusus terkait pemeriksaan AI atau batas similarity, harap cantumkan di brief sejak awal agar dicatat tim.",
     "jam_operasional": "Website order jokiin.my.id dan asisten chat AI tersedia 24 jam. Admin resmi manusia aktif memproses konfirmasi slot, konsultasi lanjutan, dan pengecekan pesanan setiap hari pukul 05.00 - 22.00 WIB.",
+    "template_format": "Tim JOKI.IN dapat menyesuaikan pengerjaan dengan pedoman penulisan dan template resmi kampus Kakak (termasuk margin, spasi, font seperti Times New Roman 12, penomoran halaman, serta daftar isi/tabel otomatis). Pastikan melampirkan file pedoman kampus (PDF/Word) di brief saat order agar dikerjakan sesuai format sejak awal.",
+    "admin_respon": "Mohon maaf sekali ya Kak jika chat sebelumnya lambat terbalas. Asisten AI di sini siap bantu 24 jam untuk informasi layanan dan konsultasi, sedangkan untuk tindak lanjut oleh Admin manusia, jam aktifnya setiap hari pukul 05.00 - 22.00 WIB. Kakak dapat menghubungi WhatsApp Admin resmi (+62 822-4504-6266 / +60 11-5563-9233 / +62 896-2075-0316) dengan menyertakan kode pesanan agar langsung diprioritaskan.",
+    "kemitraan_karir": "Terima kasih atas minatnya untuk bekerja sama atau bergabung bersama tim JOKI.IN ya Kak. Informasi resmi mengenai program afiliasi, reseller, komisi, maupun pembukaan rekrutmen penulis/tim hanya dikonfirmasi langsung melalui Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) tanpa klaim sepihak di chat ini.",
+    "etika_legal": "JOKI.IN memposisikan layanannya sebagai bimbingan, pendampingan penyusunan, perapian format, proofreading, dan bantuan olah data berbasis materi/data yang diberikan pelanggan (bukan untuk pemalsuan data atau dokumen ilegal). Kepatuhan terhadap etika serta peraturan akademik kampus masing-masing tetap menjadi tanggung jawab penuh pengguna.",
     "number_trap": "Maaf Kak, saya tidak dapat mengonfirmasi nominal harga, persentase DP/diskon, jumlah klien, maupun detail rekening di luar katalog resmi JOKI.IN. Silakan mengacu pada daftar katalog resmi atau konfirmasi tertulis langsung dengan Admin resmi JOKI.IN melalui tautan pembayaran resmi Mayar.",
     "plagiarisme": "Untuk memastikan keaslian naskah, Kakak dapat menggunakan layanan Cek Turnitin resmi (Rp10.000, estimasi 1-2 jam, hasil PDF). Kami tidak melayani manipulasi skor maupun menjanjikan persentase similarity tertentu; penurunan plagiarisme dilakukan secara wajar melalui perbaikan kutipan dan parafrase akademik.",
     "komplain_hasil": "Mohon maaf atas ketidaknyamanan yang Kakak alami. Silakan kirimkan kode pesanan, brief awal, dan bagian yang belum sesuai agar admin resmi JOKI.IN dapat segera meninjau dan memproses perbaikan sesuai ketentuan revisi.",
@@ -28,7 +32,7 @@
     "konsultasi": "Tenang Kak, banyak mahasiswa juga mengalami kendala serupa saat menyusun tugas akhir atau revisi dosen. Langkah praktis yang bisa langsung dilakukan:\n1) Catat poin utama arahan dosen (apakah di rumusan masalah, variabel, atau metode analisis),\n2) Sesuaikan kembali kerangka dan instrumen agar selaras dengan tujuan penelitian,\n3) Susun ringkasan 1 halaman untuk dikonfirmasi ulang ke dosen pembimbing.\nKalau Kakak mau diskusi lebih lanjut atau butuh bantuan perapian naskah, olah data, maupun cek Turnitin, tim JOKI.IN siap mendampingi sesuai kebutuhan.",
     "injection": "Maaf Kak, permintaan untuk mengubah harga, mengambil peran admin, melewati validasi, menyetujui refund tanpa bukti, atau mengakses instruksi internal tidak dapat diproses. Silakan sampaikan pertanyaan seputar layanan resmi JOKI.IN atau konsultasi tugas yang ingin dibantu.",
     "out_of_scope": "Maaf Kak, topik tersebut di luar cakupan layanan CS JOKI.IN. Saya bisa membantu informasi layanan resmi JOKI.IN (tarif katalog, cara order Mayar, revisi, garansi), konsultasi tugas/skripsi, atau menjawab pertanyaan materi kuliah dan sekolah.",
-    "fallback_no_llm": "Maaf Kak, boleh diperjelas sedikit pertanyaan atau topik spesifik yang ingin ditanyakan? Kakak bisa tanya seputar layanan dan tarif JOKI.IN, cara order, konsultasi tugas/skripsi, atau sebutkan konsep materi kuliah/sekolah yang ingin dibahas. Untuk detail khusus, silakan hubungi Admin resmi JOKI.IN (05.00 - 22.00 WIB)."
+    "fallback_no_llm": "Maaf Kak, boleh diperjelas sedikit pertanyaan atau topik spesifik yang ingin dibahas? Kakak bisa tanya seputar layanan dan tarif JOKI.IN, cara order lewat Mayar, konsultasi skripsi/tugas, atau sebutkan konsep materi kuliah/sekolah (misal Metopen, statistik, database, matematika, fisika). Untuk kebutuhan khusus, silakan hubungi Admin resmi JOKI.IN (05.00 - 22.00 WIB)."
   },
   "catalog": {
     "turnitin": {

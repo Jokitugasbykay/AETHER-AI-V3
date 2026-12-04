@@ -20,7 +20,7 @@ AETHER AI V5.9 adalah asisten cerdas berbasis peramban (web) mandiri dengan dua 
    - **Zero Broker Connection**: Tidak ada API broker, token autentikasi, atau perintah eksekusi order live.
    - **Synthetic Dataset**: Menggunakan dataset simulasi fiktif (20 transaksi standar) untuk benchmarking dan kalibrasi.
    - **Opt-in Model Download**: Bobot model AI (~390 MB - ~980 MB) **hanya** diunduh ke browser Cache API setelah konfirmasi eksplisit dari pengguna.
-   - **Deterministic Fallback**: Jika perangkat tidak mendukung WebGPU atau model belum diunduh, aplikasi langsung menyediakan analisis deterministik instan tanpa memalsukan inferensi LLM.
+   - **Deterministic & Hybrid Runtime (`src/aether/v59Bridge.ts` + `src/aether/v59Worker.ts`)**: Jalur CS JOKI.IN deterministik L1-L4 (memori multi-turn, tarif katalog, dan aturan WASM V5.3) berjalan instan tanpa membebani UI, sementara model Genesis 110M Q4 disiapkan di Web Worker untuk pertanyaan terbuka/fallback dan perangkat tanpa WebGPU.
 
 ---
 

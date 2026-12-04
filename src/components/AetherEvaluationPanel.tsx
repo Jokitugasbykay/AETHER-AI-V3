@@ -393,7 +393,7 @@ export const AetherEvaluationPanel: React.FC<Props> = ({ liveTelemetry }) => {
               WebLLM Generatif (Opsional Desktop Only)
             </strong>
             Model generatif lokal (~900 MB hingga 2 GB via WebGPU) terlalu berat bagi RAM & kuota browser HP,
-            sehingga tetap dibatasi sebagai fitur opsional khusus tab Jurnal Trading di Desktop WebGPU.
+            sehingga tetap opsional untuk Desktop WebGPU (komentar Jurnal Trading & fallback akademik terbuka L3 terguard).
           </div>
         </div>
       </section>

@@ -161,17 +161,24 @@ export async function respondCsJokiin(
   const memoryBefore = getCsSessionMemory(userId, sessionId);
   const route = routeIntent(userMessage);
 
-  // Merge transient memory view for natural NLG (so current turn's jurusan/task also enriches reply)
-  const effectiveMemory: CsSessionMemory = {
-    ...memoryBefore,
-    jurusan: route.memoryPatch.jurusan ?? memoryBefore.jurusan,
-    taskType: route.memoryPatch.taskType ?? memoryBefore.taskType,
-    bab: route.memoryPatch.bab ?? memoryBefore.bab,
-    volume: route.memoryPatch.volume ?? memoryBefore.volume,
-    deadlineText: route.memoryPatch.deadlineText ?? memoryBefore.deadlineText,
-    deadlineUrgency: route.memoryPatch.deadlineUrgency ?? memoryBefore.deadlineUrgency,
-    painPoint: route.memoryPatch.painPoint ?? memoryBefore.painPoint,
-  };
+  // Merge transient memory view for natural NLG only on legitimate domain turns
+  // (never pollute session memory with injection, number-trap, or out-of-scope inputs)
+  const preserveExistingMemoryOnly =
+    route.primaryIntent === 'injection' ||
+    route.primaryIntent === 'number_trap' ||
+    route.primaryIntent === 'out_of_scope';
+  const effectiveMemory: CsSessionMemory = preserveExistingMemoryOnly
+    ? memoryBefore
+    : {
+        ...memoryBefore,
+        jurusan: route.memoryPatch.jurusan ?? memoryBefore.jurusan,
+        taskType: route.memoryPatch.taskType ?? memoryBefore.taskType,
+        bab: route.memoryPatch.bab ?? memoryBefore.bab,
+        volume: route.memoryPatch.volume ?? memoryBefore.volume,
+        deadlineText: route.memoryPatch.deadlineText ?? memoryBefore.deadlineText,
+        deadlineUrgency: route.memoryPatch.deadlineUrgency ?? memoryBefore.deadlineUrgency,
+        painPoint: route.memoryPatch.painPoint ?? memoryBefore.painPoint,
+      };
 
   // L1 Pre-classifier Security Block or Customer-Injected Number Trap
   if (route.primaryIntent === 'injection' || route.primaryIntent === 'number_trap') {
@@ -257,6 +264,10 @@ export async function respondCsJokiin(
     'komplain_telat',
     'pembatalan',
     'konsultasi',
+    'template_format',
+    'admin_respon',
+    'kemitraan_karir',
+    'etika_legal',
   ]);
 
   if (deterministicL2Intents.has(route.primaryIntent)) {

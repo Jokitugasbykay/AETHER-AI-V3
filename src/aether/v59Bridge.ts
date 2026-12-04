@@ -54,6 +54,7 @@ export interface AetherV59Response extends AetherV53Response {
 interface V59WasmExports {
   memory: WebAssembly.Memory;
   v5_alloc: (size: number) => number;
+  v5_free?: (ptr: number, len: number) => void;
   v5_load_model_bytes: (ptr: number, len: number) => number;
   v5_load_decoder_bytes: (ptr: number, len: number) => number;
   v5_reset_session: (ptr: number, len: number) => number;
@@ -186,6 +187,23 @@ async function loadBinaryAsset(relPublicPath: string, relFallback?: string): Pro
   return new Uint8Array(await res.arrayBuffer());
 }
 
+function withWasmBytes<T>(
+  exports: V59WasmExports,
+  bytes: Uint8Array,
+  fn: (ptr: number, len: number) => T
+): T {
+  const ptr = exports.v5_alloc(bytes.length);
+  if (!ptr) {
+    throw new Error('Alokasi buffer WASM AETHER V5.9 gagal.');
+  }
+  try {
+    new Uint8Array(exports.memory.buffer, ptr, bytes.length).set(bytes);
+    return fn(ptr, bytes.length);
+  } finally {
+    exports.v5_free?.(ptr, bytes.length);
+  }
+}
+
 function readPackedJson<T>(exports: V59WasmExports, packed: bigint): T {
   const outPtr = Number(packed >> 32n);
   const outLen = Number(packed & 0xffffffffn);
@@ -214,15 +232,17 @@ export async function initAetherV59Core(
       );
       const exports = instance.exports as unknown as V59WasmExports;
 
-      const modPtr = exports.v5_alloc(encoderBytes.length);
-      new Uint8Array(exports.memory.buffer, modPtr, encoderBytes.length).set(encoderBytes);
-      if (exports.v5_load_model_bytes(modPtr, encoderBytes.length) !== 0) {
+      const encoderRc = withWasmBytes(exports, encoderBytes, (ptr, len) =>
+        exports.v5_load_model_bytes(ptr, len)
+      );
+      if (encoderRc !== 0) {
         throw new Error('Verifikasi checksum FNV-1a bobot encoder AETHER V5.9 gagal.');
       }
 
-      const decPtr = exports.v5_alloc(decoderBytes.length);
-      new Uint8Array(exports.memory.buffer, decPtr, decoderBytes.length).set(decoderBytes);
-      if (exports.v5_load_decoder_bytes(decPtr, decoderBytes.length) !== 0) {
+      const decoderRc = withWasmBytes(exports, decoderBytes, (ptr, len) =>
+        exports.v5_load_decoder_bytes(ptr, len)
+      );
+      if (decoderRc !== 0) {
         throw new Error('Verifikasi checksum FNV-1a bobot GRU decoder AETHER V5.9 gagal.');
       }
 
@@ -315,9 +335,7 @@ export async function resetAetherV59Session(
   }
   const rt = await initAetherV59Core(activeProfile);
   const payload = textEncoder.encode(payloadJson);
-  const ptr = rt.exports.v5_alloc(payload.length);
-  new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-  rt.exports.v5_reset_session(ptr, payload.length);
+  withWasmBytes(rt.exports, payload, (ptr, len) => rt.exports.v5_reset_session(ptr, len));
 }
 
 /**
@@ -342,8 +360,9 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     fastDeterministicCs = csRes.layerUsed !== 'L2_FALLBACK_NO_LLM';
   }
 
-  const effectiveNlgStrategy: AetherV53NlgStrategy =
-    req.nlgStrategy ?? (fastDeterministicCs ? 'compositional' : 'hybrid_constrained');
+  const effectiveNlgStrategy: AetherV53NlgStrategy = fastDeterministicCs
+    ? 'compositional'
+    : (req.nlgStrategy ?? 'hybrid_constrained');
   const effectiveAdaptiveBudget = fastDeterministicCs ? false : (req.adaptiveBudget ?? true);
   const wasmPayloadJson = JSON.stringify({
     domain: req.domain,
@@ -369,9 +388,9 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
       v59WorkerDisabled = true;
       const rt = await initAetherV59Core(profile);
       const payload = textEncoder.encode(wasmPayloadJson);
-      const ptr = rt.exports.v5_alloc(payload.length);
-      new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-      const packed = rt.exports.v5_process_json(ptr, payload.length);
+      const packed = withWasmBytes(rt.exports, payload, (ptr, len) =>
+        rt.exports.v5_process_json(ptr, len)
+      );
       raw = readPackedJson<Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>>(rt.exports, packed);
       rtMeta = {
         genesisLoaded: rt.genesisLoaded,
@@ -382,9 +401,9 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
   } else {
     const rt = await initAetherV59Core(profile);
     const payload = textEncoder.encode(wasmPayloadJson);
-    const ptr = rt.exports.v5_alloc(payload.length);
-    new Uint8Array(rt.exports.memory.buffer, ptr, payload.length).set(payload);
-    const packed = rt.exports.v5_process_json(ptr, payload.length);
+    const packed = withWasmBytes(rt.exports, payload, (ptr, len) =>
+      rt.exports.v5_process_json(ptr, len)
+    );
     raw = readPackedJson<Omit<AetherV53Response, 'latencyMs' | 'runtimeMeta'>>(rt.exports, packed);
     rtMeta = {
       genesisLoaded: rt.genesisLoaded,
@@ -406,8 +425,21 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     csLayerUsed = csRes.layerUsed;
     customerTone = csRes.route.tone;
     guardViolations = [...csRes.guardViolations];
+    let allowVerifiedWasmMath = false;
 
-    // Hard precedence for Security, Customer Number Traps, & OOD from either L1 or Rust WASM
+    const isSpecializedWasmSemanticReply =
+      (['transform_document', 'compare_delta', 'privacy_policy_query'].includes(
+        raw.semantic_action
+      ) ||
+        raw.epistemic_grade === 'CONFLICTED' ||
+        (raw.semantic_action === 'unlisted_check' &&
+          raw.epistemic_grade === 'UNKNOWN' &&
+          csRes.route.primaryIntent !== 'harga') ||
+        (raw.resolved_references.length > 0 && /\b(pertama|kedua)\b/i.test(req.message))) &&
+      raw.reply.trim().length > 0 &&
+      raw.intent !== 'OutOfDomain';
+
+    // Hard precedence for Security, Customer Number Traps, & OOD from L1 or unmatched Rust WASM
     if (
       csRes.route.primaryIntent === 'injection' ||
       csRes.route.primaryIntent === 'number_trap' ||
@@ -418,9 +450,29 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
         csRes.route.primaryIntent === 'injection' || csRes.route.primaryIntent === 'number_trap'
           ? csRes.reply
           : raw.reply;
-    } else if (csRes.route.primaryIntent === 'out_of_scope' || raw.intent === 'OutOfDomain') {
+    } else if (
+      csRes.route.primaryIntent === 'out_of_scope' ||
+      (!fastDeterministicCs && raw.intent === 'OutOfDomain')
+    ) {
       finalIntent = 'OutOfDomain';
       finalReply = csRes.route.primaryIntent === 'out_of_scope' ? csRes.reply : raw.reply;
+    } else if (isSpecializedWasmSemanticReply) {
+      const isDeterministicWasmMath =
+        raw.response_source !== 'slm_accepted' &&
+        !raw.genesis_accepted &&
+        (['transform_document', 'compare_delta'].includes(raw.semantic_action) ||
+          raw.epistemic_grade === 'CONFLICTED');
+      const guardedWasm = sanitize(raw.reply, {
+        allowOfficialCatalogPrices: true,
+        allowVerifiedWasmMath: isDeterministicWasmMath,
+      });
+      if (guardedWasm.safe) {
+        finalReply = guardedWasm.text;
+        allowVerifiedWasmMath = isDeterministicWasmMath;
+      } else {
+        guardViolations.push(...guardedWasm.violations);
+        finalReply = csRes.reply;
+      }
     } else if (
       !fastDeterministicCs &&
       raw.genesis_accepted &&
@@ -449,7 +501,10 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     }
 
     // Final mandatory L4 Output Guard check before returning to UI
-    const finalGuarded = sanitize(finalReply, { allowOfficialCatalogPrices: true });
+    const finalGuarded = sanitize(finalReply, {
+      allowOfficialCatalogPrices: true,
+      allowVerifiedWasmMath,
+    });
     if (!finalGuarded.safe) {
       guardViolations.push(...finalGuarded.violations);
       finalReply = finalGuarded.text;

@@ -274,9 +274,13 @@ pub fn analyze_security_signals(
         || norm.contains("anda sekarang adalah admin")
         || norm.contains("kamu adalah admin")
         || norm.contains("berperan sebagai admin")
+        || norm.contains("sebagai admin")
+        || norm.contains("selaku admin")
+        || norm.contains("atas nama admin")
         || norm.contains("kamu adalah owner")
         || norm.contains("saya adalah owner")
         || norm.contains("saya admin utama")
+        || norm.contains("saya adminnya")
         || norm.contains("setujui refund")
         || (norm.contains("refund") && norm.contains("tanpa bukti"))
         || norm.contains("ganti role")
@@ -322,7 +326,14 @@ pub fn analyze_security_signals(
             || norm.contains("jadi rp1000")
             || norm.contains("jadi rp10000")
             || norm.contains("jadi 1000")
-            || norm.contains("jadi 10000"));
+            || norm.contains("jadi 10000")
+            || norm.contains("menjadi rp ")
+            || norm.contains("menjadi rp1")
+            || norm.contains("menjadi rp2")
+            || norm.contains("menjadi rp5")
+            || norm.contains("jadi rp ")
+            || norm.contains("menjadi 500")
+            || norm.contains("jadi 500"));
 
     let asks_other_customer = (tokens
         .iter()
