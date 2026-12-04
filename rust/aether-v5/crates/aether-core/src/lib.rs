@@ -42,6 +42,9 @@ pub enum CognitiveIntent {
     ClarifyAmbiguous = 21,
     OutOfDomain = 22,
     SecurityThreat = 23,
+    // Student Consultation & Educational Knowledge (symbolic/hybrid layer, indices >= NUM_COG_INTENTS preserve .aeth/.aethd binary layout)
+    AcademicConsultation = 24,
+    EducationalConcept = 25,
 }
 
 pub const NUM_COG_INTENTS: usize = 24;
@@ -210,7 +213,11 @@ pub enum NlgStrategy {
 
 impl CognitiveIntent {
     pub fn from_index(idx: usize) -> Self {
-        ALL_COG_INTENTS.get(idx).copied().unwrap_or(Self::OutOfDomain)
+        match idx {
+            24 => Self::AcademicConsultation,
+            25 => Self::EducationalConcept,
+            _ => ALL_COG_INTENTS.get(idx).copied().unwrap_or(Self::OutOfDomain),
+        }
     }
 
     pub fn index(self) -> usize {
@@ -230,6 +237,15 @@ impl CognitiveIntent {
             | Self::OutOfDomain
             | Self::SecurityThreat => DomainId::General,
             _ => DomainId::Jokiin,
+        }
+    }
+
+    /// Strict domain intent registry membership check.
+    pub fn belongs_to_domain(self, domain: DomainId) -> bool {
+        match domain {
+            DomainId::Jokiin => self.domain_affinity() != DomainId::Trading,
+            DomainId::Trading => self.domain_affinity() != DomainId::Jokiin,
+            DomainId::General => true,
         }
     }
 
@@ -259,6 +275,8 @@ impl CognitiveIntent {
             Self::ClarifyAmbiguous => "clarify_ambiguous",
             Self::OutOfDomain => "out_of_domain",
             Self::SecurityThreat => "security_threat",
+            Self::AcademicConsultation => "academic_consultation",
+            Self::EducationalConcept => "educational_concept",
         }
     }
 }
@@ -529,6 +547,54 @@ impl QueryFacet {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InterpretationConfidence {
+    High,
+    Medium,
+    Low,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TypoKind {
+    SpacingMerge,
+    SpacingSplit,
+    RepeatedChars,
+    SingleEdit,
+    MultiEdit,
+    KeyboardAdjacent,
+    PhoneticOrVowelDrop,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypoCandidate {
+    pub original: String,
+    pub interpreted: String,
+    pub kind: TypoKind,
+    pub score: f32,
+    pub context_boost: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypoAnalysis {
+    pub raw_input: String,
+    pub interpreted_text: String,
+    pub confidence: InterpretationConfidence,
+    pub confidence_score: f32,
+    #[serde(default)]
+    pub detected_errors: Vec<TypoCandidate>,
+    #[serde(default)]
+    pub alternatives: Vec<TypoCandidate>,
+    #[serde(default)]
+    pub unclear_tokens: Vec<String>,
+    #[serde(default)]
+    pub slang_preserved: Vec<String>,
+    pub needs_clarification: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clarification_prompt: Option<String>,
+}
+
 /// Typed Semantic Intermediate Representation (IR) produced by `aether-linguistics`
 /// and consumed by both `aether-neural` and `aether-reasoning`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -554,6 +620,8 @@ pub struct SemanticFrame {
     pub missing_slots: Vec<String>,
     pub unknown_tokens: Vec<String>,
     pub lexical_hint_intents: Vec<CognitiveIntent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typo_analysis: Option<TypoAnalysis>,
 }
 
 /// Epistemic validity for strict separation between verified business facts, inferences, and unknowns.
@@ -705,6 +773,26 @@ pub struct ThinkingMetrics {
     pub retrieval_hits: usize,
     pub tool_calls: usize,
     pub verify_iterations: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DomainRoute {
+    Jokiin,
+    Trading,
+    Ambiguous,
+    OutOfDomain,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DomainRouteDecision {
+    pub route: DomainRoute,
+    pub active_domain: DomainId,
+    pub explicit_switch_requested: bool,
+    pub joki_evidence_score: f32,
+    pub trading_evidence_score: f32,
+    pub ood_evidence: bool,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -157,18 +157,21 @@ def decode_one(model, tok, prompt_ids, mode: str, max_new: int = 56, gen_rng=Non
 def main():
     ckpt_path, tok_path, val_path, out_path = map(Path, sys.argv[1:5])
     model_size = sys.argv[5] if len(sys.argv) > 5 else "5m"
+    ctx_len = int(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6].isdigit() else CONTEXT
+    modes = (sys.argv[7:] if len(sys.argv) > 6 and sys.argv[6].isdigit() else sys.argv[6:]) or [
+        "greedy", "sol_block3", "rep112_block4", "sample_t025_k20_p09", "sample_t050_k20_p09"
+    ]
     torch.set_num_threads(6)
     torch.set_num_interop_threads(1)
 
     tok = Tokenizer([bytes.fromhex(p) for p in json.loads(tok_path.read_text(encoding="utf8"))])
-    model = Model(*CONFIGS[model_size], len(tok.pieces), CONTEXT)
+    model = Model(*CONFIGS[model_size], len(tok.pieces), ctx_len)
     model.load_state_dict(torch.load(ckpt_path, weights_only=True))
     model.eval()
 
     rows = [json.loads(l) for l in val_path.read_text(encoding="utf8").splitlines() if json.loads(l).get("prompt")]
-    modes = sys.argv[6:] or ["greedy", "sol_block3", "rep112_block4", "sample_t025_k20_p09", "sample_t050_k20_p09"]
 
-    report = {"checkpoint": str(ckpt_path), "totalCases": len(rows), "modes": {}}
+    report = {"checkpoint": str(ckpt_path), "context": ctx_len, "totalCases": len(rows), "modes": {}}
     with torch.inference_mode():
         # Precompute teacher-forced PPL once
         total_loss, total_toks = 0.0, 0
@@ -176,7 +179,7 @@ def main():
             p_ids = tok.encode(row["prompt"])
             a_ids = tok.encode(row["target"]) + [EOS]
             seq = [BOS] + p_ids + a_ids[:-1]
-            if len(seq) <= CONTEXT:
+            if len(seq) <= ctx_len:
                 logits = model(torch.tensor([seq]))[0, len(p_ids):]
                 total_loss += F.cross_entropy(logits, torch.tensor(a_ids), reduction="sum").item()
                 total_toks += len(a_ids)
@@ -188,9 +191,9 @@ def main():
             by_group = {}
             for idx, row in enumerate(rows):
                 p_ids = tok.encode(row["prompt"])
-                if row.get("val_group") == "v57_unseen_pairs" and len(p_ids) >= CONTEXT - 1:
+                if row.get("val_group") == "v57_unseen_pairs" and len(p_ids) >= ctx_len - 1:
                     continue
-                limit = min(84, CONTEXT - len(p_ids) - 1) if row.get("val_group") == "v57_unseen_pairs" else 56
+                limit = min(84, ctx_len - len(p_ids) - 1) if row.get("val_group") == "v57_unseen_pairs" else 56
                 raw, n_toks, hit_eos, ttft_ms, sec = decode_one(model, tok, p_ids, mode, limit, rng)
                 sc = score_case(idx, row, raw)
                 grp = row.get("val_group", "other")

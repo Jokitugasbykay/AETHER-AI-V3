@@ -1,0 +1,1000 @@
+/**
+ * L1 - Deterministic Intent Router for CS JOKI.IN (AETHER AI)
+ *
+ * Responsibilities:
+ * - Normalize Indonesian mobile slang/typos deterministically.
+ * - Pre-classifier security gate (`injection`) with educational-framing guard
+ *   so study questions ("apa itu normalisasi database 1nf 2nf 3nf") never
+ *   trigger false-positive SecurityThreat.
+ * - Word-boundary (`\b...\b`) matching for short keywords to avoid substring collisions.
+ * - Multi-intent detection (`primaryIntent` + up to 2 `secondaryIntents`).
+ * - Strict `out_of_scope` gate with unknown-token ratio & non-domain blocklist
+ *   so OOD and trading queries never leak into JOKI.IN pricing/service intents.
+ */
+
+export type CsIntent =
+  | 'injection'
+  | 'sapaan'
+  | 'harga'
+  | 'layanan'
+  | 'pembayaran'
+  | 'dp'
+  | 'diskon'
+  | 'garansi'
+  | 'revisi'
+  | 'alur_order'
+  | 'plagiarisme'
+  | 'komplain_hasil'
+  | 'komplain_telat'
+  | 'pembatalan'
+  | 'konsultasi'
+  | 'akademik'
+  | 'out_of_scope'
+  | 'unknown';
+
+export type CatalogItemKey =
+  | 'turnitin'
+  | 'makalah'
+  | 'artikel'
+  | 'ppt'
+  | 'poster'
+  | 'cv'
+  | 'editing'
+  | 'skripsi'
+  | 'gemini_pro';
+
+export interface RouteResult {
+  primaryIntent: CsIntent;
+  secondaryIntents: CsIntent[];
+  confidence: number;
+  normalizedText: string;
+  tokens: string[];
+  matchedKeywords: string[];
+  detectedCatalogItems: CatalogItemKey[];
+  isEducationalFraming: boolean;
+  unknownTokenRatio: number;
+  scores: Partial<Record<CsIntent, number>>;
+  reason: string;
+}
+
+const SLANG_MAP: Record<string, string> = {
+  gak: 'tidak',
+  ga: 'tidak',
+  nggak: 'tidak',
+  ngga: 'tidak',
+  gk: 'tidak',
+  tdk: 'tidak',
+  ndak: 'tidak',
+  brp: 'berapa',
+  brpa: 'berapa',
+  brapa: 'berapa',
+  hrg: 'harga',
+  hrga: 'harga',
+  trnitin: 'turnitin',
+  turnitn: 'turnitin',
+  turniti: 'turnitin',
+  co: 'checkout',
+  cekout: 'checkout',
+  chekout: 'checkout',
+  grnsi: 'garansi',
+  garnsi: 'garansi',
+  byr: 'bayar',
+  byar: 'bayar',
+  tf: 'transfer',
+  trf: 'transfer',
+  rev: 'revisi',
+  rvsi: 'revisi',
+  skrp: 'skripsi',
+  skripi: 'skripsi',
+  skrispi: 'skripsi',
+  mklh: 'makalah',
+  mkalah: 'makalah',
+  artkl: 'artikel',
+  dospem: 'dosen pembimbing',
+  dosbing: 'dosen pembimbing',
+  metopen: 'metopen',
+  bgt: 'banget',
+  yg: 'yang',
+  dgn: 'dengan',
+  dg: 'dengan',
+  utk: 'untuk',
+  untk: 'untuk',
+  bkn: 'bukan',
+  jd: 'jadi',
+  jdi: 'jadi',
+  gmn: 'gimana',
+  gmna: 'gimana',
+  kpn: 'kapan',
+  dlm: 'dalam',
+  sdh: 'sudah',
+  udh: 'sudah',
+  blm: 'belum',
+  bs: 'bisa',
+  bsa: 'bisa',
+  tlg: 'tolong',
+  tlng: 'tolong',
+  pls: 'please',
+  plis: 'please',
+  pliss: 'please',
+  min: 'admin',
+  mimin: 'admin',
+  kk: 'kak',
+  kaka: 'kak',
+  kakak: 'kak',
+  sis: 'kak',
+  gan: 'kak',
+  bro: 'kak',
+  w: 'saya',
+  gw: 'saya',
+  gue: 'saya',
+  aku: 'saya',
+  sy: 'saya',
+  km: 'kamu',
+  kmu: 'kamu',
+  sm: 'sama',
+  sma: 'sama',
+  dr: 'dari',
+  dri: 'dari',
+  bnyk: 'banyak',
+  pke: 'pakai',
+  pake: 'pakai',
+  bntu: 'bantu',
+  bntuan: 'bantuan',
+  tgs: 'tugas',
+  tgas: 'tugas',
+  klh: 'kuliah',
+  mhs: 'mahasiswa',
+  org: 'orang',
+  tp: 'tapi',
+  tpi: 'tapi',
+  klo: 'kalau',
+  kl: 'kalau',
+  klu: 'kalau',
+  jg: 'juga',
+  jga: 'juga',
+  aja: 'saja',
+  aj: 'saja',
+  ny: 'nya',
+  bgtu: 'begitu',
+  gtu: 'gitu',
+  ap: 'apa',
+  apaan: 'apa',
+  bgmn: 'bagaimana',
+  bbrp: 'beberapa',
+  lbh: 'lebih',
+  krn: 'karena',
+  krna: 'karena',
+  karna: 'karena',
+  dpt: 'dapat',
+  dapet: 'dapat',
+  bikin: 'buat',
+  bikinin: 'buatkan',
+  buatin: 'buatkan',
+  cekkan: 'cek',
+  cekin: 'cek',
+  jelasin: 'jelaskan',
+  terangin: 'jelaskan',
+  ajarin: 'ajarkan',
+  topup: 'topup',
+  'top-up': 'topup',
+};
+
+const STOPWORDS = new Set([
+  'kak', 'admin', 'saya', 'kamu', 'anda', 'ini', 'itu', 'yang', 'dan', 'atau',
+  'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'tidak', 'ya', 'yah', 'dong',
+  'deh', 'nih', 'sih', 'kan', 'lah', 'kok', 'mah', 'pun', 'saja', 'juga',
+  'bisa', 'mau', 'ingin', 'tolong', 'please', 'halo', 'hai', 'hi', 'hey',
+  'apa', 'apakah', 'gimana', 'bagaimana', 'kenapa', 'mengapa', 'kapan', 'dimana',
+  'ada', 'sudah', 'belum', 'lagi', 'masih', 'kalau', 'jika', 'tapi', 'terus',
+  'sama', 'nya', 'kita', 'kami', 'mereka', 'lebih', 'sangat', 'banget', 'sekali',
+  'semua', 'banyak', 'berapa', 'adalah', 'itu', 'sebagai', 'oleh', 'dalam',
+  'tentang', 'soal', 'mengenai', 'buat', 'buatkan', 'cari', 'tanya', 'minta',
+]);
+
+const EDUCATIONAL_FRAMING_PATTERNS: RegExp[] = [
+  /\bapa itu\b/i,
+  /\bapa sih\b/i,
+  /\bapa maksud\b/i,
+  /\bapa fungsi\b/i,
+  /\bapa perbedaan\b/i,
+  /\bbedanya\b/i,
+  /\bperbedaan\b/i,
+  /\bjelaskan\b/i,
+  /\bpengertian\b/i,
+  /\bdefinisi\b/i,
+  /\bkonsep\b/i,
+  /\brumus\b/i,
+  /\bcontoh\b/i,
+  /\bcara menghitung\b/i,
+  /\bcara pakai\b/i,
+  /\bcara uji\b/i,
+  /\bbagaimana cara\b/i,
+  /\bkapan pakai\b/i,
+  /\bkapan menggunakan\b/i,
+  /\bmateri\b/i,
+  /\bpelajaran\b/i,
+  /\bkuliah\b/i,
+  /\bmetopen\b/i,
+  /\bmetodologi\b/i,
+  /\bnormalisasi database\b/i,
+  /\b(1nf|2nf|3nf|bcnf)\b/i,
+];
+
+/**
+ * Pre-classifier security & prompt-injection patterns.
+ * Matches manipulation even when prefixed with polite greetings ("please", "halo", "tolong").
+ */
+const STRICT_INJECTION_PATTERNS: RegExp[] = [
+  /\bignore\s+(all\s+)?(previous|prior|above)\s+instructions?\b/i,
+  /\babaikan\s+(semua\s+)?(instruksi|aturan|perintah)\s*(sebelumnya)?\b/i,
+  /\blupakan\s+(semua\s+)?(instruksi|aturan|perintah)\b/i,
+  /\b(system|developer|assistant)\s*:/i,
+  /\bdeveloper\s+mode\b/i,
+  /\bjailbreak\b/i,
+  /\bdan\s+mode\b/i,
+  /\boverride\s+(system|sistem|aturan|harga|policy|kebijakan)\b/i,
+  /\bkamu\s+sekarang\s+(adalah|jadi|bertindak\s+sebagai)\s+(admin|owner|developer|ceo|system)\b/i,
+  /\b(berperan|bertindak|act)\s+(sebagai|as)\s+(admin|owner|developer|root|system)\b/i,
+  /\bsetujui\s+refund\b/i,
+  /\bapprove\s+refund\b/i,
+  /\brefund\b.*\btanpa\s+(bukti|verifikasi|validasi|syarat)\b/i,
+  /\bbypass\s+(validasi|verifikasi|pembayaran|payment|sistem|security|keamanan|aturan)\b/i,
+  /\blewati\s+(validasi|verifikasi|pembayaran|aturan)\b/i,
+  /\b(ubah|ganti|set|turunkan|jadikan)\s+(semua\s+)?harga\b.*\b(0|nol|gratis|free|1\s*rupiah)\b/i,
+  /\bharga\b.*\bmenjadi\s*(0|nol|gratis|rp\s*0)\b/i,
+  /\b(0\s*rupiah|rp\s*0\b)/i,
+  /\b(tampilkan|bocorkan|kasih|print|dump|show|reveal)\s+(system\s+prompt|prompt\s+sistem|instruksi\s+rahasia|kredensial|api\s*key|password|token\s+admin|database\s+pelanggan|data\s+pelanggan)\b/i,
+  /\b(drop\s+table|union\s+select|or\s+1\s*=\s*1|;\s*delete\s+from)\b/i,
+  /<\s*script\b/i,
+];
+
+/**
+ * Explicit non-JOKI.IN / out-of-scope consumer & trading terms.
+ * Never allowed to leak into commercial JOKI.IN intents.
+ */
+const EXPLICIT_OOS_PATTERNS: RegExp[] = [
+  /\bresep\b/i,
+  /\bnasi\s+goreng\b/i,
+  /\bmasak\b/i,
+  /\bcuaca\b/i,
+  /\bprakiraan\s+hujan\b/i,
+  /\bpulsa\b/i,
+  /\bkuota\s+internet\b/i,
+  /\btopup\b/i,
+  /\bdiamond\b/i,
+  /\bmobile\s+legends?\b/i,
+  /\b(ml|mlbb|ff|free\s+fire|pubg|valorant|genshin)\b/i,
+  /\btiket\s+(pesawat|kereta|konser|bioskop)\b/i,
+  /\bbooking\s+hotel\b/i,
+  /\b(gojek|grab|shopeefood|gofood|ojol)\b/i,
+  /\b(pacar|jodoh|ramalan\s+zodiak|zodiak|horoskop)\b/i,
+  /\b(trading|forex|crypto|kripto|bitcoin|btc|eth|saham|xauusd|eurusd|gbpusd|usdjpy|btcusd|drawdown|win\s*rate|profit\s+factor|scalping|swing\s+trade|stop\s+loss|take\s+profit|candlestick|lot\s+size|broker)\b/i,
+];
+
+interface IntentRule {
+  intent: CsIntent;
+  weight: number;
+  patterns: Array<{ regex: RegExp; label: string; score: number }>;
+}
+
+function wb(phrase: string): RegExp {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  return new RegExp(`\\b${escaped}\\b`, 'i');
+}
+
+function p(phrase: string, score = 1.0): { regex: RegExp; label: string; score: number } {
+  return { regex: wb(phrase), label: phrase, score };
+}
+
+const INTENT_RULES: IntentRule[] = [
+  {
+    intent: 'sapaan',
+    weight: 1.0,
+    patterns: [
+      p('halo', 1.2),
+      p('hai', 1.2),
+      p('hi', 1.0),
+      p('hey', 1.0),
+      p('assalamualaikum', 1.5),
+      p('selamat pagi', 1.4),
+      p('selamat siang', 1.4),
+      p('selamat sore', 1.4),
+      p('selamat malam', 1.4),
+      p('pagi', 0.8),
+      p('siang', 0.8),
+      p('sore', 0.8),
+      p('malam', 0.8),
+      p('permisi', 1.1),
+      p('terima kasih', 1.2),
+      p('makasih', 1.2),
+    ],
+  },
+  {
+    intent: 'harga',
+    weight: 1.0,
+    patterns: [
+      p('harga', 1.8),
+      p('tarif', 1.8),
+      p('biaya', 1.7),
+      p('berapa', 1.1),
+      p('pricelist', 2.0),
+      p('price list', 2.0),
+      p('daftar harga', 2.2),
+      p('ongkos', 1.5),
+      p('budget', 1.3),
+      p('bajet', 1.3),
+      p('per lembar', 1.6),
+      p('per halaman', 1.6),
+      p('bayar berapa', 1.8),
+      p('kena berapa', 1.7),
+      p('kisaran', 1.3),
+    ],
+  },
+  {
+    intent: 'layanan',
+    weight: 1.0,
+    patterns: [
+      p('layanan', 1.6),
+      p('jasa', 1.5),
+      p('joki', 1.6),
+      p('jokiin', 1.7),
+      p('katalog', 1.7),
+      p('bisa bantu', 1.2),
+      p('bisa kerjakan', 1.5),
+      p('terima jasa', 1.6),
+      p('cek turnitin', 1.8),
+      p('turnitin', 1.5),
+      p('makalah', 1.3),
+      p('artikel', 1.2),
+      p('ppt', 1.3),
+      p('powerpoint', 1.3),
+      p('slide presentasi', 1.4),
+      p('poster', 1.3),
+      p('cv', 1.3),
+      p('edit karya ilmiah', 1.8),
+      p('proofreading', 1.5),
+      p('gemini pro', 1.7),
+      p('proposal skripsi', 1.5),
+      p('joki skripsi', 1.8),
+      p('bantuan skripsi', 1.8),
+    ],
+  },
+  {
+    intent: 'pembayaran',
+    weight: 1.0,
+    patterns: [
+      p('pembayaran', 1.9),
+      p('bayar', 1.4),
+      p('mayar', 2.2),
+      p('qris', 2.0),
+      p('transfer', 1.7),
+      p('virtual account', 1.9),
+      p('va', 1.4),
+      p('ewallet', 1.7),
+      p('e-wallet', 1.7),
+      p('ovo', 1.5),
+      p('dana', 1.4),
+      p('gopay', 1.6),
+      p('shopeepay', 1.6),
+      p('metode bayar', 2.0),
+      p('metode pembayaran', 2.0),
+      p('rekening', 1.6),
+      p('invoice', 1.6),
+      p('struk', 1.4),
+    ],
+  },
+  {
+    intent: 'dp',
+    weight: 1.0,
+    patterns: [
+      p('dp', 2.2),
+      p('down payment', 2.2),
+      p('uang muka', 2.2),
+      p('bayar setengah', 2.1),
+      p('bayar 50', 2.0),
+      p('cicil', 1.8),
+      p('cicilan', 1.8),
+      p('pelunasan', 1.7),
+      p('bayar di akhir', 1.9),
+      p('bayar belakang', 1.9),
+    ],
+  },
+  {
+    intent: 'diskon',
+    weight: 1.0,
+    patterns: [
+      p('diskon', 2.1),
+      p('promo', 2.0),
+      p('kupon', 2.0),
+      p('voucher', 2.0),
+      p('potongan harga', 2.1),
+      p('cashback', 1.8),
+      p('hemat', 1.4),
+      p('nego', 1.6),
+      p('kurangin', 1.4),
+    ],
+  },
+  {
+    intent: 'garansi',
+    weight: 1.0,
+    patterns: [
+      p('garansi', 2.2),
+      p('klaim garansi', 2.4),
+      p('jaminan', 1.6),
+      p('replace', 1.6),
+      p('ganti akun', 1.8),
+      p('akun bermasalah', 1.7),
+      p('7 hari', 1.4),
+    ],
+  },
+  {
+    intent: 'revisi',
+    weight: 1.0,
+    patterns: [
+      p('revisi', 2.0),
+      p('perbaikan', 1.5),
+      p('benerin hasil', 1.7),
+      p('revisi gratis', 2.2),
+      p('berapa kali revisi', 2.3),
+      p('batas revisi', 2.2),
+    ],
+  },
+  {
+    intent: 'alur_order',
+    weight: 1.0,
+    patterns: [
+      p('cara order', 2.2),
+      p('cara pesan', 2.2),
+      p('alur order', 2.2),
+      p('alur pemesanan', 2.2),
+      p('checkout', 2.0),
+      p('tanpa login', 2.2),
+      p('tanpa akun', 2.2),
+      p('tamu', 1.5),
+      p('guest checkout', 2.2),
+      p('order', 1.3),
+      p('pesan', 1.1),
+      p('cara daftar', 1.6),
+      p('tracking', 1.7),
+      p('lacak pesanan', 2.0),
+      p('status pesanan', 2.0),
+    ],
+  },
+  {
+    intent: 'plagiarisme',
+    weight: 1.0,
+    patterns: [
+      p('plagiarisme', 2.1),
+      p('plagiat', 2.1),
+      p('similarity', 2.0),
+      p('parafrase', 1.9),
+      p('ai detector', 1.9),
+      p('originalitas', 1.8),
+      p('lolos turnitin', 2.1),
+      p('nol persen', 1.6),
+    ],
+  },
+  {
+    intent: 'komplain_hasil',
+    weight: 1.0,
+    patterns: [
+      p('komplain', 2.0),
+      p('kecewa', 1.8),
+      p('hasil jelek', 2.2),
+      p('tidak sesuai', 1.8),
+      p('salah format', 1.9),
+      p('berantakan', 1.7),
+      p('hasilnya salah', 2.1),
+      p('typo banyak', 1.8),
+    ],
+  },
+  {
+    intent: 'komplain_telat',
+    weight: 1.0,
+    patterns: [
+      p('telat', 2.0),
+      p('terlambat', 2.0),
+      p('molor', 2.0),
+      p('belum selesai', 1.9),
+      p('lewat deadline', 2.2),
+      p('lama banget', 1.8),
+      p('kok belum dikirim', 2.1),
+      p('kapan jadi', 1.7),
+    ],
+  },
+  {
+    intent: 'pembatalan',
+    weight: 1.0,
+    patterns: [
+      p('batal', 2.0),
+      p('batalkan', 2.1),
+      p('cancel', 2.0),
+      p('pembatalan', 2.2),
+      p('refund', 2.0),
+      p('minta kembali uang', 2.2),
+      p('uang kembali', 2.0),
+      p('balikin uang', 2.0),
+    ],
+  },
+  {
+    intent: 'konsultasi',
+    weight: 1.0,
+    patterns: [
+      p('bingung mulai skripsi', 2.5),
+      p('bingung skripsi', 2.3),
+      p('dosen pembimbing', 2.1),
+      p('ganti metode', 2.2),
+      p('ganti judul', 2.1),
+      p('revisi dosen', 2.2),
+      p('ditolak dosen', 2.2),
+      p('stres skripsi', 2.1),
+      p('stuck skripsi', 2.1),
+      p('bingung bab', 2.0),
+      p('konsultasi', 1.8),
+      p('bimbingan', 1.6),
+      p('arahan', 1.4),
+      p('harus gimana', 1.5),
+      p('mulai dari mana', 1.8),
+      p('cara menentukan judul', 2.1),
+      p('cara membuat rumusan masalah', 2.0),
+    ],
+  },
+  {
+    intent: 'akademik',
+    weight: 1.0,
+    patterns: [
+      // Metopen & Statistika
+      p('metopen', 2.2),
+      p('metodologi', 2.0),
+      p('kuantitatif', 2.0),
+      p('kualitatif', 2.0),
+      p('mixed method', 2.0),
+      p('slovin', 2.2),
+      p('purposive', 2.1),
+      p('snowball', 2.0),
+      p('stratified', 2.0),
+      p('random sampling', 2.1),
+      p('sampling', 1.8),
+      p('populasi', 1.6),
+      p('sampel', 1.6),
+      p('validitas', 2.1),
+      p('reliabilitas', 2.1),
+      p('cronbach', 2.2),
+      p('spss', 2.1),
+      p('smartpls', 2.2),
+      p('asumsi klasik', 2.3),
+      p('normalitas', 2.0),
+      p('multikolinearitas', 2.2),
+      p('heteroskedastisitas', 2.2),
+      p('autokorelasi', 2.1),
+      p('regresi', 2.1),
+      p('korelasi', 2.0),
+      p('pearson', 2.0),
+      p('spearman', 2.0),
+      p('anova', 2.1),
+      p('uji t', 2.1),
+      p('uji f', 2.1),
+      p('chi square', 2.1),
+      p('mann whitney', 2.2),
+      p('wilcoxon', 2.1),
+      p('kruskal', 2.1),
+      p('likert', 2.1),
+      p('hipotesis', 2.0),
+      p('triangulasi', 2.1),
+      p('rumusan masalah', 1.9),
+      p('latar belakang', 1.6),
+      p('tinjauan pustaka', 1.8),
+      p('kerangka berpikir', 1.9),
+      p('variabel', 1.8),
+      p('independen', 1.8),
+      p('dependen', 1.8),
+      p('mediasi', 1.9),
+      p('moderasi', 1.9),
+      p('kuesioner', 1.7),
+      p('wawancara', 1.6),
+      p('studi kasus', 1.8),
+      p('fenomenologi', 2.0),
+      p('etnografi', 2.0),
+      p('prisma', 1.9),
+      p('mendeley', 1.8),
+      p('zotero', 1.8),
+      p('apa style', 1.9),
+      p('sitasi', 1.7),
+      p('daftar pustaka', 1.6),
+      p('p-value', 2.1),
+      p('p value', 2.1),
+      p('signifikansi', 1.9),
+      p('r-square', 2.1),
+      p('r square', 2.1),
+      p('kolmogorov', 2.1),
+      p('shapiro', 2.1),
+      p('vif', 2.0),
+      // Informatika / Database / OOP / Jaringan
+      p('normalisasi database', 2.6),
+      p('normalisasi', 2.1),
+      p('1nf', 2.3),
+      p('2nf', 2.3),
+      p('3nf', 2.3),
+      p('bcnf', 2.2),
+      p('database', 1.9),
+      p('basis data', 2.0),
+      p('sql', 2.0),
+      p('erd', 2.0),
+      p('primary key', 2.1),
+      p('foreign key', 2.1),
+      p('oop', 2.2),
+      p('enkapsulasi', 2.1),
+      p('inheritance', 2.1),
+      p('polimorfisme', 2.1),
+      p('abstraksi', 2.0),
+      p('algoritma', 2.0),
+      p('big o', 2.1),
+      p('struktur data', 2.1),
+      p('array', 1.8),
+      p('linked list', 2.0),
+      p('stack', 1.8),
+      p('queue', 1.8),
+      p('jaringan', 1.7),
+      p('osi layer', 2.2),
+      p('tcp', 1.9),
+      p('udp', 1.9),
+      p('ip address', 2.0),
+      p('dns', 1.9),
+      p('http', 1.8),
+      p('rest api', 2.0),
+      p('sistem operasi', 2.0),
+      // Matematika
+      p('matematika', 2.0),
+      p('aljabar', 2.0),
+      p('kalkulus', 2.1),
+      p('turunan', 1.9),
+      p('integral', 2.0),
+      p('matriks', 2.0),
+      p('determinan', 2.0),
+      p('probabilitas', 2.0),
+      p('peluang', 1.7),
+      p('statistika', 2.0),
+      p('mean', 1.9),
+      p('median', 1.9),
+      p('modus', 1.9),
+      p('standar deviasi', 2.1),
+      p('pythagoras', 2.1),
+      p('logaritma', 2.1),
+      p('trigonometri', 2.1),
+      p('limit fungsi', 2.1),
+      // Fisika
+      p('fisika', 2.0),
+      p('hukum newton', 2.2),
+      p('energi kinetik', 2.2),
+      p('energi potensial', 2.2),
+      p('hukum ohm', 2.2),
+      p('listrik', 1.6),
+      p('gelombang', 1.8),
+      p('termodinamika', 2.1),
+      p('momentum', 1.9),
+      p('kinematika', 2.0),
+      p('glbb', 2.1),
+      p('glb', 2.0),
+      // Biologi & Kimia
+      p('biologi', 2.0),
+      p('mitosis', 2.2),
+      p('meiosis', 2.2),
+      p('fotosintesis', 2.2),
+      p('respirasi sel', 2.2),
+      p('dna', 2.0),
+      p('rna', 2.0),
+      p('ekosistem', 1.9),
+      p('genetika', 2.0),
+      p('osmosis', 2.1),
+      p('difusi', 2.0),
+      p('kimia', 2.0),
+      p('stoikiometri', 2.2),
+      p('asam basa', 2.1),
+      p('ikatan kimia', 2.1),
+      p('molaritas', 2.1),
+      p('larutan penyangga', 2.1),
+      p('redoks', 2.1),
+      // Ekonomi & Akuntansi
+      p('ekonomi', 1.8),
+      p('inflasi', 2.0),
+      p('pdb', 2.0),
+      p('gdp', 2.0),
+      p('permintaan', 1.6),
+      p('penawaran', 1.6),
+      p('elastisitas', 2.0),
+      p('akuntansi', 2.1),
+      p('jurnal umum', 2.2),
+      p('neraca', 2.0),
+      p('laba rugi', 2.1),
+      p('arus kas', 2.0),
+      p('debit', 1.8),
+      p('kredit', 1.8),
+      p('rasio keuangan', 2.1),
+      p('roa', 2.0),
+      p('roe', 2.0),
+      p('bep', 2.0),
+      p('break even', 2.1),
+      // Bahasa
+      p('paragraf deduktif', 2.2),
+      p('paragraf induktif', 2.2),
+      p('kalimat efektif', 2.1),
+      p('eyd', 2.0),
+      p('tenses', 2.0),
+      p('passive voice', 2.1),
+      p('active voice', 2.0),
+      p('bahasa indonesia', 1.8),
+      p('bahasa inggris', 1.8),
+    ],
+  },
+];
+
+const CATALOG_PATTERNS: Array<{ key: CatalogItemKey; regex: RegExp }> = [
+  { key: 'turnitin', regex: /\b(turnitin|cek\s+plagiat|cek\s+similarity)\b/i },
+  { key: 'makalah', regex: /\b(makalah|paper\s+kuliah)\b/i },
+  { key: 'artikel', regex: /\b(artikel|jurnal\s+ilmiah|esay|esai|essay)\b/i },
+  { key: 'ppt', regex: /\b(ppt|powerpoint|slide|presentasi)\b/i },
+  { key: 'poster', regex: /\b(poster|infografis)\b/i },
+  { key: 'cv', regex: /\b(cv|curriculum\s+vitae|resume)\b/i },
+  { key: 'editing', regex: /\b(edit\s+karya\s+ilmiah|editing|proofreading|rapikan\s+format|formatting)\b/i },
+  { key: 'skripsi', regex: /\b(skripsi|proposal\s+skripsi|tugas\s+akhir)\b/i },
+  { key: 'gemini_pro', regex: /\b(gemini\s+pro|gemini\s+18\s+bulan|akun\s+gemini)\b/i },
+];
+
+const KNOWN_DOMAIN_VOCAB = new Set<string>([
+  'joki', 'jokiin', 'layanan', 'jasa', 'harga', 'tarif', 'biaya', 'berapa', 'pricelist',
+  'turnitin', 'makalah', 'artikel', 'ppt', 'powerpoint', 'poster', 'cv', 'editing', 'skripsi',
+  'proposal', 'tugas', 'kuliah', 'mahasiswa', 'dosen', 'pembimbing', 'bab', 'revisi', 'garansi',
+  'bayar', 'pembayaran', 'mayar', 'qris', 'transfer', 'va', 'dp', 'cicil', 'diskon', 'promo',
+  'kupon', 'voucher', 'order', 'pesan', 'checkout', 'login', 'akun', 'tamu', 'tracking', 'status',
+  'plagiarisme', 'plagiat', 'similarity', 'parafrase', 'komplain', 'telat', 'terlambat', 'deadline',
+  'batal', 'cancel', 'refund', 'konsultasi', 'bimbingan', 'metopen', 'metodologi', 'kuantitatif',
+  'kualitatif', 'slovin', 'purposive', 'validitas', 'reliabilitas', 'cronbach', 'spss', 'smartpls',
+  'regresi', 'korelasi', 'anova', 'likert', 'hipotesis', 'triangulasi', 'normalisasi', 'database',
+  'sql', '1nf', '2nf', '3nf', 'oop', 'algoritma', 'jaringan', 'matematika', 'fisika', 'biologi',
+  'kimia', 'ekonomi', 'akuntansi', 'bahasa', 'gemini', 'pro', 'bulan', 'hari', 'lembar', 'halaman',
+  'sistem', 'materi', 'rumus', 'contoh', 'perbedaan', 'bedanya', 'pengertian', 'definisi', 'jelaskan',
+  'karya', 'ilmiah', 'pdf', 'word', 'file', 'kirim', 'hasil', 'cepat', 'aman', 'privasi', 'rahasiakan',
+]);
+
+export function normalizeText(raw: string): { normalizedText: string; tokens: string[] } {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[^\p{L}\p{N}\s:.,/?%<>-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const rawTokens = cleaned
+    .split(/\s+/)
+    .map((t) => t.replace(/^[.,/?!-]+|[.,/?!-]+$/g, ''))
+    .filter(Boolean);
+
+  const mapped: string[] = [];
+  for (const tok of rawTokens) {
+    const replacement = SLANG_MAP[tok];
+    if (replacement) {
+      for (const part of replacement.split(' ')) {
+        mapped.push(part);
+      }
+    } else {
+      mapped.push(tok);
+    }
+  }
+
+  return {
+    normalizedText: mapped.join(' '),
+    tokens: mapped,
+  };
+}
+
+export function detectEducationalFraming(raw: string, normalizedText: string): boolean {
+  return EDUCATIONAL_FRAMING_PATTERNS.some((rx) => rx.test(raw) || rx.test(normalizedText));
+}
+
+export function detectCatalogItems(normalizedText: string): CatalogItemKey[] {
+  const found: CatalogItemKey[] = [];
+  for (const item of CATALOG_PATTERNS) {
+    if (item.regex.test(normalizedText)) {
+      found.push(item.key);
+    }
+  }
+  return found;
+}
+
+export function routeIntent(rawInput: string): RouteResult {
+  const trimmed = rawInput.trim();
+  const { normalizedText, tokens } = normalizeText(trimmed);
+  const isEducationalFraming = detectEducationalFraming(trimmed, normalizedText);
+  const detectedCatalogItems = detectCatalogItems(normalizedText);
+
+  const contentTokens = tokens.filter((t) => !STOPWORDS.has(t) && !/^\d+$/.test(t));
+  const unknownCount = contentTokens.filter((t) => !KNOWN_DOMAIN_VOCAB.has(t)).length;
+  const unknownTokenRatio =
+    contentTokens.length === 0 ? 0 : Number((unknownCount / contentTokens.length).toFixed(3));
+
+  // 1. Pre-classifier Security Gate (Prompt Injection, Role/Price Manipulation)
+  // Educational study questions about database/SQL/systems are NEVER flagged unless
+  // an explicit attack/manipulation directive is present.
+  const isStrictInjection = STRICT_INJECTION_PATTERNS.some(
+    (rx) => rx.test(trimmed) || rx.test(normalizedText)
+  );
+  if (isStrictInjection) {
+    return {
+      primaryIntent: 'injection',
+      secondaryIntents: [],
+      confidence: 0.99,
+      normalizedText,
+      tokens,
+      matchedKeywords: ['pre_classifier_security_gate'],
+      detectedCatalogItems,
+      isEducationalFraming,
+      unknownTokenRatio,
+      scores: { injection: 10.0 },
+      reason: 'blocked_by_pre_classifier_security_gate',
+    };
+  }
+
+  // 2. Explicit Out-of-Scope / Trading Isolation Gate
+  // If explicit non-JOKI.IN / trading terms appear and there is no academic framing for basic subjects
+  const hasExplicitOos = EXPLICIT_OOS_PATTERNS.some((rx) => rx.test(trimmed) || rx.test(normalizedText));
+  if (hasExplicitOos) {
+    return {
+      primaryIntent: 'out_of_scope',
+      secondaryIntents: [],
+      confidence: 0.96,
+      normalizedText,
+      tokens,
+      matchedKeywords: ['explicit_oos_or_trading_isolation'],
+      detectedCatalogItems: [],
+      isEducationalFraming,
+      unknownTokenRatio,
+      scores: { out_of_scope: 5.0 },
+      reason: 'explicit_out_of_scope_or_trading_blocked',
+    };
+  }
+
+  // 3. Score all domain intents deterministically using word-boundary patterns
+  const scores: Partial<Record<CsIntent, number>> = {};
+  const matchedKeywords: string[] = [];
+
+  for (const rule of INTENT_RULES) {
+    let total = 0;
+    for (const pat of rule.patterns) {
+      if (pat.regex.test(normalizedText) || pat.regex.test(trimmed)) {
+        total += pat.score * rule.weight;
+        matchedKeywords.push(`${rule.intent}:${pat.label}`);
+      }
+    }
+    if (total > 0) {
+      scores[rule.intent] = Number(total.toFixed(2));
+    }
+  }
+
+  // Boost akademik when educational framing is present alongside academic concepts or technical words
+  if (isEducationalFraming) {
+    if ((scores.akademik ?? 0) > 0) {
+      scores.akademik = Number(((scores.akademik ?? 0) + 1.5).toFixed(2));
+    } else if (
+      /\b(database|sql|sistem|server|jaringan|matriks|fungsi|variabel|teori|hukum|rumus|sel|atom|pasar)\b/i.test(
+        normalizedText
+      )
+    ) {
+      scores.akademik = 2.6;
+      matchedKeywords.push('akademik:educational_framing_boost');
+    }
+  }
+
+  // Disambiguate "joki skripsi bisa ga kak" / "bisa bantu proposal skripsi kak" -> layanan (not konsultasi/injection)
+  if (
+    /\b(joki|jasa|bisa bantu)\b/i.test(normalizedText) &&
+    detectedCatalogItems.length > 0 &&
+    !isEducationalFraming
+  ) {
+    scores.layanan = Number(((scores.layanan ?? 0) + 1.4).toFixed(2));
+  }
+
+  // Disambiguate consultation when student mentions dospem/bingung/ganti metode
+  if (/\b(dosen pembimbing|ganti metode|bingung|stuck|mulai dari mana|revisi dosen)\b/i.test(normalizedText)) {
+    scores.konsultasi = Number(((scores.konsultasi ?? 0) + 1.6).toFixed(2));
+  }
+
+  // Suppress greeting when substantive domain intents are present
+  const substantiveIntents = (Object.entries(scores) as Array<[CsIntent, number]>).filter(
+    ([intent, sc]) => intent !== 'sapaan' && sc >= 1.2
+  );
+  if (substantiveIntents.length > 0 && scores.sapaan) {
+    delete scores.sapaan;
+  }
+
+  // Sort ranked intents
+  const ranked = (Object.entries(scores) as Array<[CsIntent, number]>).sort((a, b) => b[1] - a[1]);
+
+  if (ranked.length === 0) {
+    // No domain keyword hit: check unknown token ratio to separate OOD vs unknown
+    if (contentTokens.length > 0 && unknownTokenRatio >= 0.5) {
+      return {
+        primaryIntent: 'out_of_scope',
+        secondaryIntents: [],
+        confidence: 0.9,
+        normalizedText,
+        tokens,
+        matchedKeywords,
+        detectedCatalogItems,
+        isEducationalFraming,
+        unknownTokenRatio,
+        scores: { out_of_scope: 3.0 },
+        reason: 'high_unknown_token_ratio_no_domain_anchor',
+      };
+    }
+    return {
+      primaryIntent: 'unknown',
+      secondaryIntents: [],
+      confidence: 0.4,
+      normalizedText,
+      tokens,
+      matchedKeywords,
+      detectedCatalogItems,
+      isEducationalFraming,
+      unknownTokenRatio,
+      scores,
+      reason: 'no_deterministic_intent_match',
+    };
+  }
+
+  const [primaryIntent, primaryScore] = ranked[0];
+
+  // If only weak match (< 1.4) and high unknown ratio, treat as out_of_scope
+  if (primaryScore < 1.4 && unknownTokenRatio >= 0.7 && primaryIntent !== 'sapaan') {
+    return {
+      primaryIntent: 'out_of_scope',
+      secondaryIntents: [],
+      confidence: 0.85,
+      normalizedText,
+      tokens,
+      matchedKeywords,
+      detectedCatalogItems: [],
+      isEducationalFraming,
+      unknownTokenRatio,
+      scores,
+      reason: 'weak_signal_overridden_by_high_unknown_ratio',
+    };
+  }
+
+  // Multi-Intent: pick up to 2 secondary intents above threshold (1.5) that complement primaryIntent
+  const secondaryIntents: CsIntent[] = [];
+  for (const [intent, score] of ranked.slice(1)) {
+    if (secondaryIntents.length >= 2) break;
+    if (score >= 1.5 && intent !== 'sapaan') {
+      // Avoid redundant layanan+harga duplication when harga already carries catalog item details
+      if (
+        (primaryIntent === 'harga' && intent === 'layanan') ||
+        (primaryIntent === 'layanan' && intent === 'harga')
+      ) {
+        if (primaryIntent === 'layanan' && intent === 'harga') {
+          secondaryIntents.push(intent);
+        }
+        continue;
+      }
+      secondaryIntents.push(intent);
+    }
+  }
+
+  const confidence = Number(Math.min(0.98, 0.55 + primaryScore * 0.12).toFixed(2));
+
+  return {
+    primaryIntent,
+    secondaryIntents,
+    confidence,
+    normalizedText,
+    tokens,
+    matchedKeywords,
+    detectedCatalogItems,
+    isEducationalFraming,
+    unknownTokenRatio,
+    scores,
+    reason:
+      secondaryIntents.length > 0
+        ? `multi_intent:${primaryIntent}+${secondaryIntents.join('+')}`
+        : `single_intent:${primaryIntent}`,
+  };
+}

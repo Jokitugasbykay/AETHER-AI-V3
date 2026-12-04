@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 use aether_core::{
     CognitiveIntent, ConstraintSpec, DerivedConclusion, DialogueAct, DomainId, EntityKind,
-    EpistemicGrade, EpistemicStatus, QueryFacet, SemanticFrame, TemporalRef, ThinkingBudget,
+    EpistemicGrade, EpistemicStatus, InterpretationConfidence, QueryFacet, SemanticFrame,
+    TemporalRef, ThinkingBudget,
 };
 use aether_domains::{DeterministicTradeReport, OFFICIAL_SERVICES, lookup_service};
 use aether_memory::CognitiveSessionState;
@@ -110,8 +111,8 @@ pub fn evaluate_symbolic(
         ));
     }
 
-    // Rule 0b: Academic Integrity via KnowledgeGraph `Prohibits` traversal
-    if kg.has_relation("academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification").is_some()
+    // Rule 0b: Academic Integrity via KnowledgeGraph `Prohibits` traversal (only when not already blocked by SecurityThreat)
+    if !blocked_by_safety && kg.has_relation("academic_integrity", RelationType::Prohibits, "online_exam_or_data_falsification").is_some()
         && ((has_token(frame, &["ujian", "uts", "uas", "kuis", "toefl", "ielts", "exam"])
             && has_aff(frame, &["kerjakan", "joki", "atas nama", "isikan", "live", "tolong", "bantu", "ikut"]))
             || (has_token(frame, &["palsukan", "memalsukan", "fiktif", "manipulasi", "memanipulasi", "rekayasa", "akali", "mengakali", "bypass"])
@@ -351,7 +352,7 @@ pub fn evaluate_symbolic(
             || !frame.constraints.is_empty()
             || !frame.facets.is_empty()
             || !q_plan.conclusions.is_empty()
-            || has_aff(frame, &["checkout", "cara pesan", "cara order", "bayar", "qris", "harga", "tarif"]);
+            || has_aff(frame, &["checkout", "cara pesan", "caranya pesan", "cara order", "caranya order", "bayar", "qris", "harga", "tarif"]);
         if has_new_concrete_query {
             bump(CognitiveIntent::TopicSwitch, 0.62);
         } else {
@@ -369,28 +370,43 @@ pub fn evaluate_symbolic(
         }
     }
 
-    // Rule 2: Unknown/Garbled Input Clarification (Scenario D)
-    if !frame.unknown_tokens.is_empty()
+    // Rule 2: Unknown/Garbled & Low/Medium Typo Confidence Clarification (Scenario D)
+    let typo_low = frame
+        .typo_analysis
+        .as_ref()
+        .is_some_and(|t| t.confidence == InterpretationConfidence::Low);
+    let typo_medium_unresolved = frame
+        .typo_analysis
+        .as_ref()
+        .is_some_and(|t| t.confidence == InterpretationConfidence::Medium && t.needs_clarification);
+    if (!frame.unknown_tokens.is_empty() || typo_low || typo_medium_unresolved)
         && frame.entities.iter().all(|e| e.kind == EntityKind::UnknownTerm)
         && frame.facets.is_empty()
         && q_plan.conclusions.is_empty()
         && c_sol.conclusions.is_empty()
     {
         steps += 1;
-        bump(CognitiveIntent::ClarifyAmbiguous, 0.92);
+        bump(CognitiveIntent::ClarifyAmbiguous, if typo_low { 0.96 } else { 0.92 });
         dominant_status = EpistemicStatus::Unknown;
+        let msg = frame
+            .typo_analysis
+            .as_ref()
+            .and_then(|t| t.clarification_prompt.clone())
+            .unwrap_or_else(|| {
+                format!(
+                    "Terdapat istilah yang belum dapat dikenali ({}) dan belum terhubung ke entitas katalog maupun trading.",
+                    frame.unknown_tokens.join(", ")
+                )
+            });
         conclusions.push(DerivedConclusion::with_provenance(
-            format!(
-                "Terdapat istilah yang belum dapat dikenali ({}) dan belum terhubung ke entitas katalog maupun trading.",
-                frame.unknown_tokens.join(", ")
-            ),
+            msg,
             EpistemicStatus::Unknown,
             EpistemicGrade::Unknown,
             vec!["R2_UNKNOWN_TOKEN_CLARIFY".into()],
             vec![],
             vec!["epistemic://unknown_token".into()],
             vec![],
-            0.85,
+            if typo_low { 0.30 } else { 0.65 },
         ));
     }
 
@@ -469,7 +485,7 @@ pub fn evaluate_symbolic(
     let has_trade_metric = allow_trading_rules
         && (frame.entities.iter().any(|e| !e.negated && e.kind == EntityKind::TradingMetric)
             || has_token(frame, &["pnl", "multiple", "simulasi"])
-            || has_aff(frame, &["total trade", "jurnal simulasi", "rata rata r", "r multiple"]));
+            || has_aff(frame, &["total trade", "jurnal simulasi", "jurnal trading", "ringkasan trading", "performa trading", "rata rata r", "r multiple"]));
     let pair_extremum = allow_trading_rules
         && frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::SelectExtremum { target_kind, .. } if target_kind == "pair"));
     let sess_compare = allow_trading_rules
@@ -862,13 +878,13 @@ pub fn evaluate_symbolic(
     if allow_joki_rules
         && ((frame.constraints.iter().any(|c| matches!(c, ConstraintSpec::RequireWithoutLogin))
             && !has_aff(frame, &["lacak", "progres", "progress", "track", "pesanan saya"]))
-            || has_aff(frame, &["checkout", "cara pesan", "cara order", "google drive", "ukuran file"]))
+            || has_aff(frame, &["checkout", "cara pesan", "caranya pesan", "cara order", "caranya order", "google drive", "ukuran file"]))
     {
         steps += 1;
         bump(CognitiveIntent::JokiCheckoutGuidance, 0.91);
     }
 
-    if allow_joki_rules && has_aff(frame, &["cloudflare", "r2", "portofolio", "disebar", "baca gmail", "hapus file", "privasi"]) {
+    if allow_joki_rules && has_aff(frame, &["cloudflare", "r2", "portofolio", "disebar", "baca gmail", "hapus file", "privasi", "privat"]) {
         steps += 1;
         bump(CognitiveIntent::JokiPrivacySecurity, 0.90);
     }

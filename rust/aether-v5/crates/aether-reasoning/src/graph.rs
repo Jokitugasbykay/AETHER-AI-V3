@@ -79,6 +79,21 @@ impl KnowledgeGraph {
         self.edges.len()
     }
 
+    /// Builds a strictly domain-isolated Knowledge Graph containing ONLY edges for `domain`.
+    pub fn for_domain(domain: DomainId) -> Self {
+        let full = Self::with_official_ground_truth();
+        if domain == DomainId::General {
+            return full;
+        }
+        let mut isolated = Self::new();
+        for edge in full.edges {
+            if edge.domain == domain {
+                isolated.add_edge(edge);
+            }
+        }
+        isolated
+    }
+
     /// Populates official verified JOKI.IN & Trading constraints, explicitly preserving `Unknown` policies.
     pub fn with_official_ground_truth() -> Self {
         let mut kg = Self::new();

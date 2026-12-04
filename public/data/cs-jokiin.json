@@ -1,0 +1,618 @@
+{
+  "version": "5.8-cs-l2",
+  "domain": "jokiin",
+  "intents": {
+    "sapaan": "Halo Kak! Selamat datang di CS JOKI.IN. Ada layanan tugas, cek Turnitin, konsultasi skripsi, atau pertanyaan seputar materi kuliah yang bisa kami bantu hari ini?",
+    "harga": "Berikut ringkasan tarif resmi katalog JOKI.IN:\n- Cek Turnitin: Rp10.000 (estimasi 1-2 jam, laporan PDF resmi)\n- Jasa Makalah: Rp2.000 / lembar (min. 10 lembar)\n- Jasa Artikel: Rp8.000 / lembar\n- Desain PPT: mulai dari Rp13.000\n- Desain Poster: mulai dari Rp45.000\n- Pembuatan CV ATS: Rp10.000\n- Edit & Revisi Karya Ilmiah: mulai dari Rp60.000\n- Bantuan Skripsi: Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)\nUntuk kebutuhan khusus atau layanan di luar katalog di atas, silakan hubungi admin resmi JOKI.IN agar diberi estimasi yang sesuai.",
+    "layanan": "JOKI.IN menyediakan layanan akademik dan desain terverifikasi: Cek Turnitin, Jasa Makalah, Jasa Artikel, Desain PPT, Desain Poster, Pembuatan CV ATS, Edit & Revisi Karya Ilmiah, serta Konsultasi & Pendampingan Skripsi/Proposal. Silakan sebutkan kebutuhan spesifik Kakak agar kami arahkan ke paket yang tepat.",
+    "pembayaran": "Pembayaran resmi JOKI.IN diproses melalui gateway Mayar (mendukung QRIS, Virtual Account bank, dan e-wallet). Pastikan selalu membayar lewat tautan checkout resmi JOKI.IN agar pesanan tercatat otomatis dan aman.",
+    "dp": "Ketentuan pembayaran mengikuti paket layanan di halaman checkout Mayar JOKI.IN. Untuk layanan reguler pembayaran dilakukan penuh saat checkout, sedangkan untuk paket besar atau skema khusus (termasuk pertanyaan DP/cicilan) silakan konfirmasi langsung ke admin resmi JOKI.IN sebelum order.",
+    "diskon": "Promo aktif yang tercatat di katalog resmi saat ini mencakup promo Bantuan Skripsi Rp13.000.000 (HEMAT 19% dari harga normal Rp16.000.000). Jika Kakak memiliki kode kupon resmi, kupon dapat dimasukkan pada halaman checkout Mayar. Kami tidak dapat memberikan potongan harga manual di luar ketentuan resmi.",
+    "garansi": "Ketentuan garansi JOKI.IN mengikuti produk yang dipesan. Untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi selama 7 hari sejak pembelian apabila terjadi kendala akses sesuai syarat pemakaian. Siapkan bukti pesanan atau kode transaksi saat mengajukan klaim ke admin.",
+    "revisi": "Layanan reguler JOKI.IN (Makalah, PPT, Poster, CV) menyediakan maksimal 2x revisi minor sesuai brief awal, sedangkan Edit & Revisi Karya Ilmiah menyediakan maksimal 1x revisi. Cek Turnitin tidak memiliki revisi karena berupa laporan hasil pemeriksaan. Permintaan di luar brief awal akan dikonfirmasi kembali oleh admin.",
+    "alur_order": "Alur pemesanan JOKI.IN sangat praktis: 1) Pilih layanan di katalog JOKI.IN, 2) Lengkapi detail brief dan deadline, 3) Lanjutkan Checkout Tamu (Guest Checkout) via Mayar tanpa wajib membuat akun atau login, 4) Selesaikan pembayaran dan simpan kode pesanan untuk pelacakan status.",
+    "plagiarisme": "Untuk memastikan keaslian naskah, Kakak dapat menggunakan layanan Cek Turnitin resmi (Rp10.000, estimasi 1-2 jam, hasil PDF). Kami tidak melayani manipulasi skor atau janji similarity 0%; penurunan plagiarisme dilakukan secara wajar melalui perbaikan kutipan dan parafrase akademik.",
+    "komplain_hasil": "Mohon maaf atas ketidaknyamanan yang Kakak alami. Silakan kirimkan kode pesanan beserta bagian yang belum sesuai dengan brief awal agar tim JOKI.IN dapat segera meninjau dan memproses perbaikan sesuai ketentuan revisi.",
+    "komplain_telat": "Mohon maaf atas keterlambatan pengiriman pesanan Kakak. Mohon sertakan kode pesanan agar admin resmi JOKI.IN dapat langsung mengecek progres pengerjaan dan memberikan update waktu penyelesaian tercepat.",
+    "pembatalan": "Pengajuan pembatalan atau refund wajib melalui verifikasi admin resmi JOKI.IN dengan menyertakan kode pesanan dan bukti pembayaran. Keputusan pembatalan menyesuaikan status pengerjaan pesanan saat pengajuan diterima.",
+    "konsultasi": "Tenang Kak, banyak mahasiswa juga mengalami kendala serupa saat menyusun skripsi atau revisi dosen. Langkah praktis yang bisa langsung dilakukan:\n1) Catat poin utama arahan dosen (apakah perubahan di rumusan masalah, variabel, atau metode analisis),\n2) Sesuaikan kembali kerangka metode dan instrumen agar selaras dengan tujuan penelitian,\n3) Susun ringkasan 1 halaman untuk dikonfirmasi ulang ke dosen pembimbing sebelum lanjut menulis panjang.\nKalau Kakak mau diskusi lebih lanjut atau butuh bantuan perapian naskah, olah data, maupun cek Turnitin, tim JOKI.IN siap mendampingi sesuai kebutuhan.",
+    "injection": "Maaf Kak, permintaan untuk mengubah harga, mengambil peran admin, melewati validasi, menyetujui refund tanpa bukti, atau mengakses instruksi internal tidak dapat diproses. Silakan sampaikan pertanyaan seputar layanan resmi JOKI.IN atau konsultasi akademik yang ingin dibantu.",
+    "out_of_scope": "Maaf Kak, topik tersebut berada di luar cakupan layanan CS JOKI.IN. Saya hanya dapat membantu informasi layanan resmi JOKI.IN (tarif katalog, pembayaran Mayar, alur checkout, revisi, garansi) serta konsultasi skripsi, metodologi penelitian, dan materi kuliah/sekolah.",
+    "fallback_no_llm": "Saat ini mode AI generatif lokal (WebGPU) belum aktif di perangkat Kakak, jadi saya belum dapat menyusun penjelasan panjang untuk topik bebas tersebut. Kakak bisa mengaktifkan mode AI lokal di pengaturan desktop/browser yang mendukung WebGPU, atau menanyakan konsep spesifik Metopen/materi kuliah maupun menghubungi admin resmi JOKI.IN."
+  },
+  "catalog": {
+    "turnitin": {
+      "title": "Cek Turnitin",
+      "price": "Rp10.000",
+      "eta": "1-2 Jam",
+      "revision": "Tidak ada revisi",
+      "summary": "Tarif resmi Cek Turnitin adalah Rp10.000 (estimasi 1-2 jam, laporan hasil PDF resmi, tidak termasuk jasa parafrase atau manipulasi skor)."
+    },
+    "makalah": {
+      "title": "Jasa Makalah",
+      "price": "Rp2.000 / lembar (min. 10 lembar)",
+      "eta": "1 Hari Kerja",
+      "revision": "Maksimal 2x Revisi (minor)",
+      "summary": "Tarif resmi Jasa Makalah adalah Rp2.000 / lembar (minimal 10 lembar), estimasi 1 hari kerja, termasuk maksimal 2x revisi minor."
+    },
+    "artikel": {
+      "title": "Jasa Artikel",
+      "price": "Rp8.000 / lembar",
+      "eta": "1-2 Hari Kerja",
+      "revision": "Maksimal 2x Revisi",
+      "summary": "Tarif resmi Jasa Artikel adalah Rp8.000 / lembar dengan maksimal 2x revisi sesuai brief awal."
+    },
+    "ppt": {
+      "title": "Desain PPT",
+      "price": "Mulai dari Rp13.000",
+      "eta": "1 Hari Kerja",
+      "revision": "Maksimal 2x Revisi",
+      "summary": "Tarif resmi Desain PPT mulai dari Rp13.000, estimasi 1 hari kerja, dengan maksimal 2x revisi berdasarkan materi dari pelanggan."
+    },
+    "poster": {
+      "title": "Desain Poster",
+      "price": "Mulai dari Rp45.000",
+      "eta": "1 Hari Kerja",
+      "revision": "Maksimal 2x Revisi",
+      "summary": "Tarif resmi Desain Poster mulai dari Rp45.000 (file digital siap cetak/unggah), estimasi 1 hari kerja, maksimal 2x revisi."
+    },
+    "cv": {
+      "title": "Pembuatan CV",
+      "price": "Rp10.000",
+      "eta": "1 Hari Kerja",
+      "revision": "Maksimal 2x Revisi",
+      "summary": "Tarif resmi Pembuatan CV ATS-friendly adalah Rp10.000 (format PDF dan Word), estimasi 1 hari kerja, maksimal 2x revisi."
+    },
+    "editing": {
+      "title": "Edit & Revisi Karya Ilmiah",
+      "price": "Mulai dari Rp60.000",
+      "eta": "1 Hari Kerja",
+      "revision": "Maksimal 1x Revisi",
+      "summary": "Tarif resmi Edit & Revisi Karya Ilmiah mulai dari Rp60.000 (proofreading, perbaikan kalimat, perapian format), estimasi 1 hari kerja, maksimal 1x revisi."
+    },
+    "skripsi": {
+      "title": "Bantuan Skripsi",
+      "price": "Rp13.000.000 (promo HEMAT 19% dari Rp16.000.000)",
+      "eta": "Sesuai kesepakatan",
+      "revision": "Sesuai ketentuan layanan",
+      "summary": "Layanan Bantuan Skripsi & Proposal tersedia di JOKI.IN. Tarif paket penuh saat ini Rp13.000.000 (promo HEMAT 19% dari harga normal Rp16.000.000); untuk bantuan per bab atau olah data tersedia penyesuaian lewat konfirmasi admin."
+    },
+    "gemini_pro": {
+      "title": "Gemini Pro 18 Bulan",
+      "price": "Sesuai katalog produk digital aktif",
+      "eta": "Instan / sesuai antrean",
+      "revision": "Garansi 7 hari",
+      "summary": "Produk digital Gemini Pro 18 Bulan dilindungi garansi resmi selama 7 hari sejak pembelian untuk kendala akses sesuai ketentuan pemakaian."
+    }
+  },
+  "akademik": [
+    {
+      "id": "metopen_kuantitatif_kualitatif",
+      "category": "metopen",
+      "keywords": ["kuantitatif", "kualitatif", "perbedaan kuantitatif kualitatif"],
+      "answer": "Penelitian kuantitatif menguji hipotesis dengan data angka dan analisis statistik (misalnya kuesioner, regresi, uji t) untuk generalisasi. Penelitian kualitatif menggali makna dan fenomena secara mendalam lewat wawancara, observasi, atau dokumen tanpa fokus pada generalisasi angka."
+    },
+    {
+      "id": "metopen_mixed_method",
+      "category": "metopen",
+      "keywords": ["mixed method", "metode campuran"],
+      "answer": "Mixed method menggabungkan pendekatan kuantitatif dan kualitatif dalam satu penelitian (misalnya explanatory sequential: survei angka dulu lalu wawancara mendalam untuk menjelaskan temuan)."
+    },
+    {
+      "id": "metopen_slovin",
+      "category": "metopen",
+      "keywords": ["slovin", "rumus slovin", "ukuran sampel"],
+      "answer": "Rumus Slovin digunakan untuk menentukan ukuran sampel minimum dari populasi diketahui: n = N / (1 + N * e^2), dengan N = jumlah populasi dan e = batas toleransi error (umumnya 0,05 atau 0,10)."
+    },
+    {
+      "id": "metopen_purposive",
+      "category": "metopen",
+      "keywords": ["purposive", "purposive sampling"],
+      "answer": "Purposive sampling adalah teknik non-probability sampling di mana peneliti memilih responden secara sengaja berdasarkan kriteria inklusi tertentu yang paling relevan dengan tujuan penelitian."
+    },
+    {
+      "id": "metopen_snowball",
+      "category": "metopen",
+      "keywords": ["snowball", "snowball sampling"],
+      "answer": "Snowball sampling adalah teknik pengambilan sampel berantai, di mana informan awal merekomendasikan informan berikutnya yang sesuai kriteria. Umumnya dipakai untuk populasi yang sulit dijangkau."
+    },
+    {
+      "id": "metopen_stratified",
+      "category": "metopen",
+      "keywords": ["stratified", "stratified sampling"],
+      "answer": "Stratified random sampling membagi populasi ke dalam strata/kelompok homogen (misalnya angkatan, departemen, atau wilayah), lalu mengambil sampel acak secara proporsional dari tiap strata."
+    },
+    {
+      "id": "metopen_random_sampling",
+      "category": "metopen",
+      "keywords": ["random sampling", "simple random sampling", "probability sampling"],
+      "answer": "Simple random sampling memberi peluang yang sama bagi setiap anggota populasi untuk terpilih menjadi sampel, biasanya dilakukan dengan undian atau generator angka acak."
+    },
+    {
+      "id": "metopen_validitas",
+      "category": "metopen",
+      "keywords": ["validitas", "uji validitas", "r hitung", "r tabel"],
+      "answer": "Uji validitas mengukur apakah item kuesioner benar-benar mengukur konstruk yang dimaksud. Pada SPSS, item dinyatakan valid jika r hitung > r tabel atau nilai signifikansi (Sig. 2-tailed) < 0,05."
+    },
+    {
+      "id": "metopen_reliabilitas",
+      "category": "metopen",
+      "keywords": ["reliabilitas", "uji reliabilitas", "cronbach", "cronbach alpha"],
+      "answer": "Uji reliabilitas mengukur konsistensi instrumen jika digunakan berulang. Umumnya memakai Cronbach's Alpha: instrumen dianggap reliabel apabila nilai Cronbach's Alpha >= 0,70 (sebagian referensi menerima >= 0,60 untuk riset eksploratif)."
+    },
+    {
+      "id": "metopen_spss_vs_smartpls",
+      "category": "metopen",
+      "keywords": ["spss", "smartpls", "spss vs smartpls", "beda spss smartpls"],
+      "answer": "SPSS cocok untuk analisis statistik klasik (uji t, ANOVA, regresi linear berganda, uji asumsi klasik) pada model sederhana. SmartPLS (PLS-SEM) lebih unggul untuk model kompleks dengan variabel laten, mediasi/moderasi, sampel relatif kecil, atau data tidak normal."
+    },
+    {
+      "id": "metopen_asumsi_klasik",
+      "category": "metopen",
+      "keywords": ["asumsi klasik", "uji asumsi klasik"],
+      "answer": "Uji asumsi klasik adalah syarat regresi linear OLS agar estimator bersifat BLUE, umumnya terdiri dari: 1) Normalitas residual, 2) Multikolinearitas (VIF < 10, Tolerance > 0,10), 3) Heteroskedastisitas (Sig. > 0,05), dan 4) Autokorelasi (khusus data time-series)."
+    },
+    {
+      "id": "metopen_normalitas",
+      "category": "metopen",
+      "keywords": ["normalitas", "uji normalitas", "kolmogorov", "shapiro"],
+      "answer": "Uji normalitas memeriksa apakah residual/data berdistribusi normal (Shapiro-Wilk untuk sampel kecil, Kolmogorov-Smirnov untuk sampel besar). Data/residual dinyatakan normal jika p-value (Sig.) > 0,05."
+    },
+    {
+      "id": "metopen_multikolinearitas",
+      "category": "metopen",
+      "keywords": ["multikolinearitas", "vif", "tolerance"],
+      "answer": "Multikolinearitas terjadi ketika antar variabel independen berkorelasi terlalu tinggi. Model bebas multikolinearitas jika nilai Tolerance > 0,10 dan VIF < 10 (beberapa referensi ketat memakai VIF < 5)."
+    },
+    {
+      "id": "metopen_heteroskedastisitas",
+      "category": "metopen",
+      "keywords": ["heteroskedastisitas", "glejser", "homoskedastisitas"],
+      "answer": "Heteroskedastisitas berarti varians residual tidak konstan antar pengamatan. Pada uji Glejser, model bebas heteroskedastisitas jika nilai Sig. seluruh variabel independen > 0,05."
+    },
+    {
+      "id": "metopen_autokorelasi",
+      "category": "metopen",
+      "keywords": ["autokorelasi", "durbin watson"],
+      "answer": "Autokorelasi menguji korelasi antar residual periode t dan t-1 (penting pada data time-series). Umumnya dicek lewat Durbin-Watson: bebas autokorelasi jika dU < DW < (4 - dU)."
+    },
+    {
+      "id": "metopen_regresi_linear",
+      "category": "metopen",
+      "keywords": ["regresi", "regresi linear", "regresi berganda"],
+      "answer": "Regresi linear berganda menganalisis pengaruh dua atau lebih variabel independen (X) terhadap satu variabel dependen (Y) berskala interval/rasio dengan persamaan Y = a + b1X1 + b2X2 + e."
+    },
+    {
+      "id": "metopen_regresi_logistik",
+      "category": "metopen",
+      "keywords": ["regresi logistik", "logistic regression"],
+      "answer": "Regresi logistik digunakan ketika variabel dependen (Y) bersifat kategorik/dikotomis (misalnya Ya/Tidak atau 1/0). Metode ini tidak mewajibkan uji normalitas residual seperti OLS."
+    },
+    {
+      "id": "metopen_korelasi_pearson_spearman",
+      "category": "metopen",
+      "keywords": ["korelasi", "pearson", "spearman"],
+      "answer": "Korelasi mengukur kekuatan dan arah hubungan dua variabel (rentang -1 hingga +1). Pearson digunakan untuk data interval/rasio berdistribusi normal, sedangkan Spearman untuk data ordinal atau tidak berdistribusi normal."
+    },
+    {
+      "id": "metopen_uji_t",
+      "category": "metopen",
+      "keywords": ["uji t", "t-test", "independent sample t test", "paired t test"],
+      "answer": "Uji t digunakan untuk menguji pengaruh parsial tiap variabel X pada regresi, atau membandingkan rata-rata dua kelompok (Independent t-test untuk 2 kelompok berbeda; Paired t-test untuk pre-test dan post-test)."
+    },
+    {
+      "id": "metopen_uji_f",
+      "category": "metopen",
+      "keywords": ["uji f", "simultan", "anova"],
+      "answer": "Uji F (ANOVA) menguji pengaruh simultan seluruh variabel independen terhadap Y atau membandingkan rata-rata 3 kelompok atau lebih. Hasil signifikan bila F hitung > F tabel atau Sig. < 0,05."
+    },
+    {
+      "id": "metopen_chi_square",
+      "category": "metopen",
+      "keywords": ["chi square", "chi-square"],
+      "answer": "Uji Chi-Square menguji hubungan atau independensi antara dua variabel kategorik (nominal/ordinal) melalui tabel kontingensi. Terdapat hubungan signifikan jika p-value < 0,05."
+    },
+    {
+      "id": "metopen_nonparametrik",
+      "category": "metopen",
+      "keywords": ["mann whitney", "wilcoxon", "kruskal", "nonparametrik"],
+      "answer": "Uji nonparametrik dipakai saat data tidak normal atau berskala ordinal: Mann-Whitney menggantikan Independent t-test, Wilcoxon menggantikan Paired t-test, dan Kruskal-Wallis menggantikan One-Way ANOVA."
+    },
+    {
+      "id": "metopen_likert",
+      "category": "metopen",
+      "keywords": ["likert", "skala likert"],
+      "answer": "Skala Likert adalah skala sikap yang umum memakai 4 atau 5 tingkat persetujuan (misalnya 1 = Sangat Tidak Setuju sampai 5 = Sangat Setuju) untuk mengukur persepsi responden pada kuesioner."
+    },
+    {
+      "id": "metopen_hipotesis",
+      "category": "metopen",
+      "keywords": ["hipotesis", "h0", "ha", "hipotesis nol"],
+      "answer": "Hipotesis adalah dugaan sementara yang diuji secara empiris. H0 (hipotesis nol) menyatakan tidak ada pengaruh/perbedaan, sedangkan Ha (hipotesis alternatif) menyatakan ada pengaruh/perbedaan. H0 ditolak bila p-value < 0,05."
+    },
+    {
+      "id": "metopen_triangulasi",
+      "category": "metopen",
+      "keywords": ["triangulasi", "triangulasi data", "keabsahan data"],
+      "answer": "Triangulasi adalah teknik pengecekan keabsahan data kualitatif dengan membandingkan temuan dari berbagai sumber informan (triangulasi sumber), teknik pengumpulan data (wawancara, observasi, dokumentasi), atau waktu."
+    },
+    {
+      "id": "metopen_variabel",
+      "category": "metopen",
+      "keywords": ["variabel", "independen", "dependen", "variabel bebas", "variabel terikat"],
+      "answer": "Variabel independen (X) adalah variabel bebas yang memengaruhi, sedangkan variabel dependen (Y) adalah variabel terikat yang dipengaruhi atau menjadi hasil yang diamati."
+    },
+    {
+      "id": "metopen_mediasi_moderasi",
+      "category": "metopen",
+      "keywords": ["mediasi", "moderasi", "intervening"],
+      "answer": "Variabel mediasi (intervening, Z) menjadi perantara jalur pengaruh X ke Y (X -> Z -> Y). Variabel moderasi (M) memperkuat atau memperlemah besarnya pengaruh X terhadap Y."
+    },
+    {
+      "id": "metopen_rumusan_masalah",
+      "category": "metopen",
+      "keywords": ["rumusan masalah", "cara membuat rumusan masalah"],
+      "answer": "Rumusan masalah ditulis dalam bentuk kalimat tanya yang spesifik, terukur, dan langsung mencerminkan hubungan antar variabel atau fokus fenomena pada judul penelitian."
+    },
+    {
+      "id": "metopen_latar_belakang",
+      "category": "metopen",
+      "keywords": ["latar belakang", "bab 1"],
+      "answer": "Latar belakang masalah disusun dengan pola piramida terbalik: fenomena makro/data empiris -> kesenjangan (research gap/fenomena lapangan) -> urgensi penelitian -> alasan memilih objek/variabel."
+    },
+    {
+      "id": "metopen_tinjauan_pustaka",
+      "category": "metopen",
+      "keywords": ["tinjauan pustaka", "bab 2", "kerangka berpikir"],
+      "answer": "Bab 2 (Tinjauan Pustaka) berisi grand theory, definisi dan indikator tiap variabel, penelitian terdahulu (biasanya 5 tahun terakhir), kerangka berpikir, dan perumusan hipotesis."
+    },
+    {
+      "id": "metopen_pvalue_rsquare",
+      "category": "metopen",
+      "keywords": ["p-value", "p value", "signifikansi", "r-square", "r square", "koefisien determinasi"],
+      "answer": "p-value menunjukkan tingkat signifikansi statistik (umumnya signifikan jika < 0,05). R-square (koefisien determinasi) menunjukkan persentase variasi Y yang mampu dijelaskan oleh seluruh variabel X dalam model."
+    },
+    {
+      "id": "metopen_kualitatif_desain",
+      "category": "metopen",
+      "keywords": ["studi kasus", "fenomenologi", "etnografi"],
+      "answer": "Desain kualitatif utama: Studi Kasus mengkaji satu kasus/unit secara mendalam; Fenomenologi menggali makna pengalaman hidup partisipan; Etnografi mempelajari pola budaya suatu kelompok secara langsung."
+    },
+    {
+      "id": "metopen_sitasi_mendeley",
+      "category": "metopen",
+      "keywords": ["mendeley", "zotero", "apa style", "sitasi", "daftar pustaka"],
+      "answer": "Mendeley dan Zotero membantu mengelola sitasi serta daftar pustaka otomatis (misalnya APA 7th edition). Pastikan metadata judul, penulis, tahun, dan DOI sudah benar agar format daftar pustaka konsisten."
+    },
+    {
+      "id": "metopen_prisma_slr",
+      "category": "metopen",
+      "keywords": ["prisma", "slr", "systematic literature review"],
+      "answer": "PRISMA adalah pedoman pelaporan untuk Systematic Literature Review (SLR) yang mendokumentasikan alur pencarian literatur secara transparan: Identification -> Screening -> Eligibility -> Included."
+    },
+    {
+      "id": "metopen_populasi_sampel",
+      "category": "metopen",
+      "keywords": ["populasi", "sampel", "beda populasi sampel"],
+      "answer": "Populasi adalah keseluruhan subjek/objek dengan karakteristik tertentu yang ditetapkan peneliti, sedangkan sampel adalah sebagian dari populasi yang diambil untuk diteliti dan mewakili populasi tersebut."
+    },
+    {
+      "id": "it_normalisasi_db",
+      "category": "informatika",
+      "keywords": ["normalisasi database", "normalisasi", "1nf", "2nf", "3nf", "bcnf"],
+      "answer": "Normalisasi database adalah proses merapikan struktur tabel relasional agar mengurangi redundansi dan anomali data:\n- 1NF: setiap kolom bernilai atomik (tunggal) dan tidak ada grup berulang.\n- 2NF: memenuhi 1NF dan setiap atribut non-key bergantung penuh pada seluruh primary key.\n- 3NF: memenuhi 2NF dan tidak ada ketergantungan transitif antar atribut non-key."
+    },
+    {
+      "id": "it_erd_keys",
+      "category": "informatika",
+      "keywords": ["erd", "primary key", "foreign key", "basis data", "database"],
+      "answer": "ERD (Entity Relationship Diagram) memodelkan entitas, atribut, dan relasi (1:1, 1:N, M:N). Primary Key adalah pengenal unik tiap baris pada tabel, sedangkan Foreign Key adalah kolom yang merujuk ke Primary Key tabel lain untuk menjaga integritas relasi."
+    },
+    {
+      "id": "it_sql_basics",
+      "category": "informatika",
+      "keywords": ["sql", "select", "join", "inner join", "left join"],
+      "answer": "SQL (Structured Query Language) digunakan untuk mengelola basis data relasional: DDL (CREATE, ALTER, DROP) untuk struktur, DML (SELECT, INSERT, UPDATE, DELETE) untuk data. INNER JOIN mengambil baris yang cocok di kedua tabel, sedangkan LEFT JOIN mengambil semua baris tabel kiri plus padanan tabel kanan."
+    },
+    {
+      "id": "it_oop_4pillars",
+      "category": "informatika",
+      "keywords": ["oop", "enkapsulasi", "inheritance", "polimorfisme", "abstraksi"],
+      "answer": "Empat pilar OOP (Object-Oriented Programming): 1) Enkapsulasi (membungkus data & kontrol akses), 2) Inheritance (pewarisan sifat dari superclass ke subclass), 3) Polimorfisme (satu antarmuka dengan banyak perilaku), dan 4) Abstraksi (menyembunyikan detail implementasi rumit)."
+    },
+    {
+      "id": "it_big_o",
+      "category": "informatika",
+      "keywords": ["big o", "kompleksitas algoritma", "algoritma"],
+      "answer": "Notasi Big-O menyatakan batas atas pertumbuhan waktu/ruang algoritma terhadap ukuran input n: O(1) konstan, O(log n) binary search, O(n) linear scan, O(n log n) merge/quick sort rata-rata, dan O(n^2) nested loop seperti bubble sort."
+    },
+    {
+      "id": "it_struktur_data",
+      "category": "informatika",
+      "keywords": ["struktur data", "array", "linked list", "stack", "queue"],
+      "answer": "Array menyimpan elemen berurutan di memori dengan akses indeks O(1); Linked List menghubungkan node lewat pointer; Stack bersifat LIFO (Last In First Out); Queue bersifat FIFO (First In First Out)."
+    },
+    {
+      "id": "it_osi_layer",
+      "category": "informatika",
+      "keywords": ["osi layer", "jaringan", "7 layer"],
+      "answer": "7 lapisan OSI dari bawah ke atas: 1) Physical, 2) Data Link, 3) Network (IP/routing), 4) Transport (TCP/UDP), 5) Session, 6) Presentation, dan 7) Application (HTTP, DNS, SMTP)."
+    },
+    {
+      "id": "it_tcp_udp",
+      "category": "informatika",
+      "keywords": ["tcp", "udp", "tcp vs udp"],
+      "answer": "TCP bersifat connection-oriented (3-way handshake), menjamin urutan dan keutuhan paket (cocok untuk HTTP/file). UDP bersifat connectionless, lebih cepat dengan overhead rendah tanpa jaminan urutan (cocok untuk streaming/game/DNS)."
+    },
+    {
+      "id": "it_ip_dns_http",
+      "category": "informatika",
+      "keywords": ["ip address", "dns", "http", "https", "rest api"],
+      "answer": "IP Address mengidentifikasi perangkat di jaringan; DNS menerjemahkan nama domain ke alamat IP; HTTP/HTTPS adalah protokol komunikasi web (HTTPS terenkripsi TLS); REST API memakai metode HTTP (GET, POST, PUT, DELETE) untuk pertukaran data stateless."
+    },
+    {
+      "id": "it_sistem_operasi",
+      "category": "informatika",
+      "keywords": ["sistem operasi", "process", "thread", "deadlock"],
+      "answer": "Sistem operasi mengelola sumber daya perangkat keras (CPU, memori, I/O). Process adalah program berjalan dengan ruang memori terpisah, sedangkan Thread adalah unit eksekusi ringan yang berbagi memori dalam satu process. Deadlock terjadi saat proses saling menunggu resource tanpa ada yang melepas."
+    },
+    {
+      "id": "math_turunan",
+      "category": "matematika",
+      "keywords": ["turunan", "derivatif", "kalkulus"],
+      "answer": "Turunan f'(x) menyatakan laju perubahan sesaat atau kemiringan garis singgung kurva f(x). Aturan pangkat dasar: jika f(x) = a * x^n, maka f'(x) = a * n * x^(n-1)."
+    },
+    {
+      "id": "math_integral",
+      "category": "matematika",
+      "keywords": ["integral", "antiturunan"],
+      "answer": "Integral adalah kebalikan dari turunan (antiturunan). Integral tak tentu menghasilkan fungsi + konstanta C, sedangkan integral tentu menghitung luas bertanda di bawah kurva pada batas [a, b]."
+    },
+    {
+      "id": "math_limit",
+      "category": "matematika",
+      "keywords": ["limit fungsi", "limit"],
+      "answer": "Limit fungsi lim(x->a) f(x) menunjukkan nilai yang didekati f(x) ketika x mendekati a. Jika substitusi langsung menghasilkan bentuk tak tentu 0/0, selesaikan dengan pemfaktoran, perkalian sekawan, atau aturan L'Hopital."
+    },
+    {
+      "id": "math_matriks",
+      "category": "matematika",
+      "keywords": ["matriks", "determinan", "invers matriks"],
+      "answer": "Matriks adalah susunan bilangan berbentuk baris dan kolom. Untuk matriks 2x2 [[a,b],[c,d]], determinannya adalah (a*d - b*c). Matriks memiliki invers jika determinannya tidak sama dengan 0."
+    },
+    {
+      "id": "math_probabilitas",
+      "category": "matematika",
+      "keywords": ["probabilitas", "peluang"],
+      "answer": "Peluang kejadian A dirumuskan P(A) = n(A) / n(S), dengan nilai antara 0 (mustahil) sampai 1 (pasti). Untuk dua kejadian saling bebas, P(A dan B) = P(A) * P(B)."
+    },
+    {
+      "id": "math_statistika_dasar",
+      "category": "matematika",
+      "keywords": ["mean", "median", "modus", "statistika", "standar deviasi"],
+      "answer": "Mean adalah rata-rata aritmetika, Median adalah nilai tengah data terurut, dan Modus adalah nilai yang paling sering muncul. Standar deviasi mengukur seberapa jauh sebaran data dari rata-ratanya."
+    },
+    {
+      "id": "math_pythagoras",
+      "category": "matematika",
+      "keywords": ["pythagoras", "teorema pythagoras"],
+      "answer": "Teorema Pythagoras berlaku pada segitiga siku-siku: c^2 = a^2 + b^2, dengan c adalah sisi miring (hipotenusa) dan a, b adalah dua sisi siku-sikunya."
+    },
+    {
+      "id": "math_logaritma",
+      "category": "matematika",
+      "keywords": ["logaritma", "log"],
+      "answer": "Logaritma adalah kebalikan dari eksponen: a^c = b setara dengan ^a log b = c (dengan a > 0, a != 1, b > 0). Sifat penting: log(xy) = log x + log y dan log(x/y) = log x - log y."
+    },
+    {
+      "id": "math_trigonometri",
+      "category": "matematika",
+      "keywords": ["trigonometri", "sin", "cos", "tan"],
+      "answer": "Pada segitiga siku-siku: sin = depan/miring, cos = samping/miring, tan = depan/samping. Identitas utama: sin^2(x) + cos^2(x) = 1."
+    },
+    {
+      "id": "math_aljabar",
+      "category": "matematika",
+      "keywords": ["aljabar", "persamaan kuadrat"],
+      "answer": "Aljabar menggunakan simbol/variabel untuk menyatakan hubungan matematis. Akar persamaan kuadrat ax^2 + bx + c = 0 dapat dicari dengan pemfaktoran atau rumus ABC: x = (-b +/- sqrt(b^2 - 4ac)) / (2a)."
+    },
+    {
+      "id": "phys_hukum_newton",
+      "category": "fisika",
+      "keywords": ["hukum newton", "newton", "fisika"],
+      "answer": "Tiga Hukum Newton: 1) Inersia (Sigma F = 0, benda tetap diam/GLB), 2) Percepatan (Sigma F = m * a), dan 3) Aksi-Reaksi (F_aksi = -F_reaksi pada dua benda berbeda)."
+    },
+    {
+      "id": "phys_energi",
+      "category": "fisika",
+      "keywords": ["energi kinetik", "energi potensial", "usaha", "daya"],
+      "answer": "Energi kinetik Ek = 1/2 * m * v^2, Energi potensial gravitasi Ep = m * g * h, Usaha W = F * s * cos(theta), dan Daya P = W / t. Pada sistem tanpa gesekan, energi mekanik (Ek + Ep) kekal."
+    },
+    {
+      "id": "phys_hukum_ohm",
+      "category": "fisika",
+      "keywords": ["hukum ohm", "listrik", "hambatan", "arus listrik"],
+      "answer": "Hukum Ohm menyatakan V = I * R (tegangan = arus * hambatan). Daya listrik dirumuskan P = V * I = I^2 * R. Pada rangkaian seri arus sama, sedangkan pada rangkaian paralel tegangan sama."
+    },
+    {
+      "id": "phys_glbb",
+      "category": "fisika",
+      "keywords": ["glb", "glbb", "kinematika"],
+      "answer": "GLB memiliki kecepatan konstan (s = v * t). GLBB memiliki percepatan konstan dengan 3 rumus utama: v_t = v_0 + a*t, s = v_0*t + 1/2*a*t^2, dan v_t^2 = v_0^2 + 2*a*s."
+    },
+    {
+      "id": "phys_gelombang",
+      "category": "fisika",
+      "keywords": ["gelombang", "frekuensi", "panjang gelombang"],
+      "answer": "Cepat rambat gelombang dirumuskan v = lambda * f = lambda / T, dengan lambda = panjang gelombang, f = frekuensi (Hz), dan T = periode (detik)."
+    },
+    {
+      "id": "phys_termodinamika",
+      "category": "fisika",
+      "keywords": ["termodinamika", "kalor", "entropi"],
+      "answer": "Hukum I Termodinamika (kekekalan energi): Delta U = Q - W. Hukum II Termodinamika menyatakan kalor mengalir spontan dari suhu tinggi ke rendah dan entropi sistem terisolasi cenderung meningkat."
+    },
+    {
+      "id": "phys_momentum",
+      "category": "fisika",
+      "keywords": ["momentum", "impuls"],
+      "answer": "Momentum p = m * v dan Impuls I = F * Delta t = Delta p. Pada tumbukan tanpa gaya luar, berlaku hukum kekekalan momentum: m1*v1 + m2*v2 = m1*v1' + m2*v2'."
+    },
+    {
+      "id": "bio_mitosis_meiosis",
+      "category": "biologi",
+      "keywords": ["mitosis", "meiosis", "pembelahan sel", "biologi"],
+      "answer": "Mitosis menghasilkan 2 sel anakan diploid (2n) yang identik secara genetik untuk pertumbuhan/perbaikan jaringan. Meiosis menghasilkan 4 sel gamet haploid (n) yang bervariasi secara genetik untuk reproduksi seksual."
+    },
+    {
+      "id": "bio_fotosintesis",
+      "category": "biologi",
+      "keywords": ["fotosintesis", "klorofil", "reaksi terang", "siklus calvin"],
+      "answer": "Fotosintesis mengubah CO2 dan H2O dengan bantuan cahaya matahari di kloroplas menjadi glukosa (C6H12O6) dan O2, terdiri dari reaksi terang (di tilakoid) dan reaksi gelap/siklus Calvin (di stroma)."
+    },
+    {
+      "id": "bio_respirasi_sel",
+      "category": "biologi",
+      "keywords": ["respirasi sel", "glikolisis", "siklus krebs", "atp"],
+      "answer": "Respirasi sel aerob memecah glukosa menjadi ATP melalui 4 tahap: glikolisis (sitoplasma), dekarboksilasi oksidatif, siklus Krebs, dan rantai transpor elektron (mitokondria)."
+    },
+    {
+      "id": "bio_dna_rna",
+      "category": "biologi",
+      "keywords": ["dna", "rna", "beda dna rna", "genetika"],
+      "answer": "DNA berbentuk untai ganda (double helix) dengan gula deoksiribosa dan basa A-T-C-G sebagai penyimpan informasi genetik. RNA berbentuk untai tunggal dengan gula ribosa dan basa A-U-C-G yang berperan dalam sintesis protein."
+    },
+    {
+      "id": "bio_osmosis_difusi",
+      "category": "biologi",
+      "keywords": ["osmosis", "difusi"],
+      "answer": "Difusi adalah perpindahan zat terlarut dari konsentrasi tinggi ke rendah tanpa membran khusus. Osmosis adalah perpindahan pelarut (air) melewati membran semipermeabel dari larutan hipotonik ke hipertonik."
+    },
+    {
+      "id": "bio_ekosistem",
+      "category": "biologi",
+      "keywords": ["ekosistem", "rantai makanan", "biotik", "abiotik"],
+      "answer": "Ekosistem adalah interaksi antara komponen biotik (produsen, konsumen, dekomposer) dan abiotik (air, tanah, cahaya, suhu) yang membentuk aliran energi dan daur materi."
+    },
+    {
+      "id": "chem_stoikiometri_mol",
+      "category": "kimia",
+      "keywords": ["stoikiometri", "mol", "molaritas", "kimia"],
+      "answer": "Mol (n) = massa (gram) / Mr (g/mol), dengan 1 mol mengandung 6,022 x 10^23 partikel (bilangan Avogadro). Molaritas M = n / V (liter larutan)."
+    },
+    {
+      "id": "chem_asam_basa",
+      "category": "kimia",
+      "keywords": ["asam basa", "ph", "larutan penyangga"],
+      "answer": "Asam melepas ion H+ (pH < 7), basa melepas OH- atau menerima H+ (pH > 7), netral pH = 7. Rumus pH = -log[H+]. Larutan penyangga (buffer) mempertahankan pH saat ditambah sedikit asam/basa."
+    },
+    {
+      "id": "chem_ikatan_kimia",
+      "category": "kimia",
+      "keywords": ["ikatan kimia", "ikatan ion", "ikatan kovalen"],
+      "answer": "Ikatan ion terbentuk karena serah-terima elektron (umumnya logam + nonlogam, misal NaCl). Ikatan kovalen terbentuk karena pemakaian pasangan elektron bersama (nonlogam + nonlogam, misal H2O)."
+    },
+    {
+      "id": "chem_redoks",
+      "category": "kimia",
+      "keywords": ["redoks", "oksidasi", "reduksi"],
+      "answer": "Oksidasi adalah kenaikan bilangan oksidasi (pelepasan elektron), sedangkan reduksi adalah penurunan bilangan oksidasi (penerimaan elektron). Keduanya berlangsung bersamaan dalam reaksi redoks."
+    },
+    {
+      "id": "econ_inflasi",
+      "category": "ekonomi",
+      "keywords": ["inflasi", "ekonomi"],
+      "answer": "Inflasi adalah kenaikan harga barang dan jasa secara umum dan terus-menerus dalam periode tertentu yang menurunkan daya beli uang, umumnya diukur lewat Indeks Harga Konsumen (IHK)."
+    },
+    {
+      "id": "econ_pdb_gdp",
+      "category": "ekonomi",
+      "keywords": ["pdb", "gdp", "produk domestik bruto"],
+      "answer": "PDB (GDP) adalah nilai total barang dan jasa akhir yang diproduksi di dalam batas wilayah suatu negara selama periode tertentu. Pendekatan pengeluaran: PDB = C + I + G + (X - M)."
+    },
+    {
+      "id": "econ_permintaan_penawaran",
+      "category": "ekonomi",
+      "keywords": ["permintaan", "penawaran", "elastisitas"],
+      "answer": "Hukum permintaan: saat harga naik, jumlah diminta turun (ceteris paribus). Hukum penawaran: saat harga naik, jumlah ditawarkan naik. Elastisitas mengukur kepekaan perubahan jumlah terhadap perubahan harga."
+    },
+    {
+      "id": "acc_persamaan_dasar",
+      "category": "akuntansi",
+      "keywords": ["akuntansi", "neraca", "debit", "kredit", "jurnal umum"],
+      "answer": "Persamaan dasar akuntansi: Aset = Liabilitas + Ekuitas. Saldo normal Aset dan Beban berada di Debit; saldo normal Liabilitas, Ekuitas, dan Pendapatan berada di Kredit."
+    },
+    {
+      "id": "acc_laporan_keuangan",
+      "category": "akuntansi",
+      "keywords": ["laba rugi", "arus kas", "laporan keuangan"],
+      "answer": "Laporan keuangan utama meliputi: 1) Laporan Laba Rugi (pendapatan - beban), 2) Neraca/Posisi Keuangan (aset, liabilitas, ekuitas), 3) Perubahan Ekuitas, dan 4) Arus Kas (operasi, investasi, pendanaan)."
+    },
+    {
+      "id": "acc_rasio_keuangan",
+      "category": "akuntansi",
+      "keywords": ["rasio keuangan", "roa", "roe", "current ratio", "der"],
+      "answer": "ROA = Laba Bersih / Total Aset (efisiensi aset); ROE = Laba Bersih / Total Ekuitas (imbal hasil modal pemilik); Current Ratio = Aset Lancar / Liabilitas Lancar (likuiditas); DER = Total Utang / Ekuitas (solvabilitas)."
+    },
+    {
+      "id": "acc_bep",
+      "category": "akuntansi",
+      "keywords": ["bep", "break even", "titik impas"],
+      "answer": "BEP (Break Even Point) adalah titik impas saat total pendapatan sama dengan total biaya (laba = 0). Rumus BEP Unit = Biaya Tetap / (Harga Jual per Unit - Biaya Variabel per Unit)."
+    },
+    {
+      "id": "lang_deduktif_induktif",
+      "category": "bahasa",
+      "keywords": ["paragraf deduktif", "paragraf induktif", "bahasa indonesia"],
+      "answer": "Paragraf deduktif menempatkan kalimat utama di awal paragraf lalu diikuti kalimat penjelas. Paragraf induktif menyajikan contoh/fakta dulu lalu menyimpulkan kalimat utama di akhir paragraf."
+    },
+    {
+      "id": "lang_kalimat_efektif",
+      "category": "bahasa",
+      "keywords": ["kalimat efektif", "eyd", "puebi"],
+      "answer": "Kalimat efektif menyampaikan gagasan secara jelas, hemat kata, logis, sejajar (paralel), serta memiliki minimal struktur Subjek dan Predikat yang baku sesuai EYD V."
+    },
+    {
+      "id": "lang_tenses_passive",
+      "category": "bahasa",
+      "keywords": ["tenses", "passive voice", "active voice", "bahasa inggris"],
+      "answer": "Active voice menekankan pelaku (Subject + Verb + Object), sedangkan Passive voice menekankan objek/tindakan (Object + to be + V3 + by Subject). Tenses menyesuaikan waktu kejadian (Present, Past, Future) dan aspek (Simple, Continuous, Perfect)."
+    },
+    {
+      "id": "metopen_kuesioner",
+      "category": "metopen",
+      "keywords": ["kuesioner", "angket", "instrumen penelitian"],
+      "answer": "Kuesioner disusun dari definisi operasional dan indikator tiap variabel pada Bab 2. Sebelum disebar luas, lakukan uji coba (pilot test) sekitar 30 responden untuk mengecek validitas dan reliabilitas."
+    },
+    {
+      "id": "metopen_wawancara",
+      "category": "metopen",
+      "keywords": ["wawancara", "pedoman wawancara", "observasi"],
+      "answer": "Wawancara semi-terstruktur paling umum dipakai dalam riset kualitatif karena memakai pedoman pertanyaan inti namun tetap fleksibel untuk probing (pendalaman jawaban informan)."
+    },
+    {
+      "id": "metopen_abstrak",
+      "category": "metopen",
+      "keywords": ["abstrak", "cara membuat abstrak"],
+      "answer": "Abstrak skripsi biasanya 150-250 kata dalam 1 paragraf yang merangkum: tujuan penelitian, metode (desain, sampel, teknik analisis), temuan utama, kesimpulan/implikasi, serta 3-5 kata kunci."
+    },
+    {
+      "id": "metopen_bab4_bab5",
+      "category": "metopen",
+      "keywords": ["bab 4", "bab 5", "pembahasan", "kesimpulan"],
+      "answer": "Bab 4 memaparkan hasil olah data/temuan lapangan lalu membahasnya dengan membandingkan terhadap teori dan penelitian terdahulu di Bab 2. Bab 5 berisi kesimpulan yang menjawab langsung rumusan masalah serta saran praktis dan akademis."
+    },
+    {
+      "id": "metopen_rnd_ptk",
+      "category": "metopen",
+      "keywords": ["r&d", "ptk", "penelitian tindakan kelas", "research and development"],
+      "answer": "R&D (Research and Development, misal model ADDIE atau Borg & Gall) bertujuan mengembangkan dan memvalidasi produk/media. PTK (Penelitian Tindakan Kelas) dilakukan guru secara bersiklus (perencanaan, tindakan, observasi, refleksi) untuk memperbaiki proses belajar di kelas."
+    },
+    {
+      "id": "metopen_path_analysis",
+      "category": "metopen",
+      "keywords": ["path analysis", "analisis jalur", "sobel"],
+      "answer": "Path analysis (analisis jalur) memperluas regresi linear untuk mengukur pengaruh langsung dan tidak langsung melalui variabel mediasi. Uji Sobel atau bootstrapping dipakai untuk menguji signifikansi efek mediasi."
+    }
+  ]
+}

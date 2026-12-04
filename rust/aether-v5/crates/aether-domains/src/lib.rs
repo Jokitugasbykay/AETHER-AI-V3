@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod education;
+
 use std::collections::BTreeMap;
 use aether_core::{DomainId, EpistemicGrade, QueryFacet};
 use serde::{Deserialize, Serialize};

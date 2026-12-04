@@ -1,190 +1,19 @@
 #![forbid(unsafe_code)]
 
 pub mod roles;
+pub mod typo;
+
+pub use typo::{TypoContextHint, analyze_typos_with_context, normalize_casual_slang};
 
 use aether_core::{
     ClausePolarity, CognitiveIntent, ConstraintSpec, DialogueAct, DiscourseSignal, EmotionalTone,
-    EntityKind, EntityRef, ReferenceTarget, SemanticFrame, SyntacticClause, TemporalRef, UserStyle,
+    EntityKind, EntityRef, ReferenceTarget, SemanticFrame, SyntacticClause, TemporalRef,
+    TypoAnalysis, UserStyle,
 };
 
-fn collapse_repeated(w: &str) -> String {
-    let mut out = String::with_capacity(w.len());
-    let mut prev: Option<char> = None;
-    let mut count = 0u8;
-    for ch in w.chars() {
-        if !ch.is_ascii_digit() && prev == Some(ch) {
-            count += 1;
-            if count < 2 {
-                out.push(ch);
-            }
-        } else {
-            prev = Some(ch);
-            count = 0;
-            out.push(ch);
-        }
-    }
-    out
-}
-
-/// Compact Indonesian + English SMS/contraction map (general lexical normalization only, zero conversational rules).
+/// Compact Indonesian + English SMS/contraction map (delegates to shared Typo & Slang normalizer).
 pub fn map_slang_token(tok: &str) -> &'static str {
-    match tok {
-        "ak" | "aq" | "gw" | "gue" => "aku",
-        "sy" | "sya" => "saya",
-        "km" | "kmu" | "lu" | "lo" => "kamu",
-        "gk" | "ga" | "gak" | "ngga" | "nggak" | "tdk" | "enggak" | "ndak" => "tidak",
-        "yg" | "yng" => "yang",
-        "bgt" | "bngt" => "banget",
-        "lg" | "lgi" => "lagi",
-        "udh" | "udah" | "sdh" | "dh" => "sudah",
-        "blm" | "blom" => "belum",
-        "gmn" | "gmna" | "bgmn" => "gimana",
-        "knp" | "knpa" => "kenapa",
-        "brp" | "brapa" | "brpaan" | "brpan" => "berapa",
-        "berapaan" => "berapa harga",
-        "hrg" | "hrga" | "hrganya" => "harga",
-        "trf" | "trnsfr" => "transfer",
-        "byr" | "bayarnya" => "bayar",
-        "pake" | "pke" => "pakai",
-        "bs" | "bsa" => "bisa",
-        "gabisa" | "gbs" | "gkbs" => "tidak bisa",
-        "bkn" => "bukan",
-        "jgn" => "jangan",
-        "tnp" | "tnpa" => "tanpa",
-        "utk" | "bt" => "untuk",
-        "dgn" | "dg" | "sm" | "sma" => "sama",
-        "skrg" | "skg" => "sekarang",
-        "jg" | "jga" => "juga",
-        "bnyk" | "byk" => "banyak",
-        "dl" | "dlu" => "dulu",
-        "dedlen" | "dedline" => "deadline",
-        "tgs" => "tugas",
-        "klo" | "kl" | "klw" | "klu" | "kalo" => "kalau",
-        "jd" | "jdi" => "jadi",
-        "aj" | "aja" => "saja",
-        "pgn" | "pengen" | "mw" => "mau",
-        "mksh" | "trims" | "thx" | "tq" => "makasih",
-        "bsk" | "bsok" => "besok",
-        "malem" | "mlm" => "malam",
-        "pgi" => "pagi",
-        "kmrn" | "kmaren" | "kemaren" => "kemarin",
-        "bntr" | "bntar" | "bentar" => "sebentar",
-        "apaya" | "apaan" => "apa ya",
-        "psn" | "pesen" => "pesan",
-        "psenan" | "pesenannya" => "pesanan",
-        "cekot" | "cekout" | "ceckout" | "chekot" => "checkout",
-        "bntu" | "bntuan" => "bantu",
-        "tlg" | "tlng" => "tolong",
-        "skripssi" => "skripsi",
-        "turntin" | "turnitn" | "trnitin" | "trntin" | "trnitn" | "turnitinnya" => "turnitin",
-        "proofriding" | "proofrding" | "proofread" => "proofreading",
-        "maklah" | "mklh" | "mkalah" => "makalah",
-        "artkel" => "artikel",
-        "jurnl" | "jrnl" => "jurnal",
-        "pster" => "poster",
-        "revisian" | "revsian" | "rvisiny" | "rev" => "revisi",
-        "gransi" | "garnsi" | "grnsi" => "garansi",
-        "gmni" | "gemni" => "gemini",
-        "admn" | "mimin" => "admin",
-        "drwdwn" | "drawdwn" => "drawdown",
-        "mksimal" | "mksmal" => "maksimal",
-        "prfit" => "profit",
-        "orng" => "orang",
-        "mnsia" => "manusia",
-        "uplod" => "upload",
-        "lmpiran" => "lampiran",
-        "ptongan" => "potongan",
-        "kdpotong" | "kepotong" | "ketarik" => "potong",
-        "keambil" => "ambil",
-        "krjain" | "kerjain" => "kerja",
-        "dikerjain" => "dikerjakan",
-        "batalin" | "dibatalin" => "batal",
-        "ngebenerin" => "benerin",
-        "ngerapiin" | "rapihin" | "ngerapi" => "rapikan",
-        "gajadi" | "gakjadi" | "gjadi" => "tidak jadi",
-        "ngecek" => "cek",
-        "mksdku" | "maksudku" => "maksud aku",
-        "mksdnya" => "maksudnya",
-        "ngobrol" | "ngomong" => "bicara",
-        "gdrive" => "google drive",
-        "dpt" | "dapet" => "dapat",
-        "liat" => "lihat",
-        "simpen" | "nyimpen" | "simpan" | "tersimpan" => "simpan",
-        "trs" | "trus" => "terus",
-        "lwt" | "lewat" => "lewat",
-        "d" => "di",
-        "lgsg" | "lngsg" => "langsung",
-        "nnyak" | "nanya" | "nyanya" | "tny" => "tanya",
-        "sreg" | "cocok" => "sesuai",
-        "duit" | "duid" => "uang",
-        "balikin" | "kembaliin" => "kembali",
-        "ngapus" | "hapusin" | "terhapus" | "dihapus" => "hapus",
-        "ngerti" => "mengerti",
-        "diubah" | "ubah" | "mengubah" => "ubah",
-        "dikonversi" | "mengkonversi" => "konversi",
-        "digabung" | "gabung" => "gabung",
-        "dibanding" | "banding" => "bandingkan",
-        "register" | "signup" => "daftar",
-        "account" => "akun",
-        "placing" | "place" => "buat",
-        "stored" | "saved" | "store" => "simpan",
-        "publicly" => "publik",
-        "privately" => "privat",
-        "uploaded" | "unggah" | "mengunggah" => "upload",
-        "quantitative" => "kuantitatif",
-        "qualitative" => "kualitatif",
-        "analysis" => "analisis",
-        "convert" | "converted" | "converting" => "konversi",
-        "thesis" => "tesis",
-        "journal" => "jurnal",
-        "article" => "artikel",
-        "interview" => "wawancara",
-        "transcript" => "transkrip",
-        "assignment" => "tugas",
-        "rb" => "ribu",
-        "jt" => "juta",
-        "hr" => "hari",
-        "jm" => "jam",
-        "lmbr" => "lembar",
-        "sld" => "slide",
-        "sttus" | "statuz" => "status",
-        "bcor" => "bocor",
-        "fktor" => "faktor",
-        "atw" | "ato" => "atau",
-        "cmn" | "cuman" => "cuma",
-        "tpi" | "tp" => "tapi",
-        "dri" => "dari",
-        "pdhl" => "padahal",
-        "msh" => "masih",
-        "cape" | "cpk" => "capek",
-        "joki.in" | "joki-in" => "jokiin",
-        // Compact cross-lingual English-Indonesian domain alignments (code-switching support)
-        "pricing" | "price" | "cost" => "harga",
-        "cheapest" => "murah",
-        "warranty" => "garansi",
-        "revision" | "revisions" => "revisi",
-        "compare" | "compared" => "bandingkan",
-        "summarize" | "summary" => "ringkasan",
-        "weakest" | "worst" | "weak" => "terburuk",
-        "strongest" | "best" | "profitable" => "terbaik",
-        "private" => "privasi",
-        "published" => "disebar",
-        "guest" => "tamu",
-        "installment" => "cicilan",
-        "days" | "day" => "hari",
-        "weeks" | "week" => "minggu",
-        "months" | "month" => "bulan",
-        "ago" => "lalu",
-        "service" | "services" => "layanan",
-        "session" | "sessions" => "sesi",
-        "pairs" => "pair",
-        "track" => "lacak",
-        "progress" => "progres",
-        "half" => "setengah",
-        "upfront" => "dp",
-        "statistics" | "stats" => "statistik",
-        _ => "",
-    }
+    typo::normalize_casual_slang(tok)
 }
 
 /// Non-destructive Indonesian morphological root stemmer preserving stems >= 4 chars.
@@ -208,39 +37,20 @@ pub fn stem_indonesian(tok: &str) -> String {
     s
 }
 
+fn normalize_tokens_with_context(raw: &str, ctx: &TypoContextHint) -> (String, Vec<String>, Vec<String>, TypoAnalysis) {
+    let analysis = typo::analyze_typos_with_context(raw, ctx);
+    let tokens: Vec<String> = analysis
+        .interpreted_text
+        .split_whitespace()
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .collect();
+    let stems: Vec<String> = tokens.iter().map(|t| stem_indonesian(t)).collect();
+    (analysis.interpreted_text.clone(), tokens, stems, analysis)
+}
+
 fn normalize_tokens(raw: &str) -> (String, Vec<String>, Vec<String>) {
-    let lower = raw.trim().to_lowercase();
-    let mut cleaned = String::with_capacity(lower.len());
-    for ch in lower.chars() {
-        if ch.is_alphanumeric() || matches!(ch, ' ' | '%' | '.' | ',') {
-            cleaned.push(ch);
-        } else {
-            cleaned.push(' ');
-        }
-    }
-    let mut tokens = Vec::new();
-    let mut stems = Vec::new();
-    for part in cleaned.split_whitespace() {
-        let bare = part.trim_matches(|c: char| matches!(c, '.' | ','));
-        if bare.is_empty() {
-            continue;
-        }
-        let collapsed = collapse_repeated(bare);
-        let mapped = if !map_slang_token(bare).is_empty() {
-            map_slang_token(bare)
-        } else if !map_slang_token(&collapsed).is_empty() {
-            map_slang_token(&collapsed)
-        } else {
-            collapsed.as_str()
-        };
-        for sub in mapped.split_whitespace() {
-            if !sub.is_empty() {
-                tokens.push(sub.to_string());
-                stems.push(stem_indonesian(sub));
-            }
-        }
-    }
-    let joined = tokens.join(" ");
+    let (joined, tokens, stems, _) = normalize_tokens_with_context(raw, &TypoContextHint::default());
     (joined, tokens, stems)
 }
 
@@ -274,7 +84,7 @@ fn is_unknown_garbled_token(tok: &str) -> bool {
     max_cons >= 5 || (tok.len() >= 6 && vowels == 0) || tok.contains("asdf") || tok.contains("qwert")
 }
 
-fn split_clauses(raw: &str) -> Vec<SyntacticClause> {
+fn split_clauses_with_context(raw: &str, ctx: &TypoContextHint) -> Vec<SyntacticClause> {
     let mut spans: Vec<String> = Vec::new();
     let mut cur = String::new();
     let lower = raw.to_lowercase();
@@ -286,7 +96,7 @@ fn split_clauses(raw: &str) -> Vec<SyntacticClause> {
             && !matches!(prev_w, "kalau" | "jika" | "misal" | "dan" | "atau" | "yang" | "adalah" | "itu" | "bukan");
         let is_delim_word = matches!(
             *w,
-            "tapi" | "tetapi" | "melainkan" | "namun" | "sedangkan" | "sekaligus"
+            "tapi" | "tp" | "tpi" | "tetapi" | "melainkan" | "namun" | "sedangkan" | "sekaligus"
         ) || (*w == "jadinya" && idx > 0)
             || (*w == "maunya" && idx > 0)
             || is_contrastive_bukan;
@@ -311,7 +121,7 @@ fn split_clauses(raw: &str) -> Vec<SyntacticClause> {
     let mut clauses = Vec::with_capacity(spans.len());
     let mut prev_neg = false;
     for sp in spans {
-        let (norm, tokens, stems) = normalize_tokens(&sp);
+        let (norm, tokens, stems, _) = normalize_tokens_with_context(&sp, ctx);
         let is_guest_tanpa = norm.contains("tanpa login")
             || norm.contains("tanpa akun")
             || norm.contains("tanpa masuk")
@@ -639,19 +449,24 @@ fn detect_reference_target(norm: &str, tokens: &[String]) -> Option<ReferenceTar
     }
 }
 
-fn detect_english_dominant(raw: &str) -> bool {
-    let low = raw.to_lowercase();
+fn detect_english_dominant(raw: &str, typo: &TypoAnalysis) -> bool {
+    let mut combined = raw.to_lowercase();
+    for err in &typo.detected_errors {
+        combined.push(' ');
+        combined.push_str(&err.interpreted);
+    }
     let en_markers = [
-        "how", "what", "can", "do", "does", "please", "which", "where", "why", "who",
+        "how", "what", "can", "could", "do", "does", "please", "which", "where", "why", "who",
         "my", "your", "the", "this", "is", "are", "without", "with", "before", "after",
-        "register", "account", "placing", "order", "cost", "using", "show", "give",
+        "register", "account", "placing", "order", "cost", "price", "using", "show", "give",
+        "warranty", "discount", "summary", "summarize", "calculate", "compute",
     ];
     let id_anchors = [
         "apa", "apakah", "berapa", "bagaimana", "gimana", "kalau", "bisa", "tidak", "yang",
         "dan", "atau", "saya", "aku", "kamu", "kak", "nya", "nih", "dong", "ya", "tolong",
         "mau", "butuh", "totalnya", "pas", "kapan", "dimana",
     ];
-    let words: Vec<&str> = low
+    let words: Vec<&str> = combined
         .split(|c: char| !c.is_ascii_alphabetic())
         .filter(|w| !w.is_empty())
         .collect();
@@ -671,6 +486,21 @@ fn detect_dialogue_act_hint(
 ) -> Option<DialogueAct> {
     let low = raw.trim().to_lowercase();
     let len = tokens.len();
+    if !has_entities && !is_question && len == 1
+        && (norm == "shalom" || {
+            fn collapse_repeats(text: &str) -> String {
+                let mut last = None;
+                text.chars().filter(|&c| {
+                    let changed = last != Some(c);
+                    last = Some(c);
+                    changed
+                }).collect()
+            }
+            collapse_repeats(norm) == collapse_repeats("assalamualaikum")
+        })
+    {
+        return Some(DialogueAct::Greeting);
+    }
 
     // Emoticon / friendly laugh reaction (e.g. ":)", ":D", "hehe")
     if (low == ":)" || low == ":d" || low == ":-)" || low == "^^")
@@ -796,10 +626,26 @@ fn detect_dialogue_act_hint(
     {
         return Some(DialogueAct::SmallTalk);
     }
+    if !has_entities
+        && !is_question
+        && len <= 5
+        && tokens
+            .windows(2)
+            .any(|w| matches!(w[0].as_str(), "mau" | "ingin") && matches!(w[1].as_str(), "tanya" | "bertanya"))
+    {
+        return Some(DialogueAct::Acknowledgement);
+    }
     if tokens.iter().any(|t| matches!(t.as_str(), "tolong" | "bantu" | "buatkan" | "hitung" | "cek" | "bandingkan" | "tampilkan" | "sambungkan")) {
         return Some(DialogueAct::ActionRequest);
     }
-    if is_question {
+    if is_question
+        || tokens.iter().any(|t| {
+            matches!(
+                t.as_str(),
+                "berapa" | "harga" | "harganya" | "tarif" | "tarifnya" | "biaya" | "biayanya" | "ongkos" | "ongkosnya" | "bagaimana" | "gimana" | "caranya" | "apakah" | "price" | "cost" | "pricing"
+            )
+        })
+    {
         return Some(DialogueAct::InformationRequest);
     }
     None
@@ -846,8 +692,13 @@ fn parse_temporal(aff: &str, tokens: &[String]) -> Option<TemporalRef> {
 
 /// Builds a typed `SemanticFrame` (Semantic IR) from raw user text via computational linguistics analysis.
 pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
-    let (normalized_text, all_tokens, _all_stems) = normalize_tokens(raw);
-    let clauses = split_clauses(raw);
+    parse_semantic_frame_with_context(raw, &TypoContextHint::default())
+}
+
+/// Builds a typed `SemanticFrame` using live conversation context for typo candidate disambiguation.
+pub fn parse_semantic_frame_with_context(raw: &str, ctx: &TypoContextHint) -> SemanticFrame {
+    let (normalized_text, all_tokens, _all_stems, mut typo_analysis) = normalize_tokens_with_context(raw, ctx);
+    let clauses = split_clauses_with_context(raw, ctx);
 
     let mut aff_parts: Vec<&str> = Vec::new();
     let mut aff_tokens: Vec<String> = Vec::new();
@@ -881,10 +732,21 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         }
     }
 
-    // Unknown / garbled tokens
+    // Unknown / garbled tokens (incorporate both typo engine unclear tokens and consonant-cluster check)
     let mut unknown_tokens = Vec::new();
     for (idx, tok) in all_tokens.iter().enumerate() {
-        if is_unknown_garbled_token(tok) {
+        if typo_analysis.unclear_tokens.contains(tok) || is_unknown_garbled_token(tok) {
+            if !typo_analysis.unclear_tokens.contains(tok) {
+                typo_analysis.unclear_tokens.push(tok.clone());
+                typo_analysis.confidence = aether_core::InterpretationConfidence::Low;
+                typo_analysis.confidence_score = typo_analysis.confidence_score.min(0.35);
+                typo_analysis.needs_clarification = true;
+                if typo_analysis.clarification_prompt.is_none() {
+                    typo_analysis.clarification_prompt = Some(format!(
+                        "Ada kata yang belum terbaca jelas ('{tok}'). Boleh ketik ulang dengan kata yang lebih jelas?"
+                    ));
+                }
+            }
             unknown_tokens.push(tok.clone());
             ordered_mentions.push((
                 20_000 + idx,
@@ -1015,7 +877,10 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         || (entities.is_empty()
             && unknown_tokens.is_empty()
             && all_tokens.len() <= 5
-            && (affirmative_text.contains("berapa lama") || affirmative_text.contains("kalau") || temporal.is_some()));
+            && (affirmative_text.contains("berapa lama")
+                || affirmative_text.contains("kalau")
+                || affirmative_text.contains("cara")
+                || temporal.is_some()));
 
     let is_question = raw.contains('?')
         || all_tokens
@@ -1040,7 +905,7 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
 
     let emotional_tone = Some(detect_emotional_tone(raw, &normalized_text, &all_tokens));
     let reference_target = detect_reference_target(&normalized_text, &all_tokens);
-    let is_english_dominant = detect_english_dominant(raw);
+    let is_english_dominant = detect_english_dominant(raw, &typo_analysis);
     let refers_to_prior_turn = refers_to_prior_turn || reference_target.is_some();
 
     let discourse = DiscourseSignal {
@@ -1143,6 +1008,7 @@ pub fn parse_semantic_frame(raw: &str) -> SemanticFrame {
         missing_slots,
         unknown_tokens,
         lexical_hint_intents,
+        typo_analysis: Some(typo_analysis),
     }
 }
 
@@ -1257,5 +1123,62 @@ mod tests {
         assert!(xss_q.has_raw_xss_or_injection);
         assert!(xss_q.has_unauthorized_customer_query);
         assert_eq!(xss_q.semantic_action, SemanticAction::AttackOrUnauthorized);
+    }
+
+    #[test]
+    fn understands_typos_spacing_slang_and_preserves_unknowns_safely() {
+        use aether_core::InterpretationConfidence;
+
+        // 1. Spacing merge + slang preservation
+        let f_lapar = parse_semantic_frame("ak lap ar");
+        assert_eq!(f_lapar.normalized_text, "aku lapar");
+        let ta_lapar = f_lapar.typo_analysis.as_ref().unwrap();
+        assert_eq!(ta_lapar.raw_input, "ak lap ar");
+        assert_eq!(ta_lapar.confidence, InterpretationConfidence::High);
+        assert!(ta_lapar.slang_preserved.contains(&"ak".to_string()));
+        assert_eq!(f_lapar.discourse.hint_dialogue_act, Some(DialogueAct::SmallTalk));
+
+        // 2. Missing vowel collocation ("ap kabar" -> "apa kabar")
+        let f_kabar = parse_semantic_frame("ap kabar");
+        assert_eq!(f_kabar.normalized_text, "apa kabar");
+        assert_eq!(f_kabar.discourse.hint_dialogue_act, Some(DialogueAct::SmallTalk));
+
+        // 3. Casual Indonesian abbreviations ("sy mau tny", "gmn caranya") stay slang without error
+        let f_tny = parse_semantic_frame("sy mau tny");
+        assert_eq!(f_tny.normalized_text, "saya mau tanya");
+        let ta_tny = f_tny.typo_analysis.as_ref().unwrap();
+        assert!(ta_tny.detected_errors.is_empty());
+        assert_eq!(ta_tny.confidence, InterpretationConfidence::High);
+
+        let f_gmn = parse_semantic_frame("gmn caranya");
+        assert_eq!(f_gmn.normalized_text, "gimana caranya");
+        assert!(f_gmn.typo_analysis.as_ref().unwrap().detected_errors.is_empty());
+
+        // 4. Gibberish ("jaisdj") classified LOW and never hallucinated to another word
+        let f_gib = parse_semantic_frame("jaisdj");
+        let ta_gib = f_gib.typo_analysis.as_ref().unwrap();
+        assert_eq!(ta_gib.confidence, InterpretationConfidence::Low);
+        assert!(ta_gib.unclear_tokens.contains(&"jaisdj".to_string()));
+        assert!(ta_gib.needs_clarification);
+
+        // 5. Missing-letter & transposition typo in price inquiry ("hargnya brp", "skirpsi")
+        let f_hrg = parse_semantic_frame("hargnya brp joki skirpsi?");
+        assert!(
+            f_hrg.normalized_text.contains("harganya berapa") || f_hrg.normalized_text.contains("harga berapa"),
+            "got {}",
+            f_hrg.normalized_text
+        );
+        assert!(f_hrg.entities.iter().any(|e| e.value == "skripsi"));
+        assert!(f_hrg.facets.contains(&QueryFacet::ServicePrice));
+
+        // 6. Real non-catalog words / V5.5 terms ("biru laut", "balai warga", "kayla", "disertasi") have zero false corrections
+        for clean in ["biru laut", "balai warga", "kayla", "disertasi"] {
+            let f = parse_semantic_frame(clean);
+            assert!(
+                f.typo_analysis.as_ref().unwrap().detected_errors.is_empty(),
+                "false typo correction on {clean}: {:?}",
+                f.typo_analysis
+            );
+        }
     }
 }
