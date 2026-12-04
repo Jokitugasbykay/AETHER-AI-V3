@@ -1693,6 +1693,7 @@ export function routeIntent(rawInput: string): RouteResult {
   // Disambiguate "aku ada tugas bahasa indonesia/inggris, admin bisa bantu?" -> layanan (not akademik!)
   if (
     !isEducationalFraming &&
+    (scores.konsultasi ?? 0) === 0 &&
     (/\b(ada tugas|tugas bahasa|bisa tolong bantu|bisa bantu)\b/i.test(normalizedText) ||
       (/\btugas\b/i.test(normalizedText) && /\b(bisa bantu|admin)\b/i.test(normalizedText))) &&
     (scores.harga ?? 0) === 0 &&
