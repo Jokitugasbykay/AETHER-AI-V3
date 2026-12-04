@@ -752,6 +752,10 @@ const INTENT_RULES: IntentRule[] = [
       p('lampirkan di sini', 2.8),
       p('saya kirim file', 3.2),
       p('kirim lampiran', 2.8),
+      p('kirim foto', 3.0),
+      p('upload foto', 3.0),
+      p('kirim gambar', 3.0),
+      p('kirim screenshot', 3.0),
     ],
   },
   {
@@ -1684,6 +1688,18 @@ export function routeIntent(rawInput: string): RouteResult {
       scores.akademik = 2.6;
       matchedKeywords.push('akademik:educational_framing_boost');
     }
+  }
+
+  // Disambiguate "aku ada tugas bahasa indonesia/inggris, admin bisa bantu?" -> layanan (not akademik!)
+  if (
+    !isEducationalFraming &&
+    (/\b(ada tugas|tugas bahasa|bisa tolong bantu|bisa bantu)\b/i.test(normalizedText) ||
+      (/\btugas\b/i.test(normalizedText) && /\b(bisa bantu|admin)\b/i.test(normalizedText))) &&
+    (scores.harga ?? 0) === 0 &&
+    (scores.kirim_file ?? 0) === 0
+  ) {
+    scores.layanan = Number(((scores.layanan ?? 0) + 4.0).toFixed(2));
+    matchedKeywords.push('layanan:tugas_help_request');
   }
 
   // Disambiguate service availability & scope details across all academic task types
