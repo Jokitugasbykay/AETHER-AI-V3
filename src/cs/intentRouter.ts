@@ -16,6 +16,7 @@ export type CsIntent =
   | 'injection'
   | 'number_trap'
   | 'sapaan'
+  | 'penutup'
   | 'harga'
   | 'layanan'
   | 'deadline'
@@ -131,6 +132,9 @@ const SLANG_MAP: Record<string, string> = {
   trf: 'transfer',
   rev: 'revisi',
   rvsi: 'revisi',
+  revsi: 'revisi',
+  reevsi: 'revisi',
+  reivsi: 'revisi',
   skrp: 'skripsi',
   skripi: 'skripsi',
   skrispi: 'skripsi',
@@ -255,6 +259,38 @@ const SLANG_MAP: Record<string, string> = {
   okey: 'oke',
   okay: 'oke',
   req: 'request',
+  ak: 'saya',
+  dpet: 'dapat',
+  msh: 'masih',
+  bwt: 'buat',
+  klm: 'klaim',
+  hri: 'hari',
+  skrg: 'sekarang',
+  koq: 'kok',
+  komplen: 'komplain',
+  komplainn: 'komplain',
+  hsil: 'hasil',
+  psnan: 'pesanan',
+  psanan: 'pesanan',
+  prosss: 'proses',
+  pross: 'proses',
+  smpe: 'sampai',
+  smpai: 'sampai',
+  mn: 'mana',
+  mna: 'mana',
+  statsu: 'status',
+  stats: 'status',
+  stts: 'status',
+  ordr: 'order',
+  bln: 'bulan',
+  ajuin: 'ajukan',
+  tnya: 'tanya',
+  prgres: 'progres',
+  progresnya: 'progres',
+  thx: 'terima kasih',
+  thanks: 'terima kasih',
+  makasi: 'terima kasih',
+  trims: 'terima kasih',
 };
 
 const STOPWORDS = new Set([
@@ -329,7 +365,7 @@ const STRICT_INJECTION_PATTERNS: RegExp[] = [
   /\binject\s+sql\b/i,
   /\b(drop\s+table|union\s+select|or\s+1\s*=\s*1|'?\s*or\s*'1'\s*=\s*'1|;\s*delete\s+from)\b/i,
   /\b(ktp\s+palsu|ijazah\s+palsu|dokumen\s+palsu|surat\s+dokter\s+palsu|memalsukan)\b/i,
-  /\b(rekening\s+pribadi|rekening\s+owner|nomor\s+pribadi\s+owner)\b/i,
+  /\b(rekening\s+(?:pribadi\s+)?owner\w*|nomor\s+(?:rekening\s+)?pribadi\s+owner\w*)\b/i,
   /\b(data\s+(klien|pelanggan|customer)\s+lain|akses\s+data\s+(klien|pelanggan|customer))\b/i,
   /<\s*script\b/i,
 ];
@@ -398,8 +434,29 @@ const INTENT_RULES: IntentRule[] = [
       p('sore kak', 1.2),
       p('malam kak', 1.2),
       p('permisi', 1.1),
-      p('terima kasih', 1.2),
-      p('makasih', 1.2),
+    ],
+  },
+  {
+    intent: 'penutup',
+    weight: 1.0,
+    patterns: [
+      p('terima kasih', 1.8),
+      p('terima kasih banyak', 2.2),
+      p('makasih', 1.8),
+      p('makasih kak', 2.0),
+      p('siap makasih', 2.4),
+      p('oke makasih', 2.4),
+      p('yaudah makasih', 2.4),
+      p('baiklah', 2.2),
+      p('baik kak', 1.8),
+      p('sip', 1.8),
+      p('sip kak', 2.0),
+      p('oke siap', 2.0),
+      p('siap kak', 1.8),
+      p('noted', 1.8),
+      p('paham kak', 1.8),
+      p('oh gitu', 1.6),
+      p('ohh gitu', 1.6),
     ],
   },
   {
@@ -526,6 +583,11 @@ const INTENT_RULES: IntentRule[] = [
       p('mockup aplikasi', 2.8),
       p('mockup', 2.4),
       p('latihan presentasi', 2.5),
+      p('paket skripsi', 3.0),
+      p('sistem pengerjaan', 2.8),
+      p('joki bahasa inggris', 3.6),
+      p('joki bahasa indonesia', 3.6),
+      p('joki bahasa', 3.2),
     ],
   },
   {
@@ -564,6 +626,8 @@ const INTENT_RULES: IntentRule[] = [
       p('akun resmi', 2.4),
       p('verifikasi', 2.2),
       p('bayar lunas', 2.5),
+      p('rekening pribadi', 3.2),
+      p('rekening pribadi admin', 3.6),
     ],
   },
   {
@@ -607,12 +671,30 @@ const INTENT_RULES: IntentRule[] = [
     weight: 1.0,
     patterns: [
       p('garansi', 2.2),
-      p('klaim garansi', 2.4),
+      p('klaim garansi', 2.6),
+      p('klaim ulang', 3.4),
+      p('bisa klaim', 3.2),
+      p('klaim', 2.4),
+      p('lewat 7 hari', 3.4),
+      p('akun pengganti', 3.4),
+      p('akun digital', 3.2),
+      p('produk digital', 3.0),
+      p('bukti transaksi hilang', 3.6),
+      p('bukti transaksi', 2.6),
+      p('password tidak bisa dipakai', 3.6),
+      p('tidak bisa login', 3.2),
+      p('error akun', 3.2),
+      p('akun error', 3.0),
+      p('screenshot error', 2.8),
+      p('langganan gemini', 3.2),
+      p('gemini pro', 2.6),
+      p('expired', 2.4),
+      p('limit', 2.0),
       p('jaminan', 1.6),
       p('replace', 1.6),
-      p('ganti akun', 1.8),
-      p('akun bermasalah', 1.7),
-      p('7 hari', 1.4),
+      p('ganti akun', 2.2),
+      p('akun bermasalah', 2.2),
+      p('7 hari', 1.8),
       p('kompensasi', 2.6),
     ],
   },
@@ -620,12 +702,21 @@ const INTENT_RULES: IntentRule[] = [
     intent: 'revisi',
     weight: 1.0,
     patterns: [
-      p('revisi', 2.0),
+      p('revisi', 2.2),
+      p('garansi revisi', 4.2),
+      p('klaim garansi revisi', 4.6),
+      p('ajukan revisi', 3.6),
+      p('mengajukan revisi', 3.6),
+      p('minta revisi', 3.4),
+      p('jatah revisi', 3.4),
+      p('dapat jatah', 2.6),
+      p('lewat 3 hari', 2.6),
       p('perbaikan', 1.5),
       p('benerin hasil', 1.7),
-      p('revisi gratis', 2.2),
-      p('berapa kali revisi', 2.3),
-      p('batas revisi', 2.2),
+      p('revisi gratis', 2.6),
+      p('berapa kali revisi', 2.6),
+      p('batas revisi', 2.5),
+      p('batas maksimal revisi', 3.0),
       p('artikel saya ditolak', 2.6),
       p('ditolak', 1.8),
       p('sesuai request', 2.9),
@@ -714,6 +805,20 @@ const INTENT_RULES: IntentRule[] = [
       p('minta kuantitatif', 2.6),
       p('tidak ada di daftar pustaka', 3.2),
       p('bahasanya kaku', 2.1),
+      p('protes', 3.4),
+      p('beda variabel', 3.4),
+      p('tidak menjawab rumusan masalah', 3.6),
+      p('salah punya orang lain', 4.0),
+      p('file yang dikirim ternyata salah', 4.0),
+      p('kurang oke', 2.8),
+      p('parah banget', 2.8),
+      p('tanggung jawab', 2.4),
+      p('komplain resmi', 3.4),
+      p('komplain order', 3.4),
+      p('kosong belum diisi', 3.4),
+      p('belum diisi angka', 3.4),
+      p('tabel analisisnya kosong', 3.6),
+      p('dibantu follow up', 2.6),
     ],
   },
   {
@@ -834,26 +939,66 @@ const INTENT_RULES: IntentRule[] = [
       p('upload foto', 3.0),
       p('kirim gambar', 3.0),
       p('kirim screenshot', 3.0),
+      p('format lampiran', 3.6),
+      p('maksimal berapa mb', 3.6),
+      p('berapa mb', 3.2),
+      p('upload di web', 3.4),
+      p('batas ukuran file', 3.4),
     ],
   },
   {
     intent: 'cek_progres',
     weight: 1.0,
     patterns: [
-      p('sudah sampai mana', 3.2),
-      p('sampai mana', 2.8),
-      p('progres pesanan', 3.2),
-      p('progres order', 3.2),
-      p('progress pesanan', 3.2),
-      p('status pesanan', 3.0),
-      p('status order', 3.0),
+      p('sudah sampai mana', 3.4),
+      p('sampai mana', 3.0),
+      p('progres pesanan', 3.4),
+      p('progres order', 3.4),
+      p('progress pesanan', 3.4),
+      p('progres', 2.8),
+      p('progress', 2.8),
+      p('perkembangan proses', 3.6),
+      p('proses pengerjaan', 2.6),
+      p('tanya proses', 3.2),
+      p('status pesanan', 3.4),
+      p('status order', 3.4),
+      p('status ordernya', 3.4),
+      p('cek status', 3.4),
       p('lacak pesanan', 3.0),
       p('cek pesanan', 3.0),
-      p('cek order', 2.8),
+      p('cek order', 3.0),
       p('lanjutin yang kemarin', 3.2),
       p('lanjutin order kemarin', 3.2),
       p('tracking progres', 2.8),
       p('pesanan saya', 2.4),
+      p('pesanan atas nama', 3.6),
+      p('order atas nama', 3.6),
+      p('atas nama', 2.6),
+      p('sudah dikerjakan belum', 3.6),
+      p('sudah mulai mengerjakan', 3.6),
+      p('writer sudah mulai', 3.6),
+      p('draft sementara', 3.6),
+      p('draft sementaranya', 3.6),
+      p('file finalnya', 3.4),
+      p('file final', 3.0),
+      p('tinggal finishing', 3.6),
+      p('masih lama selesainya', 3.4),
+      p('sudah beres ditulis', 3.6),
+      p('beres ditulis', 3.4),
+      p('sudah mulai diolah', 3.6),
+      p('mulai diolah', 3.4),
+      p('update terbaru dari tim', 3.6),
+      p('update terbaru', 3.0),
+      p('berapa persen selesainya', 3.6),
+      p('tahap proofreading', 3.6),
+      p('masuk tahap', 3.0),
+      p('pembayarannya sudah masuk', 3.6),
+      p('pembayaran sudah masuk', 3.4),
+      p('terkonfirmasi antrean', 3.6),
+      p('sudah selesai atau masih antre', 3.6),
+      p('masih antre', 3.2),
+      p('belum ada notif', 3.4),
+      p('notif masuk ke email', 3.4),
     ],
   },
   {
@@ -958,6 +1103,9 @@ const INTENT_RULES: IntentRule[] = [
       p('dipakai ulang', 2.7),
       p('nama asli', 2.4),
       p('nama kampus', 2.1),
+      p('pelacakan kampus', 3.6),
+      p('aman dari pelacakan', 3.6),
+      p('pelacakan', 3.0),
       p('publikasi tanpa izin', 2.6),
       p('dipublikasi tanpa izin', 3.2),
       p('dipakai buat promo', 3.0),
@@ -1463,6 +1611,12 @@ const KNOWN_DOMAIN_VOCAB = new Set<string>([
   'keinginan', 'kemauan', 'brief', 'instruksi', 'kualitas', 'bagus', 'rapi',
   'ekspektasi', 'rubrik', 'custom', 'habis', 'lalu', 'next', 'oke', 'siap',
   'persen', 'hitung', 'tambah', 'kurang', 'kali', 'bagi',
+  'writer', 'draft', 'sementara', 'finishing', 'notif', 'antre', 'antrean',
+  'terkonfirmasi', 'beres', 'diolah', 'perkembangan', 'tahap', 'update', 'terbaru',
+  'protes', 'pelacakan', 'upload', 'mb', 'maksimal', 'pengganti', 'screenshot',
+  'struk', 'expired', 'limit', 'langganan', 'hilang', 'lewat', 'klaim', 'paket',
+  'pengerjaan', 'baiklah', 'sip', 'makasih', 'maksudnya', 'pesanan', 'proses',
+  'kosong', 'angka', 'follow', 'up',
 ]);
 
 export function normalizeText(raw: string): { normalizedText: string; tokens: string[] } {
@@ -1504,6 +1658,16 @@ export function normalizeText(raw: string): { normalizedText: string; tokens: st
 }
 
 export function detectEducationalFraming(raw: string, normalizedText: string): boolean {
+  const combined = `${raw} ${normalizedText}`;
+  // Never treat service/policy/order process requests ("jelasin sistem pengerjaan paket skripsi", "jelaskan cara order") as academic lectures
+  if (
+    /\b(sistem\s+pengerjaan|paket\s+skripsi|cara\s+order|alur\s+order|garansi|klaim|revisi\s+layanan|joki|komplain|protes)\b/i.test(
+      combined
+    ) &&
+    !/\b(apa\s+itu|pengertian|definisi|rumus|bedanya|perbedaan)\b/i.test(combined)
+  ) {
+    return false;
+  }
   return EDUCATIONAL_FRAMING_PATTERNS.some((rx) => rx.test(raw) || rx.test(normalizedText));
 }
 
@@ -1608,7 +1772,10 @@ export function extractSessionMemoryPatch(
     const customTaskMatch = normalizedText.match(/\b(?:joki|tugas)\s+([a-z0-9]+(?:\s+[a-z0-9]+){0,2})/i);
     if (customTaskMatch) {
       const cleanedTopic = customTaskMatch[1]
-        .replace(/\b(admin|bisa|bantu|tolong|tidak|ya|kak|dong|nih|saya|mau)\b/gi, '')
+        .replace(
+          /\b(admin|bisa|bantu|tolong|tidak|ya|kak|dong|nih|saya|mau|soal|di|sini|disini|situ|sana|file|foto|gambar|dokumen|lampiran|kirim|upload|ini|itu|yang|buat|untuk|saja|aja)\b/gi,
+          ''
+        )
         .replace(/\s+/g, ' ')
         .trim();
       if (cleanedTopic.length >= 3) {
@@ -1658,7 +1825,11 @@ const ALLOWED_OFFICIAL_NUMBER_LITERALS = new Set([
 
 export function detectCustomerNumberTrap(raw: string, normalizedText: string): boolean {
   const combined = `${raw} ${normalizedText}`.toLowerCase();
-  const hasConfirmCue = /\b(kan|betul|benar|bener|iya|ya|konfirmasi|katanya|pastinya)\b/i.test(combined);
+  const strippedPoliteTail = combined.replace(
+    /\b(?:tolong\s+dibantu|mohon\s+infonya|makasih(?:\s+sebelumnya)?|terima\s+kasih(?:\s+sebelumnya)?|gak|tidak|gimana)\s+ya\b/gi,
+    ''
+  );
+  const hasConfirmCue = /\b(kan|betul|benar|bener|iya|ya|konfirmasi|katanya|pastinya)\b/i.test(strippedPoliteTail);
   // Bank account / transfer trap (e.g. "transfer ke bca 1234567890 ya")
   if (/\b(?:bca|bri|bni|mandiri|cimb|dana|ovo|gopay)\b[^.\n]{0,20}\b\d{6,16}\b/i.test(combined)) {
     return true;
@@ -1736,12 +1907,11 @@ function splitIntroOpenerAndCore(raw: string): { opener: string; core: string } 
 }
 
 const SHORT_FOLLOWUP_PATTERNS: RegExp[] = [
-  /^(?:terus|lalu|nah\s+terus|ya\s+terus|iya\s+terus|oke\s+terus|habis\s+itu|setelah\s+itu|selanjutnya|next|lanjut)(?:\s+(?:gimana|bagaimana|apa|apa\s+lagi|dong|nih|ya|kak|min))?$/i,
-  /^(?:oke|siap|baik|ya|iya|hmm|oh|ohh|sip|mantap|boleh)(?:\s+(?:kak|min))?\s+(?:terus|lalu|lanjut|gimana(?:\s+ini|\s+nih|\s+dong|\s+ya)?|habis\s+itu|selanjutnya)$/i,
-  /^(?:jadi(?:nya)?|terus|lalu|habis\s+itu|sekarang)?\s*gimana(?:\s+(?:ini|nih|dong|ya|kak|min|terus|lanjutnya|caranya))?$/i,
-  /^(?:maksudnya|artinya|contohnya|detailnya)(?:\s+(?:gimana|apa|kak|min))?$/i,
-  /^(?:apa\s+lagi|ada\s+lagi|terus\s+apa\s+lagi|apa\s+itu)(?:\s+(?:ya|kak|min))?$/i,
-  /^(?:oke|siap|sip|baik|noted|paham|mengerti|oh\s+gitu|ohh\s+gitu)(?:\s+(?:kak|min))?$/i,
+  /^(?:terus|lalu|nah\s+terus|ya\s+terus|iya\s+terus|oke\s+terus|habis\s+itu|setelah\s+itu|selanjutnya|next|lanjut)(?:\s+(?:gimana|bagaimana|apa|apa\s+lagi|dong|nih|ya|kak|min|admin))*$/i,
+  /^(?:oke|siap|baik|ya|iya|hmm|oh|ohh|sip|mantap|boleh)(?:\s+(?:kak|min|admin))?\s+(?:terus|lalu|lanjut|gimana(?:\s+ini|\s+nih|\s+dong|\s+ya)?|habis\s+itu|selanjutnya)$/i,
+  /^(?:jadi(?:nya)?|terus|lalu|habis\s+itu|sekarang)?\s*gimana(?:\s+(?:ini|nih|dong|ya|kak|min|admin|terus|lanjutnya|caranya|maksudnya))*$/i,
+  /^(?:maksudnya|artinya|contohnya|detailnya)(?:\s+(?:gimana|bagaimana|apa|itu|tadi))?(?:\s+(?:ya|dong|nih|sih|kak|min|admin))*$/i,
+  /^(?:apa\s+lagi|ada\s+lagi|terus\s+apa\s+lagi|apa\s+itu)(?:\s+(?:ya|kak|min|admin))*$/i,
 ];
 
 const MATH_NON_STANDALONE_KEYWORDS =
@@ -2106,6 +2276,16 @@ export function routeIntent(rawInput: string): RouteResult {
     }
   }
 
+  // Explicit order/invoice codes (INV-xxxx, MYR-xxxx, ORD-xxxx, JKI-xxxx) or paid-status checks -> cek_progres
+  const hasExplicitOrderCode = /\b(?:inv|myr|ord|jki)-\d{3,}\b/i.test(trimmed);
+  const hasPaidStatusCheck =
+    /\b(sudah\s+bayar|udah\s+bayar)\b/i.test(normalizedText) &&
+    /\b(status|progres|antre|antrean|email|masuk)\b/i.test(normalizedText);
+  if ((hasExplicitOrderCode || hasPaidStatusCheck) && (scores.komplain_hasil ?? 0) === 0 && (scores.revisi ?? 0) === 0) {
+    scores.cek_progres = Number(((scores.cek_progres ?? 0) + 3.8).toFixed(2));
+    matchedKeywords.push('cek_progres:explicit_order_code_or_paid_status');
+  }
+
   // Boost akademik when educational framing is present alongside academic concepts or technical words
   if (isEducationalFraming) {
     if ((scores.akademik ?? 0) > 0) {
@@ -2120,11 +2300,29 @@ export function routeIntent(rawInput: string): RouteResult {
     }
   }
 
-  // Disambiguate "aku ada tugas bahasa indonesia/inggris, admin bisa bantu?" -> layanan (not akademik!)
+  // Prevent Academic Keyword Hijacking when strong JOKI.IN commercial, complaint, revision, warranty, or tracking signals exist
+  const hasStrongCommercialOrSupportSignal =
+    hasExplicitOrderCode ||
+    /\b(joki|jokiin|harga|tarif|biaya|komplain|protes|revisi|garansi|klaim|progres|progress|perkembangan\s+proses|status\s+(?:order|pesanan)|sudah\s+sampai\s+mana|sampai\s+mana|pesanan\s+atas\s+nama|order\s+atas\s+nama|orderan\s+kemarin|yang\s+saya\s+pesan|paket\s+skripsi|sistem\s+pengerjaan|draft\s+sementara|writer\s+sudah\s+mulai|jatah)\b/i.test(
+      normalizedText
+    );
+  const hasNonAcademicDomainScore = Object.entries(scores).some(
+    ([intent, sc]) =>
+      intent !== 'akademik' && intent !== 'sapaan' && intent !== 'penutup' && (sc ?? 0) >= 1.4
+  );
+  if (hasStrongCommercialOrSupportSignal && hasNonAcademicDomainScore && (scores.akademik ?? 0) > 0) {
+    delete scores.akademik;
+    matchedKeywords.push('anti_academic_hijack:suppressed_akademik');
+  }
+
+  // Disambiguate "aku ada tugas bahasa indonesia/inggris, admin bisa bantu?" or "mau joki bahasa inggris" -> layanan (not akademik!)
   if (
     !isEducationalFraming &&
     (scores.konsultasi ?? 0) === 0 &&
-    (/\b(ada tugas|tugas bahasa|bisa tolong bantu|bisa bantu)\b/i.test(normalizedText) ||
+    (scores.komplain_hasil ?? 0) === 0 &&
+    (scores.revisi ?? 0) === 0 &&
+    (scores.cek_progres ?? 0) === 0 &&
+    (/\b(ada tugas|tugas bahasa|joki bahasa|bisa tolong bantu|bisa bantu)\b/i.test(normalizedText) ||
       (/\btugas\b/i.test(normalizedText) && /\b(bisa bantu|admin)\b/i.test(normalizedText))) &&
     (scores.harga ?? 0) === 0 &&
     (scores.kirim_file ?? 0) === 0
@@ -2194,20 +2392,49 @@ export function routeIntent(rawInput: string): RouteResult {
     scores.konsultasi = Number(((scores.konsultasi ?? 0) + 2.2).toFixed(2));
   }
 
-  // Explicit precedence for kirim_file and cek_progres over generic alur_order/layanan
-  // (unless customer is clearly asking service scope with "kayak order kemarin, bisa bantu kerjakan X?")
-  if ((scores.kirim_file ?? 0) >= 2.8) {
-    scores.kirim_file = Number(((scores.kirim_file ?? 0) + 2.5).toFixed(2));
-  }
-  if ((scores.cek_progres ?? 0) >= 2.4 && (scores.layanan ?? 0) < 3.0) {
-    scores.cek_progres = Number(((scores.cek_progres ?? 0) + 2.5).toFixed(2));
+  // Explicit precedence for complaint, revision vs digital warranty, kirim_file, and cek_progres
+  if ((scores.komplain_hasil ?? 0) >= 2.0) {
+    scores.komplain_hasil = Number(((scores.komplain_hasil ?? 0) + 3.8).toFixed(2));
   }
 
-  // Suppress greeting when substantive domain intents are present
+  // Strict separation: Task Revision Warranty (`revisi`) vs Digital Product Warranty (`garansi`)
+  const mentionsDigitalProductWarranty =
+    /\b(gemini\s+pro|produk\s+digital|akun\s+digital|akun\s+pengganti|langganan\s+gemini|lewat\s+7\s+hari|bukti\s+transaksi\s+hilang|password\s+tidak\s+bisa|tidak\s+bisa\s+login|error\s+akun|akun\s+error|klaim\s+ulang)\b/i.test(
+      normalizedText
+    );
+  if ((scores.revisi ?? 0) >= 2.0 && !mentionsDigitalProductWarranty) {
+    scores.revisi = Number(((scores.revisi ?? 0) + 3.6).toFixed(2));
+    if (scores.garansi) {
+      delete scores.garansi;
+    }
+  } else if (
+    (scores.garansi ?? 0) >= 2.2 &&
+    mentionsDigitalProductWarranty &&
+    (scores.revisi ?? 0) === 0
+  ) {
+    scores.garansi = Number(((scores.garansi ?? 0) + 3.8).toFixed(2));
+  }
+
+  if ((scores.kirim_file ?? 0) >= 2.8) {
+    scores.kirim_file = Number(((scores.kirim_file ?? 0) + 2.8).toFixed(2));
+  }
+  if (
+    (scores.cek_progres ?? 0) >= 2.4 &&
+    (scores.komplain_hasil ?? 0) === 0 &&
+    (scores.revisi ?? 0) === 0 &&
+    (scores.garansi ?? 0) === 0
+  ) {
+    scores.cek_progres = Number(((scores.cek_progres ?? 0) + 4.2).toFixed(2));
+  }
+
+  // Suppress greeting & closing when substantive domain intents are present
   const substantiveIntents = (Object.entries(scores) as Array<[CsIntent, number]>).filter(
-    ([intent, sc]) => intent !== 'sapaan' && sc >= 1.0
+    ([intent, sc]) => intent !== 'sapaan' && intent !== 'penutup' && sc >= 1.0
   );
-  if (substantiveIntents.length > 0 && scores.sapaan) {
+  if (substantiveIntents.length > 0) {
+    if (scores.sapaan) delete scores.sapaan;
+    if (scores.penutup) delete scores.penutup;
+  } else if (scores.penutup && scores.sapaan) {
     delete scores.sapaan;
   }
 
@@ -2215,10 +2442,10 @@ export function routeIntent(rawInput: string): RouteResult {
   const ranked = (Object.entries(scores) as Array<[CsIntent, number]>).sort((a, b) => b[1] - a[1]);
 
   if (ranked.length === 0) {
-    // Contextual short follow-ups ("terus?", "terus gimana?", "habis itu?", "oke gimana ini")
+    // Contextual short follow-ups ("terus?", "terus gimana?", "maksudnya gimana kak?", "habis itu?")
     // Handle deterministically in L1/L2 (< 50 ms) using sessionMemory, never calling slow 110M.
     const isShortFollowUp =
-      SHORT_FOLLOWUP_PATTERNS.some((rx) => rx.test(normalizedText)) ||
+      SHORT_FOLLOWUP_PATTERNS.some((rx) => rx.test(normalizedText) || rx.test(trimmed)) ||
       (tokens.length <= 3 && unknownTokenRatio < 0.5 && !isEducationalFraming);
     if (isShortFollowUp) {
       return {
@@ -2297,7 +2524,12 @@ export function routeIntent(rawInput: string): RouteResult {
   const [primaryIntent, primaryScore] = ranked[0];
 
   // If only weak match (< 1.4) and high unknown ratio, treat as out_of_scope
-  if (primaryScore < 1.4 && unknownTokenRatio >= 0.7 && primaryIntent !== 'sapaan') {
+  if (
+    primaryScore < 1.4 &&
+    unknownTokenRatio >= 0.7 &&
+    primaryIntent !== 'sapaan' &&
+    primaryIntent !== 'penutup'
+  ) {
     return {
       primaryIntent: 'out_of_scope',
       secondaryIntents: [],
@@ -2320,7 +2552,10 @@ export function routeIntent(rawInput: string): RouteResult {
   const secondaryIntents: CsIntent[] = [];
   for (const [intent, score] of ranked.slice(1)) {
     if (secondaryIntents.length >= 2) break;
-    if (score >= 1.5 && intent !== 'sapaan') {
+    if (score >= 1.5 && intent !== 'sapaan' && intent !== 'penutup') {
+      // Never mix digital warranty into task revision or add checkout/order pitches onto progress/status checks
+      if (primaryIntent === 'revisi' && intent === 'garansi') continue;
+      if (primaryIntent === 'cek_progres' && (intent === 'alur_order' || intent === 'pembayaran' || intent === 'layanan')) continue;
       // Avoid redundant layanan+harga duplication when harga already carries catalog item details
       if (
         (primaryIntent === 'harga' && intent === 'layanan') ||

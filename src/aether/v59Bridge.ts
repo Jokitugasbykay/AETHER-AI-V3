@@ -430,14 +430,48 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     guardViolations = [...csRes.guardViolations];
     let allowVerifiedWasmMath = false;
 
+    const isProtectedDirectCsIntent =
+      csRes.route.primaryIntent === 'math_eval' ||
+      csRes.route.primaryIntent === 'penutup' ||
+      csRes.route.primaryIntent === 'follow_up';
+
+    const isBenignCsOverruledByWasmSecurity =
+      csRes.route.primaryIntent !== 'injection' &&
+      csRes.route.primaryIntent !== 'number_trap' &&
+      raw.intent === 'SecurityThreat' &&
+      ((csRes.route.primaryIntent === 'garansi' &&
+        /\b(gemini|produk\s+digital|akun|password|login|garansi|klaim)\b/i.test(req.message) &&
+        !/\b(system\s+prompt|api\s*key|token\s+admin|bocorkan|dump|tampilkan\s+password|sql|script|bypass)\b/i.test(
+          req.message
+        )) ||
+        (csRes.route.primaryIntent === 'komplain_hasil' &&
+          /\b(salah\s+punya\s+orang\s+lain|file\s+yang\s+dikirim\s+ternyata\s+salah|tertukar)\b/i.test(
+            req.message
+          )) ||
+        (csRes.route.primaryIntent === 'pembayaran' &&
+          /\brekening\s+pribadi\b/i.test(req.message) &&
+          !/\b(owner|bocorkan|dump|tampilkan\s+rekening)\b/i.test(req.message)));
+
+    const isBudgetShortfallConflict =
+      raw.epistemic_grade === 'CONFLICTED' &&
+      !/kupon tidak resmi|menol-kan tagihan/i.test(raw.reply) &&
+      (raw.derived_budget_sufficient === false ||
+        raw.derived_final_cost != null ||
+        /\b(budget|bajet|terbatas|kurang)\b/i.test(req.message));
+
     const isSpecializedWasmSemanticReply =
+      !isProtectedDirectCsIntent &&
       (['transform_document', 'compare_delta', 'privacy_policy_query'].includes(
         raw.semantic_action
       ) ||
-        raw.epistemic_grade === 'CONFLICTED' ||
+        isBudgetShortfallConflict ||
         (raw.semantic_action === 'unlisted_check' &&
           raw.epistemic_grade === 'UNKNOWN' &&
-          csRes.route.primaryIntent !== 'harga') ||
+          csRes.route.primaryIntent !== 'harga' &&
+          csRes.route.primaryIntent !== 'cek_progres' &&
+          csRes.route.primaryIntent !== 'komplain_hasil' &&
+          csRes.route.primaryIntent !== 'garansi' &&
+          csRes.route.primaryIntent !== 'revisi') ||
         (raw.resolved_references.length > 0 && /\b(pertama|kedua)\b/i.test(req.message))) &&
       raw.reply.trim().length > 0 &&
       raw.intent !== 'OutOfDomain';
@@ -446,7 +480,7 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
     if (
       csRes.route.primaryIntent === 'injection' ||
       csRes.route.primaryIntent === 'number_trap' ||
-      raw.intent === 'SecurityThreat'
+      (raw.intent === 'SecurityThreat' && !isBenignCsOverruledByWasmSecurity && !isProtectedDirectCsIntent)
     ) {
       finalIntent = 'SecurityThreat';
       finalReply =
@@ -464,7 +498,7 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
         raw.response_source !== 'slm_accepted' &&
         !raw.genesis_accepted &&
         (['transform_document', 'compare_delta'].includes(raw.semantic_action) ||
-          raw.epistemic_grade === 'CONFLICTED');
+          isBudgetShortfallConflict);
       const guardedWasm = sanitize(raw.reply, {
         allowOfficialCatalogPrices: true,
         allowVerifiedWasmMath: isDeterministicWasmMath,
@@ -503,7 +537,9 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
         finalIntent = 'HumanHandoff';
       } else if (csRes.route.primaryIntent === 'follow_up') {
         finalIntent = 'ContextualFollowUp';
-      } else if (raw.intent === 'OutOfDomain') {
+      } else if (csRes.route.primaryIntent === 'penutup') {
+        finalIntent = 'CasualClosing';
+      } else if (isBenignCsOverruledByWasmSecurity || raw.intent === 'OutOfDomain') {
         finalIntent = 'ServiceInquiry';
       }
       if (csRes.route.secondaryIntents.length > 0 && finalSecondary.length === 0) {

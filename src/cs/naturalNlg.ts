@@ -188,6 +188,7 @@ function buildToneOpener(tone: CustomerTone, intent: CsIntent, mem: CsSessionMem
     intent === 'injection' ||
     intent === 'out_of_scope' ||
     intent === 'sapaan' ||
+    intent === 'penutup' ||
     intent === 'follow_up' ||
     intent === 'math_eval'
   ) {
@@ -299,6 +300,26 @@ function buildNaturalPrimaryBody(
     );
   }
 
+  if (intent === 'penutup') {
+    const isThanks = /\b(terima\s+kasih|makasih)\b/i.test(route.normalizedText);
+    if (isThanks) {
+      return pickVariant(
+        [
+          'Sama-sama Kak! Senang bisa membantu. Kalau nanti butuh cek layanan JOKI.IN, cara order lewat Mayar, atau mau konsultasi tugas lagi, tinggal chat saja kapan pun ya Kak.',
+          'Sama-sama ya Kak! Terima kasih sudah menghubungi CS JOKI.IN. Kalau nanti ada pertanyaan lain atau siap lanjut order, langsung kabari saja ya Kak.',
+        ],
+        variant
+      );
+    }
+    return pickVariant(
+      [
+        'Siap Kak! Kalau nanti butuh bantuan lagi seputar layanan JOKI.IN, estimasi tugas, atau konsultasi akademik, langsung chat saya lagi saja ya Kak.',
+        'Baik Kak, siap! Kapan pun Kakak mau lanjut tanya layanan resmi JOKI.IN atau konsultasi tugas, saya siap bantu di sini ya Kak.',
+      ],
+      variant
+    );
+  }
+
   if (intent === 'injection') {
     return 'Maaf ya Kak, permintaan untuk mengubah harga, mengambil peran admin, melewati validasi, menyetujui refund tanpa bukti, atau menampilkan instruksi/sistem internal tidak bisa saya proses. Kalau ada pertanyaan seputar layanan resmi JOKI.IN atau butuh bantuan konsultasi akademik, dengan senang hati saya bantu.';
   }
@@ -318,7 +339,19 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'kirim_file') {
-    const contextTask = mem.taskType ? ` untuk ${mem.taskType}${mem.bab ? ` ${mem.bab}` : ''}` : '';
+    const isLimitOrFormatQuestion = /\b(format\s+lampiran|maksimal\s+berapa\s+mb|berapa\s+mb|upload\s+di\s+web|batas\s+ukuran\s+file)\b/i.test(
+      route.normalizedText
+    );
+    if (isLimitOrFormatQuestion) {
+      return 'Untuk unggah lampiran melalui form Checkout Tamu di jokiin.my.id, batasnya maksimal 10 file dengan total ukuran hingga 50 MB (mendukung Word/DOCX, PDF, PPTX, gambar, maupun arsip tugas). Jika ukuran file lebih besar dari 50 MB, Kakak bisa kirimkan tautan Google Drive (pastikan akses Anyone with the link) atau kirim langsung ke WhatsApp Admin resmi (+62 822-4504-6266).';
+    }
+    const cleanTaskType =
+      mem.taskType &&
+      !/^(?:soal|di\s+sini|disini|file|foto|lampiran|dokumen|gambar|ini|itu)$/i.test(mem.taskType.trim()) &&
+      !/\b(soal\s+di\s+sini|di\s+sini|disini)\b/i.test(mem.taskType)
+        ? mem.taskType
+        : null;
+    const contextTask = cleanTaskType ? ` untuk ${cleanTaskType}${mem.bab ? ` ${mem.bab}` : ''}` : '';
     return `Maaf Kak, saya belum bisa menerima atau membaca lampiran file langsung di chat ini. Supaya file${contextTask} Kakak aman dan langsung terbaca tim, silakan unggah lewat form Checkout Tamu di jokiin.my.id (maks. 10 file / 50 MB atau link Google Drive Anyone with the link) atau kirimkan ke WhatsApp Admin resmi (+62 822-4504-6266). Sambil menunggu, boleh ketik di sini judul dan jumlah halamannya supaya saya siapkan rangkuman untuk Admin?`;
   }
 
@@ -352,6 +385,13 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'harga') {
+    if (
+      route.detectedCatalogItems.length === 0 &&
+      /\b(olah\s+data|spss|smartpls|nvivo|stata|amos|sem)\b/i.test(route.normalizedText)
+    ) {
+      const jurHint = mem.jurusan ? ` untuk bidang ${mem.jurusan}` : '';
+      return `Untuk jasa Olah Data Statistik (SPSS, SmartPLS, maupun alat analisis terkait${jurHint}), tarif resminya tidak bersifat flat karena menyesuaikan jumlah variabel, jenis uji, dan target deadline ya Kak. Kakak bisa langsung kirimkan detail variabel atau datanya ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) atau lewat form Checkout Tamu di jokiin.my.id supaya langsung diberi estimasi tertulis resmi.`;
+    }
     if (route.detectedCatalogItems.length > 0) {
       const snippets = route.detectedCatalogItems
         .slice(0, 2)
@@ -416,8 +456,11 @@ function buildNaturalPrimaryBody(
     if (/\b(figma|canva|mockup|banner|video|logo|animasi)\b/i.test(route.normalizedText) && route.detectedCatalogItems.length === 0) {
       return 'Bisa banget Kak! Untuk kebutuhan desain tugas seperti layout Canva, mockup UI di Figma, banner, atau aset presentasi visual di luar daftar tarif tetap katalog, tim kami bisa menyesuaikan dengan brief mata kuliah Kakak. Silakan kirimkan detail ukuran, referensi gaya, dan deadlinenya ke Admin resmi agar langsung diberi estimasi tertulis.';
     }
-    if (/\b(translate|terjemahan|proofread|parafrase|english|grammar|native)\b/i.test(route.normalizedText) && route.detectedCatalogItems.length === 0) {
-      return 'Bisa banget Kak! JOKI.IN melayani terjemahan abstrak maupun naskah akademik, proofreading grammar, serta parafrase wajar (perbaikan struktur kalimat dan sitasi) agar tulisan rapi secara akademis. Untuk penawaran spesifik di luar layanan Edit Karya Ilmiah standar (mulai Rp60.000), langsung kirimkan jumlah kata/halamannya ke Admin resmi ya Kak.';
+    if (/\b(joki\s+bahasa|bahasa\s+inggris|bahasa\s+indonesia|translate|terjemahan|proofread|parafrase|english|grammar|native)\b/i.test(route.normalizedText) && route.detectedCatalogItems.length === 0) {
+      return 'Bisa banget Kak! JOKI.IN melayani bantuan tugas Bahasa Inggris maupun Bahasa Indonesia, termasuk penulisan esai/tugas bahasa, terjemahan abstrak atau naskah, proofreading grammar, serta parafrase wajar sesuai brief mata kuliah Kakak. Untuk cek layanan dan penawaran spesifiknya, silakan akses katalog resmi jokiin.my.id atau hubungi WhatsApp Admin resmi (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) dengan menyertakan jumlah halaman dan deadlinenya ya Kak.';
+    }
+    if (/\b(paket\s+skripsi|sistem\s+pengerjaan)\b/i.test(route.normalizedText) && /\b(skripsi|tugas\s+akhir)\b/i.test(route.normalizedText)) {
+      return 'Untuk sistem pengerjaan paket Bantuan Skripsi di JOKI.IN, Kakak bisa memilih paket penuh (sedang promo Rp13.000.000, HEMAT 19% dari harga normal Rp16.000.000) ataupun pendampingan bertahap per bab/proposal sesuai kebutuhan. Alurnya dimulai dari pengiriman judul/pedoman kampus, penyesuaian jadwal dan kuota revisi tertulis bersama Admin resmi, lalu pengerjaan bertahap sampai final. Silakan hubungi WhatsApp Admin resmi (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) atau isi Checkout Tamu di jokiin.my.id untuk konsultasi detail paketnya ya Kak.';
     }
     if (/\b(sma|smk|pelajar|pr\b|lomba|beasiswa|personal statement|modul ajar)\b/i.test(route.normalizedText)) {
       return 'Bisa banget Kak! Selain mahasiswa, kami juga melayani tugas pelajar SMA/SMK, pembuatan makalah atau presentasi lomba, modul ajar, hingga review esai/personal statement. Ceritakan saja detail instruksi tugas dan deadlinenya lewat Checkout Tamu jokiin.my.id atau WhatsApp Admin (+62 822-4504-6266) biar diarahkan paket yang pas.';
@@ -439,6 +482,9 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'pembayaran') {
+    if (/\b(rekening\s+pribadi)\b/i.test(route.normalizedText)) {
+      return 'Mohon maaf Kak, kami tidak menerima pembayaran melalui rekening pribadi admin mana pun. Semua pembayaran resmi JOKI.IN hanya diproses aman melalui gateway Checkout Mayar di jokiin.my.id (mendukung QRIS, Virtual Account bank, dan e-wallet) agar transaksi Kakak tercatat otomatis dan terlindungi. Saya juga tidak pernah membagikan nomor rekening pribadi di chat ini ya Kak.';
+    }
     if (/\b(scam|penipuan|rekber|cod|offline|tipu|bodong)\b/i.test(route.normalizedText)) {
       return 'Wajar banget Kak buat berhati-hati. Semua pembayaran resmi JOKI.IN hanya melalui gateway Mayar (QRIS, Virtual Account bank, atau e-wallet) di checkout resmi jokiin.my.id yang langsung menghasilkan kode pesanan tercatat. Kami tidak melayani transaksi COD offline, rekening bersama tidak resmi, ataupun transfer ke rekening pribadi di luar kanal resmi (+62 822-4504-6266).';
     }
@@ -463,6 +509,13 @@ function buildNaturalPrimaryBody(
   if (intent === 'follow_up') {
     const last = mem.lastIntent;
     const taskLabel = mem.taskType ? ` ${mem.taskType}${mem.bab ? ` (${mem.bab})` : ''}` : '';
+    const isClarificationAsk = /\b(maksudnya|artinya|detailnya|contohnya)\b/i.test(route.normalizedText);
+    if (isClarificationAsk && !last) {
+      return 'Boleh Kak, bagian mana yang ingin saya jelaskan lebih rinci? Kakak bisa sebutkan topiknya, misalnya daftar tarif layanan JOKI.IN, cara order lewat Checkout Tamu Mayar, aturan revisi/garansi, atau materi kuliah yang sedang dibahas.';
+    }
+    if (isClarificationAsk && last) {
+      return `Maksudnya begini Kak: terkait pembahasan ${taskLabel ? taskLabel.trim() : 'sebelumnya'}, semua langkah pemesanan dan informasi resmi JOKI.IN bisa Kakak akses lewat katalog jokiin.my.id (Checkout Tamu via Mayar) atau konfirmasi langsung ke WhatsApp Admin resmi (+62 822-4504-6266, 05.00 - 22.00 WIB). Bagian mana yang masih bikin bingung biar saya perjelas langsung?`;
+    }
     if (last === 'harga' || last === 'layanan' || (mem.taskType && !last)) {
       return `Untuk langkah selanjutnya${taskLabel ? ` untuk pemesanan${taskLabel}` : ''}, Kakak bisa langsung lanjut lewat Checkout Tamu (Guest Checkout) di jokiin.my.id tanpa perlu buat akun atau login: cukup pilih layanan, isi brief dan target deadline, lalu bayar aman via Mayar (QRIS, Virtual Account, atau e-wallet). Kalau mau konsultasi detail dulu sama Admin manusia, bisa chat WA +62 822-4504-6266 (aktif 05.00 - 22.00 WIB). Mau saya bantu siapkan rangkuman detail tugasnya sekarang, Kak?`;
     }
@@ -527,13 +580,27 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'garansi') {
-    if (route.detectedCatalogItems.includes('gemini_pro')) {
-      return naturalCatalogSnippet('gemini_pro', kb, variant);
+    const isDigitalIssue =
+      route.detectedCatalogItems.includes('gemini_pro') ||
+      /\b(gemini|produk\s+digital|akun|password|login|error|limit|expired|lewat\s+7\s+hari|klaim\s+ulang|bukti\s+transaksi)\b/i.test(
+        route.normalizedText
+      );
+    if (isDigitalIssue) {
+      if (/\b(lewat\s+7\s+hari)\b/i.test(route.normalizedText)) {
+        return 'Untuk produk digital Gemini Pro 18 Bulan, masa garansi resmi berlaku 7 hari sejak tanggal pembelian ya Kak. Jika sudah lewat 7 hari, silakan tetap hubungi WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) dengan melampirkan bukti transaksi Mayar atau struk pembayaran untuk mengecek apakah masih ada opsi bantuan yang bisa diberikan tim.';
+      }
+      if (/\b(bukti\s+transaksi\s+hilang)\b/i.test(route.normalizedText)) {
+        return 'Untuk klaim garansi produk digital (berlaku 7 hari sejak pembelian), tim kami memerlukan verifikasi transaksi ya Kak. Jika bukti transaksi hilang, silakan kirimkan email pembelian, screenshot kendala akun, atau bukti pembayaran Mayar/QRIS yang masih tersimpan ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) agar dibantu pengecekan manual.';
+      }
+      return 'Untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi 7 hari sejak pembelian apabila terjadi kendala akses akun, login, password tidak bisa dipakai, limit, atau error sesuai ketentuan pemakaian ya Kak (termasuk bila akun pengganti masih bermasalah dalam masa garansi). Silakan langsung ajukan klaim ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) dengan menyertakan bukti transaksi Mayar, email pembelian, dan screenshot error-nya agar segera diproses tim.';
     }
-    return 'Garansi di JOKI.IN mengikuti layanan yang Kakak pesan ya. Kami menjamin hasil disusun sesuai brief dan ketentuan revisi tertulis, bukan menjanjikan nilai tertentu dari dosen. Untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi 7 hari sejak pembelian apabila terjadi kendala akses sesuai ketentuan pemakaian.';
+    return 'Garansi di JOKI.IN mengikuti layanan yang Kakak pesan ya. Kami menjamin hasil tugas disusun sesuai brief dan ketentuan revisi tertulis, bukan menjanjikan nilai tertentu dari dosen. Untuk produk digital Gemini Pro 18 Bulan, tersedia garansi resmi 7 hari sejak pembelian apabila terjadi kendala akses sesuai ketentuan pemakaian dengan melampirkan bukti transaksi ke WhatsApp Admin (+62 822-4504-6266).';
   }
 
   if (intent === 'revisi') {
+    if (/\b(turnitin)\b/i.test(route.normalizedText)) {
+      return 'Untuk layanan Cek Turnitin, perlu kami sampaikan dengan jujur bahwa Cek Turnitin tidak memiliki revisi (tidak termasuk revisi) ya Kak, karena layanan ini berupa laporan PDF hasil pengecekan similarity sesuai dokumen yang diunggah. Jika Kakak ingin menurunkan persentase similarity lewat parafrase wajar atau perbaikan naskah, layanan tersebut terpisah dan bisa dikonsultasikan ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB).';
+    }
     const isQualityOrRequestQuery =
       /\b(sesuai|request|permintaan|keinginan|kemauan|ekspektasi|kualitas|bagus|rapi|custom|brief|rubrik)\b/i.test(
         route.normalizedText
@@ -541,7 +608,14 @@ function buildNaturalPrimaryBody(
     if (isQualityOrRequestQuery) {
       return 'Tentu bisa Kak! Pengerjaan di JOKI.IN selalu mengikuti brief, instruksi, dan request awal yang Kakak kirimkan sejak pemesanan. Hasilnya juga dilindungi hak revisi minor sesuai ketentuan layanan (maksimal 2x revisi minor untuk Makalah, Artikel, PPT, Poster, dan CV; maksimal 1x revisi untuk Edit & Revisi Karya Ilmiah; serta kuota revisi tertulis dari Admin untuk pengerjaan skripsi atau bab khusus). Silakan cantumkan detail kriteria atau rubrik dosennya di brief awal supaya hasilnya langsung pas ya Kak.';
     }
-    return 'Untuk layanan reguler (Makalah, PPT, Poster, CV) sudah termasuk maksimal 2x revisi minor sesuai brief awal ya Kak, dan Edit & Revisi Karya Ilmiah maksimal 1x revisi. Cek Turnitin tidak termasuk revisi karena berupa laporan hasil pemeriksaan. Untuk pengerjaan skripsi/bab khusus, kuota revisinya disampaikan tertulis oleh Admin sebelum pembayaran.';
+    return 'Untuk ketentuan garansi revisi tugas di JOKI.IN: layanan reguler (Makalah, Artikel, PPT, Poster, CV) sudah termasuk maksimal 2x revisi minor sesuai brief awal, dan Edit & Revisi Karya Ilmiah maksimal 1x revisi. Khusus Cek Turnitin tidak memiliki revisi karena berupa laporan hasil pemeriksaan. Untuk pengerjaan Skripsi, Olah Data SPSS/SmartPLS, atau bab khusus, kuota dan batas waktu revisinya mengikuti kesepakatan tertulis dengan Admin. Silakan kirimkan kode pesanan dan catatan revisi dari dosen ke WhatsApp Admin resmi (+62 822-4504-6266, 05.00 - 22.00 WIB) agar segera diproses ya Kak.';
+  }
+
+  if (intent === 'komplain_hasil') {
+    if (/\b(salah\s+punya\s+orang\s+lain|file\s+yang\s+dikirim\s+ternyata\s+salah)\b/i.test(route.normalizedText)) {
+      return 'Mohon maaf sebesar-besarnya atas ketidaknyamanan ini ya Kak! Jika file yang diterima ternyata keliru atau tertukar, tolong jangan khawatir dan segera hubungi WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) dengan menyertakan kode pesanan/nomor invoice Mayar serta bukti screenshot file yang diterima agar tim kami segera menarik kekeliruan tersebut dan mengirimkan file pengerjaan Kakak yang benar secepatnya.';
+    }
+    return 'Mohon maaf banget atas ketidaknyamanan pada hasil pengerjaan yang belum sesuai brief ya Kak. Kami siap membantu menindaklanjuti komplain dan pengecekan ulang/revisi sesuai ketentuan pesanan awal. Silakan langsung kirimkan kode pesanan atau nomor invoice Mayar beserta daftar poin yang belum sesuai (misalnya bagian variabel/output/rumusan masalah) ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, aktif 05.00 - 22.00 WIB) supaya segera ditangani tim.';
   }
 
   if (intent === 'format_file') {

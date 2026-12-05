@@ -243,6 +243,7 @@ export async function respondCsJokiin(
   // L2 Deterministic Commercial / Policy / Consultation Answers (with Natural Multi-Intent Synthesis)
   const deterministicL2Intents = new Set<CsIntent>([
     'sapaan',
+    'penutup',
     'harga',
     'layanan',
     'deadline',

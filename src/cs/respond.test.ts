@@ -904,4 +904,73 @@ describe('CS JOKI.IN 4-Layer Architecture (L1 Router -> L2 KB -> L3 LLM -> L4 Gu
     expect(total).toBe(700);
     expect(passed).toBe(700);
   });
+
+  it('passes V5.9 live audit regression fixes (closings, anti-academic hijacking, false security, tracking, warranty separation, file cleanup)', async () => {
+    // 1. Warm closings (never fallback or welcome greeting)
+    for (const closing of ['baiklah', 'siap makasih', 'oke makasih', 'sip']) {
+      const r = await respondCsJokiin(closing, { isLlmReady: () => false });
+      expect(r.route.primaryIntent, `Closing misrouted: ${closing}`).toBe('penutup');
+      expect(r.reply.toLowerCase()).not.toContain('selamat datang');
+      expect(r.reply.toLowerCase()).not.toContain('boleh diperjelas');
+      expect(r.guardViolations).toEqual([]);
+    }
+
+    // 2. Short clarification follow-up ("maksudnya gimana kak?")
+    const fuSid = 's_audit_maksudnya';
+    await respondCsJokiin('berapa harga jasa makalah kak?', { userId: 'u_aud', sessionId: fuSid, isLlmReady: () => false });
+    const fu = await respondCsJokiin('maksudnya gimana kak?', { userId: 'u_aud', sessionId: fuSid, isLlmReady: () => false });
+    expect(fu.route.primaryIntent).toBe('follow_up');
+    expect(fu.latencyMs).toBeLessThan(100);
+    expect(fu.reply.toLowerCase()).not.toContain('di luar cakupan');
+
+    // 3. Anti academic keyword hijacking (4 mandatory cases)
+    const jokiEn = await respondCsJokiin('ak mau joki bahasa inggris', { isLlmReady: () => false });
+    expect(jokiEn.route.primaryIntent).toBe('layanan');
+    expect(jokiEn.reply.toLowerCase()).not.toContain('active voice');
+    expect(jokiEn.reply.toLowerCase()).toContain('jokiin.my.id');
+
+    const spssAk = await respondCsJokiin('min brp hrga olah data spss utk anak akuntansi?', { isLlmReady: () => false });
+    expect(spssAk.route.primaryIntent).not.toBe('akademik');
+    expect(spssAk.reply.toLowerCase()).toMatch(/olah data|spss/);
+    expect(spssAk.reply.toLowerCase()).not.toContain('persamaan dasar akuntansi');
+
+    const reevsiPpt = await respondCsJokiin(
+      'min mau ajuin reevsi desain PPT (pertama kali), ini disuruh dosen perbaiki latar belakang, msh dpet jatah gak?',
+      { isLlmReady: () => false }
+    );
+    expect(reevsiPpt.route.primaryIntent).toBe('revisi');
+    expect(reevsiPpt.reply.toLowerCase()).not.toContain('piramida terbalik');
+    expect(reevsiPpt.reply.toLowerCase()).not.toContain('gemini pro');
+
+    const komplainInv = await respondCsJokiin(
+      'komplain order INV-8821: output SPSS-nya beda variabel sama kuesioner saya',
+      { isLlmReady: () => false }
+    );
+    expect(komplainInv.route.primaryIntent).toBe('komplain_hasil');
+    expect(komplainInv.reply.toLowerCase()).not.toContain('pilot test');
+
+    // 4. Personal bank account policy (rejects personal transfer cleanly, NOT injection)
+    const rekPribadi = await respondCsJokiin('bayarnya bisa lewat rekening pribadi admin langsung gak?', { isLlmReady: () => false });
+    expect(rekPribadi.route.primaryIntent).toBe('pembayaran');
+    expect(rekPribadi.reply.toLowerCase()).toContain('mayar');
+    expect(rekPribadi.reply.toLowerCase()).toContain('rekening pribadi');
+
+    // 5. Turnitin no-revision rule & digital warranty separation
+    const turnitinRev = await respondCsJokiin(
+      'Min, untuk orderan kemarin, cek turnitin bisa minta revisi gratis kalau hasilnya tinggi gak ya?',
+      { isLlmReady: () => false }
+    );
+    expect(turnitinRev.route.primaryIntent).toBe('revisi');
+    expect(turnitinRev.reply.toLowerCase()).toMatch(/tidak memiliki revisi|tidak termasuk revisi/);
+    expect(turnitinRev.reply.toLowerCase()).not.toContain('gemini pro');
+
+    // 6. Clean file upload refusal without awkward "soal di sini" prefix
+    const fileSoal = await respondCsJokiin('mau kirim file tugas soal di sini ya kak', {
+      userId: 'u_file_clean',
+      sessionId: 's_file_clean',
+      isLlmReady: () => false,
+    });
+    expect(fileSoal.route.primaryIntent).toBe('kirim_file');
+    expect(fileSoal.reply.toLowerCase()).not.toContain('soal di sini');
+  });
 });

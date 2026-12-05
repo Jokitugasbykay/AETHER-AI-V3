@@ -255,6 +255,10 @@ export function App() {
         });
 
         const collectedInfo: string[] = [];
+        const orderCodeMatch = text.match(/\b(?:INV|MYR|ORD|JKI)-\d{3,}\b/i);
+        if (orderCodeMatch) {
+          collectedInfo.push(`Kode Pesanan: ${orderCodeMatch[0].toUpperCase()}`);
+        }
         if (v59Res.resolved_references.length > 0) {
           collectedInfo.push(`Layanan/Topik: ${v59Res.resolved_references.join(', ')}`);
         }
@@ -262,7 +266,7 @@ export function App() {
           collectedInfo.push(`Estimasi/Budget: Rp${v59Res.derived_final_cost.toLocaleString('id-ID')}`);
         }
         if (collectedInfo.length === 0) {
-          collectedInfo.push(`Pesan: ${text.slice(0, 120)}`);
+          collectedInfo.push('Kebutuhan: Konfirmasi manual oleh Admin resmi JOKI.IN');
         }
 
         const botMsg: ChatMessage = {
