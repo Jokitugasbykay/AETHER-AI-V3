@@ -67,7 +67,8 @@ export function updateCsSessionMemory(
   const skipContextMutation =
     route.primaryIntent === 'injection' ||
     route.primaryIntent === 'number_trap' ||
-    route.primaryIntent === 'out_of_scope';
+    route.primaryIntent === 'out_of_scope' ||
+    route.primaryIntent === 'math_eval';
   if (!skipContextMutation) {
     if (route.memoryPatch.jurusan) mem.jurusan = route.memoryPatch.jurusan;
     if (route.memoryPatch.taskType) mem.taskType = route.memoryPatch.taskType;
@@ -77,7 +78,12 @@ export function updateCsSessionMemory(
     if (route.memoryPatch.deadlineUrgency) mem.deadlineUrgency = true;
     if (route.memoryPatch.painPoint) mem.painPoint = route.memoryPatch.painPoint;
   }
-  mem.lastIntent = route.primaryIntent;
+  const preserveLastIntent =
+    (route.primaryIntent === 'follow_up' || route.primaryIntent === 'math_eval') &&
+    mem.lastIntent !== null;
+  if (!preserveLastIntent) {
+    mem.lastIntent = route.primaryIntent;
+  }
   mem.intentCounts[route.primaryIntent] = (mem.intentCounts[route.primaryIntent] ?? 0) + 1;
   mem.turnCount += 1;
   mem.recentReplies.push(replyPreview.slice(0, 120));
@@ -178,7 +184,13 @@ function naturalSecondaryTransition(
 }
 
 function buildToneOpener(tone: CustomerTone, intent: CsIntent, mem: CsSessionMemory, variant: number): string {
-  if (intent === 'injection' || intent === 'out_of_scope' || intent === 'sapaan') {
+  if (
+    intent === 'injection' ||
+    intent === 'out_of_scope' ||
+    intent === 'sapaan' ||
+    intent === 'follow_up' ||
+    intent === 'math_eval'
+  ) {
     return '';
   }
   switch (tone) {
@@ -437,8 +449,58 @@ function buildNaturalPrimaryBody(
     return 'Bisa banget Kak! Tim kami mengerjakan mengikuti template resmi kampus, pedoman jurnal, margin, jenis dan ukuran font (misalnya Times New Roman 12pt), spasi, penomoran halaman, hingga gaya sitasi (APA, IEEE, Chicago, dll.) sesuai brief Kakak. Silakan lampirkan file template atau panduan penulisannya saat mengisi Checkout Tamu di jokiin.my.id atau kirim ke WhatsApp Admin (+62 822-4504-6266).';
   }
 
+  if (intent === 'math_eval') {
+    const math = route.mathResult;
+    if (!math) {
+      return 'Boleh tuliskan angka dan operator hitungannya dengan jelas ya Kak, nanti saya bantu hitung cepat.';
+    }
+    if (math.error === 'division_by_zero') {
+      return `Untuk hitungan ${math.expression}, pembagian dengan 0 tidak terdefinisi ya Kak. Kalau ada angka lain yang mau dihitung atau mau cek tarif layanan JOKI.IN, silakan tanyakan saja.`;
+    }
+    return `Hasil dari ${math.expression} adalah ${math.formattedResult} ya Kak. Kalau ada hitungan lain atau mau tanya layanan dan tarif resmi JOKI.IN, langsung saja kabari saya.`;
+  }
+
+  if (intent === 'follow_up') {
+    const last = mem.lastIntent;
+    const taskLabel = mem.taskType ? ` ${mem.taskType}${mem.bab ? ` (${mem.bab})` : ''}` : '';
+    if (last === 'harga' || last === 'layanan' || (mem.taskType && !last)) {
+      return `Untuk langkah selanjutnya${taskLabel ? ` untuk pemesanan${taskLabel}` : ''}, Kakak bisa langsung lanjut lewat Checkout Tamu (Guest Checkout) di jokiin.my.id tanpa perlu buat akun atau login: cukup pilih layanan, isi brief dan target deadline, lalu bayar aman via Mayar (QRIS, Virtual Account, atau e-wallet). Kalau mau konsultasi detail dulu sama Admin manusia, bisa chat WA +62 822-4504-6266 (aktif 05.00 - 22.00 WIB). Mau saya bantu siapkan rangkuman detail tugasnya sekarang, Kak?`;
+    }
+    if (last === 'alur_order' || last === 'pembayaran' || last === 'dp') {
+      return `Setelah Kakak melengkapi brief dan menyelesaikan pembayaran lewat gateway resmi Mayar, simpan kode pesanan atau bukti invoice-nya ya Kak. Tim JOKI.IN akan langsung memproses pengerjaan sesuai brief awal dan antrean, lalu mengirimkan hasilnya sesuai estimasi. Ada detail tugas atau deadline yang mau dicatat dulu di sini?`;
+    }
+    if (last === 'konsultasi' || last === 'akademik') {
+      const topicHint = mem.taskType ?? mem.jurusan ?? 'topik tadi';
+      return `Kalau Kakak mau lanjut mendalami ${topicHint}, langsung tulis saja bagian mana yang masih kurang jelas ya Kak. Atau kalau sudah siap dibantu pengerjaan maupun pendampingannya oleh tim JOKI.IN, saya juga bisa langsung arahkan ke katalog layanan dan Checkout Tamu di jokiin.my.id.`;
+    }
+    if (
+      last === 'revisi' ||
+      last === 'garansi' ||
+      last === 'komplain_hasil' ||
+      last === 'komplain_telat' ||
+      last === 'cek_progres' ||
+      last === 'kirim_file'
+    ) {
+      return `Langkah berikutnya, Kakak bisa langsung kirimkan nomor invoice Mayar beserta detail catatan atau file terkait ke WhatsApp Admin resmi JOKI.IN (+62 822-4504-6266, +60 11-5563-9233, atau +62 896-2075-0316, aktif 05.00 - 22.00 WIB) supaya segera ditindaklanjuti tim ya Kak.`;
+    }
+    return pickVariant(
+      [
+        'Siap Kak! Kakak ingin lanjut bahas layanan yang mana nih? Misalnya cek tarif katalog (Turnitin, Makalah, Artikel, PPT, Poster, CV, Edit Karya Ilmiah, Skripsi), cara order lewat Checkout Tamu Mayar, atau mau konsultasi tugas/materi kuliah? Cerita saja ya Kak.',
+        'Boleh Kak, mau lanjut bahas yang mana sekarang? Kakak bisa langsung sebutkan jenis tugasnya biar saya cekkan tarif resmi, estimasi, atau langkah ordernya di JOKI.IN.',
+      ],
+      variant
+    );
+  }
+
   if (intent === 'admin_respon') {
-    return 'Mohon maaf ya Kak kalau respons admin terasa menunggu saat antrean lagi padat. Asisten chat dan form order jokiin.my.id aktif 24 jam, sedangkan Admin manusia resmi melayani dan mengecek antrean setiap hari pukul 05.00 - 22.00 WIB melalui WhatsApp +62 822-4504-6266. Sambil menunggu giliran, boleh sampaikan jenis tugas atau nomor invoice Kakak di sini supaya saya bantu susunkan rangkuman pesannya biar cepat ditangani Admin?';
+    const isHumanHandoff =
+      /\b(manusia|orang asli|admin asli|cs asli|sambungin|sambungkan|hubungkan|ngomong|ngobrol|bicara|chat sama|kontak admin|wa admin|whatsapp admin|bukan bot)\b/i.test(
+        route.normalizedText
+      );
+    if (isHumanHandoff) {
+      return 'Tentu Kak! Kalau Kakak ingin langsung chat dengan Admin manusia resmi JOKI.IN, silakan hubungi salah satu kontak WhatsApp resmi kami berikut (aktif setiap hari pukul 05.00 - 22.00 WIB):\n- Admin 1: +62 822-4504-6266\n- Admin 2: +60 11-5563-9233\n- Admin 3: +62 896-2075-0316\nSambil menghubungi Admin, kalau mau saya bantu susunkan rangkuman detail tugas atau pertanyaan Kakak di sini juga boleh banget ya Kak.';
+    }
+    return 'Mohon maaf ya Kak kalau respons admin terasa menunggu saat antrean lagi padat. Asisten chat dan form order jokiin.my.id aktif 24 jam, sedangkan Admin manusia resmi melayani setiap hari pukul 05.00 - 22.00 WIB melalui WhatsApp resmi: +62 822-4504-6266, +60 11-5563-9233, atau +62 896-2075-0316. Sambil menunggu giliran, boleh sampaikan jenis tugas atau nomor invoice Kakak di sini supaya saya bantu susunkan rangkuman pesannya biar cepat ditangani Admin?';
   }
 
   if (intent === 'kemitraan_karir') {
@@ -472,6 +534,13 @@ function buildNaturalPrimaryBody(
   }
 
   if (intent === 'revisi') {
+    const isQualityOrRequestQuery =
+      /\b(sesuai|request|permintaan|keinginan|kemauan|ekspektasi|kualitas|bagus|rapi|custom|brief|rubrik)\b/i.test(
+        route.normalizedText
+      );
+    if (isQualityOrRequestQuery) {
+      return 'Tentu bisa Kak! Pengerjaan di JOKI.IN selalu mengikuti brief, instruksi, dan request awal yang Kakak kirimkan sejak pemesanan. Hasilnya juga dilindungi hak revisi minor sesuai ketentuan layanan (maksimal 2x revisi minor untuk Makalah, Artikel, PPT, Poster, dan CV; maksimal 1x revisi untuk Edit & Revisi Karya Ilmiah; serta kuota revisi tertulis dari Admin untuk pengerjaan skripsi atau bab khusus). Silakan cantumkan detail kriteria atau rubrik dosennya di brief awal supaya hasilnya langsung pas ya Kak.';
+    }
     return 'Untuk layanan reguler (Makalah, PPT, Poster, CV) sudah termasuk maksimal 2x revisi minor sesuai brief awal ya Kak, dan Edit & Revisi Karya Ilmiah maksimal 1x revisi. Cek Turnitin tidak termasuk revisi karena berupa laporan hasil pemeriksaan. Untuk pengerjaan skripsi/bab khusus, kuota revisinya disampaikan tertulis oleh Admin sebelum pembayaran.';
   }
 

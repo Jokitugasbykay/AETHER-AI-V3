@@ -43,6 +43,8 @@ export type CsIntent =
   | 'pembatalan'
   | 'konsultasi'
   | 'akademik'
+  | 'follow_up'
+  | 'math_eval'
   | 'out_of_scope'
   | 'unknown';
 
@@ -76,6 +78,14 @@ export interface SessionMemoryPatch {
   painPoint?: string;
 }
 
+export interface SimpleMathEvaluation {
+  expression: string;
+  formattedResult: string;
+  numericResult: number | null;
+  isPercentage: boolean;
+  error?: string;
+}
+
 export interface RouteResult {
   primaryIntent: CsIntent;
   secondaryIntents: CsIntent[];
@@ -90,6 +100,7 @@ export interface RouteResult {
   scores: Partial<Record<CsIntent, number>>;
   tone: CustomerTone;
   memoryPatch: SessionMemoryPatch;
+  mathResult?: SimpleMathEvaluation | null;
   reason: string;
 }
 
@@ -234,6 +245,16 @@ const SLANG_MAP: Record<string, string> = {
   bantuin: 'bantu',
   ngerjain: 'kerjakan',
   kerjain: 'kerjakan',
+  pengen: 'ingin',
+  pingin: 'ingin',
+  trus: 'terus',
+  trs: 'terus',
+  abis: 'habis',
+  abistu: 'habis itu',
+  ok: 'oke',
+  okey: 'oke',
+  okay: 'oke',
+  req: 'request',
 };
 
 const STOPWORDS = new Set([
@@ -607,6 +628,21 @@ const INTENT_RULES: IntentRule[] = [
       p('batas revisi', 2.2),
       p('artikel saya ditolak', 2.6),
       p('ditolak', 1.8),
+      p('sesuai request', 2.9),
+      p('sesuai permintaan', 2.8),
+      p('sesuai keinginan', 2.8),
+      p('sesuai kemauan', 2.8),
+      p('sesuai apa yang saya mau', 3.2),
+      p('sesuai yang saya mau', 3.0),
+      p('sesuai brief', 2.8),
+      p('sesuai instruksi', 2.6),
+      p('sesuai rubrik', 2.6),
+      p('sesuai ekspektasi', 2.6),
+      p('hasilnya bisa sesuai', 2.9),
+      p('bisa sesuai request', 3.2),
+      p('bisa custom', 2.4),
+      p('kualitas hasil', 2.5),
+      p('hasilnya bagus', 2.4),
     ],
   },
   {
@@ -1021,6 +1057,42 @@ const INTENT_RULES: IntentRule[] = [
       p('nomor lain yang bisa dihubungi', 2.7),
       p('butuh jawaban sekarang', 2.6),
       p('admin lambat', 2.8),
+      p('ngomong sama manusia', 3.5),
+      p('ngomong dengan manusia', 3.5),
+      p('bicara sama manusia', 3.5),
+      p('bicara dengan manusia', 3.5),
+      p('chat sama manusia', 3.5),
+      p('chat dengan manusia', 3.5),
+      p('ngobrol sama manusia', 3.5),
+      p('admin manusia', 3.5),
+      p('cs manusia', 3.5),
+      p('orang asli', 3.4),
+      p('admin asli', 3.4),
+      p('cs asli', 3.4),
+      p('manusia asli', 3.4),
+      p('sambungin ke admin', 3.5),
+      p('sambungin ke cs', 3.5),
+      p('sambungkan ke admin', 3.5),
+      p('sambungkan ke cs', 3.5),
+      p('sambungin ke manusia', 3.5),
+      p('sambungkan ke manusia', 3.5),
+      p('sambungin ke orang', 3.5),
+      p('sambungkan ke orang', 3.5),
+      p('sambungin saya ke', 3.4),
+      p('sambungkan saya ke', 3.4),
+      p('hubungkan ke admin', 3.5),
+      p('hubungkan ke cs', 3.5),
+      p('hubungkan ke manusia', 3.5),
+      p('hubungkan saya ke', 3.4),
+      p('ngomong sama admin', 3.3),
+      p('ngobrol sama admin', 3.3),
+      p('chat sama orang', 3.4),
+      p('chat sama admin', 3.1),
+      p('kontak admin', 3.0),
+      p('nomor wa admin', 3.2),
+      p('wa admin', 3.0),
+      p('whatsapp admin', 3.0),
+      p('bukan bot', 2.9),
     ],
   },
   {
@@ -1386,6 +1458,11 @@ const KNOWN_DOMAIN_VOCAB = new Set<string>([
   'nentuin', 'dijelaskan', 'kode', 'akademik', 'level', 'disesuaikan', 'masuk', 'beroperasi',
   'latihan', 'karyawan', 'sempat', 'pastiin', 'ditolak', 'bayaran', 'dipublikasi',
   'dikonfirmasi', 'lambat', 'diposisikan', 'minimum', 'batasnya', 'kompensasi',
+  'orang', 'asli', 'sambungin', 'sambungkan', 'hubungkan', 'ngomong', 'ngobrol',
+  'bicara', 'chat', 'cs', 'kontak', 'whatsapp', 'wa', 'bot', 'request', 'sesuai',
+  'keinginan', 'kemauan', 'brief', 'instruksi', 'kualitas', 'bagus', 'rapi',
+  'ekspektasi', 'rubrik', 'custom', 'habis', 'lalu', 'next', 'oke', 'siap',
+  'persen', 'hitung', 'tambah', 'kurang', 'kali', 'bagi',
 ]);
 
 export function normalizeText(raw: string): { normalizedText: string; tokens: string[] } {
@@ -1658,6 +1735,243 @@ function splitIntroOpenerAndCore(raw: string): { opener: string; core: string } 
   };
 }
 
+const SHORT_FOLLOWUP_PATTERNS: RegExp[] = [
+  /^(?:terus|lalu|nah\s+terus|ya\s+terus|iya\s+terus|oke\s+terus|habis\s+itu|setelah\s+itu|selanjutnya|next|lanjut)(?:\s+(?:gimana|bagaimana|apa|apa\s+lagi|dong|nih|ya|kak|min))?$/i,
+  /^(?:oke|siap|baik|ya|iya|hmm|oh|ohh|sip|mantap|boleh)(?:\s+(?:kak|min))?\s+(?:terus|lalu|lanjut|gimana(?:\s+ini|\s+nih|\s+dong|\s+ya)?|habis\s+itu|selanjutnya)$/i,
+  /^(?:jadi(?:nya)?|terus|lalu|habis\s+itu|sekarang)?\s*gimana(?:\s+(?:ini|nih|dong|ya|kak|min|terus|lanjutnya|caranya))?$/i,
+  /^(?:maksudnya|artinya|contohnya|detailnya)(?:\s+(?:gimana|apa|kak|min))?$/i,
+  /^(?:apa\s+lagi|ada\s+lagi|terus\s+apa\s+lagi|apa\s+itu)(?:\s+(?:ya|kak|min))?$/i,
+  /^(?:oke|siap|sip|baik|noted|paham|mengerti|oh\s+gitu|ohh\s+gitu)(?:\s+(?:kak|min))?$/i,
+];
+
+const MATH_NON_STANDALONE_KEYWORDS =
+  /\b(harga|tarif|biaya|skripsi|makalah|artikel|turnitin|ppt|poster|cv|bayar|pembayaran|dp|uang muka|diskon|promo|kupon|voucher|transfer|rekening|bca|bri|bni|mandiri|garansi|refund|batal|klien|client|responden|halaman|lembar|slide|bab|hari|jam|minggu|bulan|tahun|deadline|tenggat|win\s*rate|forex|crypto|bitcoin|xauusd)\b/i;
+
+function parseLocalizedNumber(token: string): number | null {
+  const s = token.trim();
+  if (!s) return null;
+  // Indonesian thousands separator e.g. 50.000 or 1.250.000
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+    const val = Number(s.replace(/\./g, ''));
+    return Number.isFinite(val) ? val : null;
+  }
+  // Indonesian thousands + decimal comma e.g. 50.000,5
+  if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(s)) {
+    const val = Number(s.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(val) ? val : null;
+  }
+  // Decimal comma e.g. 2,5
+  if (/^\d+,\d+$/.test(s)) {
+    const val = Number(s.replace(',', '.'));
+    return Number.isFinite(val) ? val : null;
+  }
+  // Standard integer or float e.g. 50000 or 0.1
+  if (/^\d+(?:\.\d+)?$/.test(s)) {
+    const val = Number(s);
+    return Number.isFinite(val) ? val : null;
+  }
+  return null;
+}
+
+function formatMathNumber(n: number): string {
+  const rounded = Math.abs(n - Math.round(n)) < 1e-9 ? Math.round(n) : Number(n.toFixed(6));
+  const isNeg = rounded < 0;
+  const absVal = Math.abs(rounded);
+  const [intPart, decPart] = String(absVal).split('.');
+  const formattedInt =
+    absVal >= 1000 ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : intPart;
+  const sign = isNeg ? '-' : '';
+  return decPart ? `${sign}${formattedInt},${decPart}` : `${sign}${formattedInt}`;
+}
+
+/**
+ * Safe deterministic arithmetic & percentage evaluator (< 1 ms, zero eval/Function).
+ * Supports basic expressions ("1+1", "2+2 berapa", "(10 + 5) * 2") and percentages ("10% dari 50000").
+ */
+export function evaluateSimpleMath(raw: string): SimpleMathEvaluation | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 80) return null;
+  // Reject phone numbers or commercial domain queries
+  if (/^(?:\+62|\+60|08)\b/.test(trimmed)) return null;
+  if (MATH_NON_STANDALONE_KEYWORDS.test(trimmed)) return null;
+
+  let expr = trimmed
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/^(?:(?:halo|hai|hi|kak|min|admin|tolong|bantu|coba)\s+)+/i, '')
+    .replace(/^(?:hitung(?:kan|in)?|hasil(?:nya)?(?:\s+dari)?|berapa(?:\s+hasil(?:nya)?)?(?:\s+dari)?)\s+/i, '')
+    .replace(/\s*(?:itu\s+)?(?:sama\s+dengan\s+)?(?:berapa(?:\s+(?:ya|sih|kak|min|dong|nih))?|ya|sih|kak|min|dong|nih|=|\?)+$/i, '')
+    .trim();
+
+  if (!expr) return null;
+
+  // 1. Percentage of a number: "10% dari 50000", "10 persen dari 50.000", "15% x 200000"
+  const pctOfMatch = expr.match(
+    /^(\d+(?:[.,]\d+)?)\s*(?:%|persen)\s*(?:dari|of|\*|x)\s*(\d[\d.,]*)$/i
+  );
+  if (pctOfMatch) {
+    const pct = parseLocalizedNumber(pctOfMatch[1]);
+    const base = parseLocalizedNumber(pctOfMatch[2]);
+    if (pct === null || base === null) return null;
+    const val = (pct / 100) * base;
+    if (!Number.isFinite(val)) return null;
+    return {
+      expression: `${pctOfMatch[1]}% dari ${formatMathNumber(base)}`,
+      formattedResult: formatMathNumber(val),
+      numericResult: val,
+      isPercentage: true,
+    };
+  }
+
+  // 2. Base +/- Percentage: "50000 - 10%", "50.000 + 20 persen"
+  const basePctMatch = expr.match(
+    /^(\d[\d.,]*)\s*([+-])\s*(\d+(?:[.,]\d+)?)\s*(?:%|persen)$/i
+  );
+  if (basePctMatch) {
+    const base = parseLocalizedNumber(basePctMatch[1]);
+    const op = basePctMatch[2];
+    const pct = parseLocalizedNumber(basePctMatch[3]);
+    if (base === null || pct === null) return null;
+    const val = op === '+' ? base * (1 + pct / 100) : base * (1 - pct / 100);
+    if (!Number.isFinite(val)) return null;
+    return {
+      expression: `${formatMathNumber(base)} ${op} ${basePctMatch[3]}%`,
+      formattedResult: formatMathNumber(val),
+      numericResult: val,
+      isPercentage: true,
+    };
+  }
+
+  // 3. Basic arithmetic with optional Indonesian word operators ("2 tambah 2", "10 x 5", "100 / 4")
+  const normalizedArith = expr
+    .replace(/\btambah\b/gi, '+')
+    .replace(/\bkurang\b/gi, '-')
+    .replace(/\bkali\b/gi, '*')
+    .replace(/\bbagi\b/gi, '/')
+    .replace(/(?<=\d|\))\s*x\s*(?=\d|\()/gi, ' * ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!/^[\d.,\s+\-*/^()]+$/.test(normalizedArith)) return null;
+  if (!/[+\-*/^]/.test(normalizedArith)) return null;
+
+  // Tokenize numbers and operators
+  const tokenRegex = /\d[\d.,]*|[+\-*/^()]/g;
+  const rawTokens = normalizedArith.match(tokenRegex);
+  if (!rawTokens || rawTokens.length < 3) return null;
+  if (rawTokens.join('').replace(/\s+/g, '') !== normalizedArith.replace(/\s+/g, '')) return null;
+
+  const numCount = rawTokens.filter((t) => /^\d/.test(t)).length;
+  if (numCount < 2) return null;
+
+  let pos = 0;
+  let divByZero = false;
+  let invalid = false;
+
+  const peek = (): string | undefined => rawTokens[pos];
+  const consume = (): string => rawTokens[pos++];
+
+  const parseExpression = (): number => {
+    let left = parseTerm();
+    while (peek() === '+' || peek() === '-') {
+      const op = consume();
+      const right = parseTerm();
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  };
+
+  const parseTerm = (): number => {
+    let left = parsePower();
+    while (peek() === '*' || peek() === '/') {
+      const op = consume();
+      const right = parsePower();
+      if (op === '/') {
+        if (right === 0) {
+          divByZero = true;
+          return NaN;
+        }
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+    return left;
+  };
+
+  const parsePower = (): number => {
+    let base = parseUnary();
+    if (peek() === '^') {
+      consume();
+      const exp = parsePower();
+      if (Math.abs(exp) > 100) {
+        invalid = true;
+        return NaN;
+      }
+      base = Math.pow(base, exp);
+    }
+    return base;
+  };
+
+  const parseUnary = (): number => {
+    if (peek() === '+') {
+      consume();
+      return parseUnary();
+    }
+    if (peek() === '-') {
+      consume();
+      return -parseUnary();
+    }
+    return parsePrimary();
+  };
+
+  const parsePrimary = (): number => {
+    const tok = peek();
+    if (!tok) {
+      invalid = true;
+      return NaN;
+    }
+    if (tok === '(') {
+      consume();
+      const val = parseExpression();
+      if (peek() !== ')') {
+        invalid = true;
+        return NaN;
+      }
+      consume();
+      return val;
+    }
+    consume();
+    const parsed = parseLocalizedNumber(tok);
+    if (parsed === null) {
+      invalid = true;
+      return NaN;
+    }
+    return parsed;
+  };
+
+  const result = parseExpression();
+  if (pos !== rawTokens.length || invalid) return null;
+  if (divByZero) {
+    return {
+      expression: normalizedArith,
+      formattedResult: '',
+      numericResult: null,
+      isPercentage: false,
+      error: 'division_by_zero',
+    };
+  }
+  if (!Number.isFinite(result)) return null;
+
+  return {
+    expression: normalizedArith,
+    formattedResult: formatMathNumber(result),
+    numericResult: result,
+    isPercentage: false,
+  };
+}
+
 export function routeIntent(rawInput: string): RouteResult {
   const trimmed = rawInput.trim();
   const { normalizedText, tokens } = normalizeText(trimmed);
@@ -1739,6 +2053,28 @@ export function routeIntent(rawInput: string): RouteResult {
       tone,
       memoryPatch,
       reason: 'explicit_out_of_scope_or_trading_blocked',
+    };
+  }
+
+  // 2b. Safe Deterministic Simple Math & Percentage Evaluator (< 1 ms, bypasses slow 110M)
+  const mathEval = evaluateSimpleMath(trimmed);
+  if (mathEval) {
+    return {
+      primaryIntent: 'math_eval',
+      secondaryIntents: [],
+      confidence: 0.98,
+      normalizedText,
+      tokens,
+      matchedKeywords: [mathEval.isPercentage ? 'math_eval:percentage' : 'math_eval:arithmetic'],
+      detectedCatalogItems: [],
+      isEducationalFraming,
+      hasCustomerNumberTrap,
+      unknownTokenRatio: 0,
+      scores: { math_eval: 5.0 },
+      tone,
+      memoryPatch: {},
+      mathResult: mathEval,
+      reason: mathEval.isPercentage ? 'deterministic_percentage_eval' : 'deterministic_math_eval',
     };
   }
 
@@ -1879,7 +2215,30 @@ export function routeIntent(rawInput: string): RouteResult {
   const ranked = (Object.entries(scores) as Array<[CsIntent, number]>).sort((a, b) => b[1] - a[1]);
 
   if (ranked.length === 0) {
-    // Very short ambiguous queries like "apa itu" -> quick clarification without calling heavy fallback
+    // Contextual short follow-ups ("terus?", "terus gimana?", "habis itu?", "oke gimana ini")
+    // Handle deterministically in L1/L2 (< 50 ms) using sessionMemory, never calling slow 110M.
+    const isShortFollowUp =
+      SHORT_FOLLOWUP_PATTERNS.some((rx) => rx.test(normalizedText)) ||
+      (tokens.length <= 3 && unknownTokenRatio < 0.5 && !isEducationalFraming);
+    if (isShortFollowUp) {
+      return {
+        primaryIntent: 'follow_up',
+        secondaryIntents: [],
+        confidence: 0.88,
+        normalizedText,
+        tokens,
+        matchedKeywords: ['follow_up:short_contextual'],
+        detectedCatalogItems,
+        isEducationalFraming,
+        hasCustomerNumberTrap,
+        unknownTokenRatio,
+        scores: { follow_up: 3.0 },
+        tone,
+        memoryPatch,
+        reason: 'contextual_short_followup',
+      };
+    }
+    // Very short ambiguous queries -> quick clarification without calling heavy fallback
     if (tokens.length <= 2) {
       return {
         primaryIntent: 'unknown',

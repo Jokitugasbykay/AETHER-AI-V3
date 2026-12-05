@@ -200,4 +200,62 @@ describe('AETHER V5.9 Production 110M Web Bridge, Natural CS NLG, Multi-Turn Mem
     expect(unlistedRes.epistemic_grade).toBe('UNKNOWN');
     expect(unlistedRes.reply.toUpperCase()).toContain('UNKNOWN');
   }, 60000);
+
+  it('handles human handoff, short follow-ups, quality/request, and simple math fast via V5.9 bridge without invoking slow 110M', async () => {
+    const uid = 'u_v59_natural';
+    const sid = 's_v59_natural';
+    await resetAetherV59Session('jokiin', uid, sid);
+
+    const handoff = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'aku pengen ngomong sama manusia',
+    });
+    expect(handoff.intent).toBe('HumanHandoff');
+    expect(handoff.reply).toContain('+62 822-4504-6266');
+    expect(handoff.reply).toContain('+60 11-5563-9233');
+    expect(handoff.reply).toContain('+62 896-2075-0316');
+    expect(handoff.latencyMs).toBeLessThan(2000);
+
+    await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'berapa harga cek turnitin kak?',
+    });
+
+    const fu = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'terus gimana?',
+    });
+    expect(fu.intent).toBe('ContextualFollowUp');
+    expect(fu.cs_layer_used).toBe('L2_KB');
+    expect(fu.reply.toLowerCase()).toContain('checkout tamu');
+    expect(fu.latencyMs).toBeLessThan(2000);
+
+    const reqQuality = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: 'itu hasilnya bisa sesuai apa yang saya mau?',
+    });
+    expect(reqQuality.intent).not.toBe('OutOfDomain');
+    expect(reqQuality.reply.toLowerCase()).toContain('brief');
+    expect(reqQuality.reply.toLowerCase()).toContain('revisi minor');
+    expect(reqQuality.latencyMs).toBeLessThan(2000);
+
+    const math = await processWithAetherV59({
+      domain: 'jokiin',
+      userId: uid,
+      sessionId: sid,
+      message: '10% dari 50000',
+    });
+    expect(math.intent).toBe('EducationalConcept');
+    expect(math.cs_layer_used).toBe('L2_KB');
+    expect(math.reply).toContain('5.000');
+    expect(math.latencyMs).toBeLessThan(2000);
+  }, 30000);
 });

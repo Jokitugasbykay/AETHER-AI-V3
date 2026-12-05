@@ -166,7 +166,8 @@ export async function respondCsJokiin(
   const preserveExistingMemoryOnly =
     route.primaryIntent === 'injection' ||
     route.primaryIntent === 'number_trap' ||
-    route.primaryIntent === 'out_of_scope';
+    route.primaryIntent === 'out_of_scope' ||
+    route.primaryIntent === 'math_eval';
   const effectiveMemory: CsSessionMemory = preserveExistingMemoryOnly
     ? memoryBefore
     : {
@@ -268,6 +269,8 @@ export async function respondCsJokiin(
     'admin_respon',
     'kemitraan_karir',
     'etika_legal',
+    'follow_up',
+    'math_eval',
   ]);
 
   if (deterministicL2Intents.has(route.primaryIntent)) {

@@ -357,7 +357,10 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
       ...(req.csOptions ?? {}),
     });
     // Only invoke slow 110M autoregressive token generation when L1/L2 fell through to open fallback
-    fastDeterministicCs = csRes.layerUsed !== 'L2_FALLBACK_NO_LLM';
+    // Never invoke slow 110M for short follow-ups (<= 3 words) or deterministic follow_up / math_eval
+    const isShortFollowUp =
+      csRes.route.primaryIntent === 'follow_up' || csRes.route.tokens.length <= 3;
+    fastDeterministicCs = csRes.layerUsed !== 'L2_FALLBACK_NO_LLM' || isShortFollowUp;
   }
 
   const effectiveNlgStrategy: AetherV53NlgStrategy = fastDeterministicCs
@@ -491,8 +494,17 @@ export async function processWithAetherV59(req: AetherV59Request): Promise<Aethe
       finalReply = csRes.reply;
       if (csRes.route.primaryIntent === 'konsultasi') {
         finalIntent = 'AcademicConsultation';
-      } else if (csRes.route.primaryIntent === 'akademik') {
+      } else if (
+        csRes.route.primaryIntent === 'akademik' ||
+        csRes.route.primaryIntent === 'math_eval'
+      ) {
         finalIntent = 'EducationalConcept';
+      } else if (csRes.route.primaryIntent === 'admin_respon') {
+        finalIntent = 'HumanHandoff';
+      } else if (csRes.route.primaryIntent === 'follow_up') {
+        finalIntent = 'ContextualFollowUp';
+      } else if (raw.intent === 'OutOfDomain') {
+        finalIntent = 'ServiceInquiry';
       }
       if (csRes.route.secondaryIntents.length > 0 && finalSecondary.length === 0) {
         finalSecondary = csRes.route.secondaryIntents;
